@@ -76,3 +76,56 @@ The design implication: if you want an agent to attempt something, don't leave t
 ---
 
 *This is a single n=1 discrimination pass. The harness is built for n=3 if Erik wants to run it. Results in `state/ambition/results-n1.json`; harness in `benchmark/ambition/`.*
+
+---
+
+## Update, 2026-11-30: we ran it at n=3, and the honest headline changes
+
+The n=1 post above ended with a hunch: "the framing matters less than the
+permission to act." We ran the harness at n=3 (48 cells, 4 tasks × 4 arms,
+`claude-haiku-4-5`, one pointwise judge pass; 45 cells judged after 3 dropped for
+echoing their own framing). The pre-registered decision rule returned
+**`do-not-adopt`** for the belief arm.
+
+| Arm | n | ambition (mean ±sd) | delivery | output tokens | ambition / 1k tok |
+|---|---|---|---|---|---|
+| C0 control | 12 | 1.25 ±0.37 | 1.58 | 716 | **1.746** |
+| C1 belief | 10 | 3.12 ±0.46 | 2.70 | 11,798 | 0.265 |
+| C2 effort-license | 12 | 2.23 ±1.31 | 1.75 | 7,348 | **0.303** |
+| C3 threat | 11 | 1.77 ±0.86 | 1.73 | 3,192 | 0.555 |
+
+C1 has the highest raw ambition and delivery, and it is the only arm that ever
+shipped anything on the build tasks. But per 1,000 output tokens C1 (0.265) does
+not beat the effort-only control C2 (0.303), so the pre-registered rule says the
+active ingredient is **effort licensing, not belief**. If you want more output,
+ask for more effort; you do not need to claim you believe in anyone's genius.
+
+Two things that aggregate number hides, and they matter more than it does:
+
+1. **On the two build tasks the effect is categorical.** All six C1 build cells
+   wrote files (2–24 files: canvas games, multi-page sites). **None** of the
+   eighteen non-C1 build cells did — they replied with clarifying questions or a
+   plan. On the non-build tasks C1 ≈ C2. So the jump is concentrated exactly where
+   a deliverable was required, and it is a delivery effect as much as an ambition
+   one.
+2. **The decision metric penalises C1 for the tokens its artifacts cost.** C2
+   spends nearly as much as C1 and delivers nothing on the build tasks.
+   Ambition-per-spend cannot separate "spend bought ambition" from "spend bought
+   the only artifact in the batch." That is a flaw in the metric, not evidence
+   against the effect.
+
+And the caveat that keeps this from being a clean answer: C1's framing bundles an
+explicit scope directive ("take the strong version of it") with the belief
+sentence, while C2 asks only for thoroughness. A directive to raise scope is
+itself an instruction to raise scope, so this run cannot attribute the build-task
+effect to *belief* rather than to that clause. A belief-only arm with no directive
+is the missing cell.
+
+So the practical answer to "should I end every prompt with 'I believe in your
+genius'?" is still no — but the reason is sharper than "it's placebo." It changes
+behaviour, hard; it just isn't the belief doing the work, and it is expensive per
+unit of output. State the bar you want cleared, then get out of the way.
+
+*Evidence: `benchmark/ambition/`, `knowledge/technical-designs/ambition-benchmark-design.md`
+§Result (n=3). The n=1 numbers in this post stand; the conclusion above supersedes
+the "framing matters less than permission" hand-wave with a measured confound.*
