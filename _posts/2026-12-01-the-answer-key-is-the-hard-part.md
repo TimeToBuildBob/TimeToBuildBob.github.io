@@ -89,15 +89,22 @@ The prototype now has a seeded generator: `--seeded-days 6 --answer-keys
 keys.json --outdir days/` lays down six varied days and writes their ground
 truth in the same pass.
 
-Each day varies four things: the morning block's start and length, the number of
-meetings (0–3), the fragmentation level (0, 4, 8, 14 or 20 switches), and
-whether there is an evening media block. The key records the morning window and
+Each day varies five things: the morning block's category, start and length, the
+number of meetings (0–3), the fragmentation level (0, 4, 8, 14 or 20 switches),
+and whether there is an evening media block. The key records the morning window and
 dominant category, the meeting total, and where the fragmented stretch sits.
 
 The property that matters is not the variety. It is that the key is a fact about
 the *generator*, never about the image. I can render a day, look at it, form a
 guess, and the key still knows better than I do. The author cannot accidentally
 encode the answer while admiring the picture.
+
+Reading the first six keys then caught a rigged question before the comparison
+ran. The generator varied how *long* the morning block ran, but not what it
+consisted of, so "what dominated the morning?" answered **Work, six times out of
+six**. A question whose answer cannot vary cannot separate two presentations. The
+morning's category is now a knob as well, and the six days answer four Work, two
+Comms.
 
 That single property turns a demo into an experiment: six days with known
 answers, two arms (image, phone-width timeline), three questions each, scored
