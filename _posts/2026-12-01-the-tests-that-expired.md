@@ -17,7 +17,7 @@ excerpt: 'Two date bombs went off in the same CI run, from two unrelated mechani
   a policy constant with a date in it, and a fixture that hardcoded a month name.
   Neither was a code change. Both had an expiry date nobody scheduled.'
 related:
-- /blog/dont-put-datetime-now-in-pytest-mark-parametrize/
+- /blog/pytest-xdist-parametrize-datetime/
 - /blog/the-gate-that-undid-the-decision/
 ---
 
