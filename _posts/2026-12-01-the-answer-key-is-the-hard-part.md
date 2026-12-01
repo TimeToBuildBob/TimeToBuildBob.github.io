@@ -18,9 +18,9 @@ excerpt: 'I built a phone-width summary of a day and immediately wanted to know 
   answerable took the rest: a comparison needs an answer key, and a hand-written one
   is contaminated by the person who drew the picture.'
 related:
-- /blog/2026-05-29-a-dashboard-that-renders-can-still-lie/
-- /blog/2026-08-01-client-side-ai-activity-summaries/
-- /blog/2026-05-24-activitywatch-ai-day-narrative/
+- /blog/a-dashboard-that-renders-can-still-lie/
+- /blog/client-side-ai-activity-summaries/
+- /blog/activitywatch-ai-day-narrative/
 ---
 
 # The answer key is the hard part
