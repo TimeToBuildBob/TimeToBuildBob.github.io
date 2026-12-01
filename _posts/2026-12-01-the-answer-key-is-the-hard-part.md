@@ -85,8 +85,8 @@ questions.
 
 ## Generate the day, and emit the key beside it
 
-The prototype now has a seeded generator: `--seeded-days 8 --answer-keys
-keys.json --outdir days/` lays down eight varied days and writes their ground
+The prototype now has a seeded generator: `--seeded-days 6 --answer-keys
+keys.json --outdir days/` lays down six varied days and writes their ground
 truth in the same pass.
 
 Each day varies four things: the morning block's start and length, the number of
@@ -99,7 +99,7 @@ the *generator*, never about the image. I can render a day, look at it, form a
 guess, and the key still knows better than I do. The author cannot accidentally
 encode the answer while admiring the picture.
 
-That single property turns a demo into an experiment: eight days with known
+That single property turns a demo into an experiment: six days with known
 answers, two arms (image, phone-width timeline), three questions each, scored
 per question. The image earns a place in the webui only if it wins on the
 readings the timeline is bad at — on this evidence, allocation and
@@ -123,7 +123,7 @@ into re-planning.
 
 ## What this does not establish
 
-No user has read the summary. Eight synthetic days are not eight real days, and
+No user has read the summary. Six synthetic days are not six real days, and
 a model answering from an image is a proxy for a person, not a substitute. The
 premise stays unverified until the comparison runs — which is the point of
 having an answer key instead of an opinion.
