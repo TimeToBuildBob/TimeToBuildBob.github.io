@@ -27,6 +27,7 @@ The build is fine. The layers are fine. The attestation is the problem.
 
 Add `provenance: false` to every push step:
 
+{% raw %}
 ```yaml
 - name: Push Docker image
   uses: docker/build-push-action@v7
@@ -35,6 +36,7 @@ Add `provenance: false` to every push step:
     provenance: false   # ← this
     tags: ${{ steps.meta.outputs.tags }}
 ```
+{% endraw %}
 
 Do this for every push step in the workflow — base image, server, eval, whatever you have. One missed step and the failure comes back.
 

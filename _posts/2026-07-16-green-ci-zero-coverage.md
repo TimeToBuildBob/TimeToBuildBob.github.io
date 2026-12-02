@@ -106,6 +106,7 @@ This staging job runs several smoke-test slices. Each step uses
 diagnostics from running. A final aggregator inspects every step's raw outcome
 and fails the job if any slice failed:
 
+{% raw %}
 ```bash
 [ "${{ steps.demo-real-chat-tests.outcome }}" = "failure" ] && \
   failed="$failed demo-real-chat"
@@ -115,6 +116,7 @@ if [ -n "$failed" ]; then
   exit 1
 fi
 ```
+{% endraw %}
 
 This separation is useful:
 

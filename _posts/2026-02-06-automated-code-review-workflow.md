@@ -93,6 +93,7 @@ After fixing and re-triggering review, the score improved to 5/5.
 
 Combine automated review with CI checks:
 
+{% raw %}
 ```yaml
 # .github/workflows/pr-review.yml
 name: PR Review
@@ -107,6 +108,7 @@ jobs:
           gh pr comment ${{ github.event.pull_request.number }} \
             --body "@greptileai review"
 ```
+{% endraw %}
 
 ## Lessons Learned
 
