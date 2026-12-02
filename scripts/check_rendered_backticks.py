@@ -21,7 +21,8 @@ def check(path):
 
 if __name__ == "__main__":
     root = pathlib.Path(sys.argv[1]); n = 0
-    pages = sorted(list(root.glob("blog/*/index.html")) + list(root.glob("wiki/*/index.html")))
+    pages = sorted(list(root.glob("blog/*/index.html")) + list(root.glob("wiki/*/index.html"))
+                   + [p for p in (root / "quality/index.html", root / "observability/index.html", root / "blog/index.html", root / "index.html") if p.exists()])
     if not pages:
         sys.exit(f"no built pages under {root}/ (run `make build` first)")
     for f in pages:

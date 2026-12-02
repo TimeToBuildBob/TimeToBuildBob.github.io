@@ -19,9 +19,17 @@ module InlineCodeFilters
     return text unless text.include?("`")
     # Unescape first: callers often pass strip_html output, which keeps entities like &amp; encoded.
     # Code spans use N backticks on both sides (`x`, ``a`b``), per CommonMark; one space of padding is trimmed.
-    CGI.escapeHTML(CGI.unescapeHTML(text)).gsub(CODE_SPAN) do
-      "<code>#{InlineCodeFilters.span_content(Regexp.last_match(2))}</code>"
+    # Render matched spans; drop any backtick left unpaired outside them (e.g. a span cut by truncatewords),
+    # so this filter never emits a raw backtick.
+    escaped = CGI.escapeHTML(CGI.unescapeHTML(text))
+    out = +""
+    pos = 0
+    escaped.scan(CODE_SPAN) do
+      m = Regexp.last_match
+      out << escaped[pos...m.begin(0)].delete("`") << "<code>#{InlineCodeFilters.span_content(m[2])}</code>"
+      pos = m.end(0)
     end
+    out << escaped[pos..].to_s.delete("`")
   end
 
   # Drop span delimiters but keep what's inside (``a`b`` -> a`b); then drop any unpaired backtick.
