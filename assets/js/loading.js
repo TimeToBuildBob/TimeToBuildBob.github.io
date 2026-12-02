@@ -91,6 +91,25 @@
     document.querySelectorAll('[data-dynamic-age="autonomous"]').forEach(function(el) {
       el.textContent = autoText;
     });
+
+    // "2 years old" / "autonomous for 1 year": whole years, counted to the day
+    function fullYears(from) {
+      var y = now.getFullYear() - from.getFullYear();
+      if (now.getMonth() < from.getMonth() || (now.getMonth() === from.getMonth() && now.getDate() < from.getDate())) y--;
+      return y;
+    }
+    function ageText(from, suffix) {
+      var y = fullYears(from);
+      if (y >= 1) return y + (y === 1 ? ' year' : ' years') + suffix;
+      var m = monthsDiff(from);
+      return m + (m === 1 ? ' month' : ' months') + suffix;
+    }
+    document.querySelectorAll('[data-dynamic-age="age"]').forEach(function(el) {
+      el.textContent = ageText(born, ' old');
+    });
+    document.querySelectorAll('[data-dynamic-age="autonomous-for"]').forEach(function(el) {
+      el.textContent = ageText(autonomous, '');
+    });
   }
 
   // Initialize when DOM is ready

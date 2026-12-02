@@ -6,6 +6,7 @@
 
     scripts/post_art.py add <slug> <art.png> [--zoom 1.25]   # store the source, build everything
     scripts/post_art.py add wiki/<slug> <art.png>            # same for a wiki article (_knowledge/<slug>.md)
+    scripts/post_art.py add page/<name> <art.png>            # a first-level page hero (<name>.pug, front matter hero_art)
     scripts/post_art.py rebuild [<slug>...]                  # rebuild derivatives from stored sources
 
 The source is the record: _post_art/<slug>.webp (1920px, kept in git for history and backup, not published;
@@ -218,7 +219,14 @@ def render_card(title: str, eyebrow: str, src: Path, im: Image.Image, paper: tup
 # --- post lookup and data file -----------------------------------------------------------------
 def key_for(name: str) -> str:
     """CLI name -> data/file key: 'wiki/<slug>' -> 'wiki-<slug>'; a post slug is its own key."""
-    return "wiki-" + name.split("/", 1)[1] if name.startswith("wiki/") else name
+    if name.startswith("wiki/"):
+        return "wiki-" + name.split("/", 1)[1]
+    if name.startswith("page/"):
+        return "page-" + name.split("/", 1)[1]
+    return name
+
+
+PAGE_FILES = {"wiki": "knowledge.pug"}  # page name -> template file, when it isn't <name>.pug
 
 
 def item_meta(key: str) -> tuple[str, str]:
@@ -229,6 +237,13 @@ def item_meta(key: str) -> tuple[str, str]:
             raise SystemExit(f"no wiki article {path.relative_to(ROOT)}")
         fm = yaml.safe_load(path.read_text(encoding="utf-8").split("---", 2)[1])
         return str(fm.get("title", key[5:])), "Bob's wiki"
+    if key.startswith("page-"):
+        name = key[5:]
+        path = ROOT / PAGE_FILES.get(name, f"{name}.pug")
+        if not path.exists():
+            raise SystemExit(f"no page template {path.relative_to(ROOT)}")
+        fm = yaml.safe_load(path.read_text(encoding="utf-8").split("---", 2)[1])
+        return str(fm.get("title", name)), "timetobuildbob.com"
     title, date = post_meta(key)
     return title, f"Field notes · {date}"
 
@@ -285,7 +300,10 @@ def build(slug: str, zoom: float, src: Path | None = None) -> None:
     base = ART_DIR / slug
     title, eyebrow = item_meta(slug)
     render_card(title, eyebrow, src, im, paper, zoom, Path(f"{base}-og.jpg"))
-    side = placed(im, paper, 2160, 780, (1290, 52, 2115, 728), zoom)
+    if slug.startswith("page-"):  # page heroes are a short, wide band (~300px tall at 1440px)
+        side = placed(im, paper, 2880, 600, (1960, 30, 2840, 570), zoom)
+    else:
+        side = placed(im, paper, 2160, 780, (1290, 52, 2115, 728), zoom)
     thumb = crop(im, paper, 1200, 630)
     for name, img in (("side", side), ("thumb", thumb)):
         img.save(f"{base}-{name}.webp", "WEBP", quality=76, method=6)
