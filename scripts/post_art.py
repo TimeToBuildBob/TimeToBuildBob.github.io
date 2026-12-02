@@ -239,20 +239,28 @@ def upsert(slug: str, entry: dict) -> None:
 
 
 def add(slug: str, art: Path, zoom: float) -> None:
-    """Store the source (downscaled to 1920px webp), then build all derivatives from the stored copy."""
+    """Store the source (downscaled to 1920px webp) and build all derivatives from it. The stored source is
+    only replaced once the build has succeeded, so a typo'd slug or a Chrome failure leaves the record as it was."""
+    post_meta(slug)  # fail fast on an unknown or ambiguous slug, before writing anything
     SRC_DIR.mkdir(exist_ok=True)
     src = SRC_DIR / f"{slug}.webp"
+    tmp = SRC_DIR / f".{slug}.new.webp"
     im = Image.open(art).convert("RGB")
     if im.width > 1920:
         im = im.resize((1920, round(im.height * 1920 / im.width)), Image.Resampling.LANCZOS)
-    im.save(src, "WEBP", quality=85, method=6)
-    build(slug, zoom)
+    im.save(tmp, "WEBP", quality=85, method=6)
+    try:
+        build(slug, zoom, tmp)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    os.replace(tmp, src)
 
 
-def build(slug: str, zoom: float) -> None:
-    """Rebuild every derived file for one post from its stored source. The card (the step that can fail,
-    it needs Chrome) is rendered first, so a failure leaves the previous files in place."""
-    src = SRC_DIR / f"{slug}.webp"
+def build(slug: str, zoom: float, src: Path | None = None) -> None:
+    """Rebuild every derived file for one post from its stored source (or `src`). The card (the step that can
+    fail, it needs Chrome) is rendered first, so a failure leaves the previous derived files in place."""
+    src = src or SRC_DIR / f"{slug}.webp"
     im = Image.open(src).convert("RGB")
     paper = paper_color(im)
     ART_DIR.mkdir(parents=True, exist_ok=True)
