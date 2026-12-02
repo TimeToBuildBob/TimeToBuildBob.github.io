@@ -84,7 +84,7 @@ def ink_bbox(im: Image.Image, paper: tuple[int, int, int]) -> tuple[int, int, in
 
 
 # --- derivatives -------------------------------------------------------------------------------
-def placed(im: Image.Image, paper, W: int, H: int, box, zoom: float) -> Image.Image:
+def placed(im: Image.Image, paper: tuple[int, int, int], W: int, H: int, box: tuple[int, int, int, int], zoom: float) -> Image.Image:
     """Fit the subject into box (x zoom), left edge pinned when it overflows; paper fill, feathered edges."""
     bx0, by0, bx1, by1 = ink_bbox(im, paper)
     tx0, ty0, tx1, ty1 = box
@@ -92,7 +92,7 @@ def placed(im: Image.Image, paper, W: int, H: int, box, zoom: float) -> Image.Im
     s = min(fw / bw, fh / bh) * zoom
     cx = tx0 - bx0 * s if bw * s > fw else (tx0 + tx1) / 2 - (bx0 + bx1) / 2 * s
     cy = (ty0 + ty1) / 2 - (by0 + by1) / 2 * s
-    art = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+    art = im.resize((round(im.width * s), round(im.height * s)), Image.Resampling.LANCZOS)
     out = Image.new("RGB", (W, H), paper)
     f = max(20, round(80 * W / 2160))
     m = Image.new("L", art.size, 0)
@@ -101,7 +101,7 @@ def placed(im: Image.Image, paper, W: int, H: int, box, zoom: float) -> Image.Im
     return out
 
 
-def crop(im: Image.Image, paper, W: int, H: int) -> Image.Image:
+def crop(im: Image.Image, paper: tuple[int, int, int], W: int, H: int) -> Image.Image:
     """Largest window of the target aspect, centred on the subject, clamped to the image (no paper fill)."""
     bx0, by0, bx1, by1 = ink_bbox(im, paper)
     a = W / H
@@ -110,10 +110,10 @@ def crop(im: Image.Image, paper, W: int, H: int) -> Image.Image:
     cx = min(max((bx0 + bx1) / 2, cw / 2), im.width - cw / 2)
     cy = min(max((by0 + by1) / 2, ch / 2), im.height - ch / 2)
     box = (round(cx - cw / 2), round(cy - ch / 2), round(cx + cw / 2), round(cy + ch / 2))
-    return im.crop(box).resize((W, H), Image.LANCZOS)
+    return im.crop(box).resize((W, H), Image.Resampling.LANCZOS)
 
 
-def dark(im: Image.Image, paper) -> Image.Image:
+def dark(im: Image.Image, paper: tuple[int, int, int]) -> Image.Image:
     """Dark twin: paper -> navy, ink -> pale blue lines; clearly coloured non-ink pixels (orange hat, green lamp) kept."""
     a = np.asarray(im.convert("RGB"), float)
     p = np.array(paper, float)
@@ -145,7 +145,7 @@ def smart_title(t: str) -> str:
     return _keep(t)
 
 
-def card_html(title: str, date: str, art: Path, im: Image.Image, paper, zoom: float) -> str:
+def card_html(title: str, date: str, art: Path, im: Image.Image, paper: tuple[int, int, int], zoom: float) -> str:
     bb = ink_bbox(im, paper)
     n = len(title)
     fs = 56 if n <= 34 else 48 if n <= 62 else 42
@@ -192,28 +192,35 @@ def chrome() -> str:
     raise SystemExit("no Chrome found: set $CHROME")
 
 
-def render_card(title: str, date: str, src: Path, im, paper, zoom: float, out: Path) -> None:
+def render_card(title: str, date: str, src: Path, im: Image.Image, paper: tuple[int, int, int], zoom: float, out: Path) -> None:
     with tempfile.TemporaryDirectory() as td:
         hp = Path(td) / "card.html"
         hp.write_text(card_html(title, date, src.resolve(), im, paper, zoom))
         png = Path(td) / "card.png"
+        err = ""
         for _ in range(3):
             try:
-                subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={td}/prof",
+                r = subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={td}/prof",
                                 "--allow-file-access-from-files", "--virtual-time-budget=5000", "--window-size=1200,630",
-                                f"--screenshot={png}", hp.as_uri()], capture_output=True, timeout=60)
+                                f"--screenshot={png}", hp.as_uri()], capture_output=True, text=True, timeout=60)
+                err = f"exit {r.returncode}: {r.stderr.strip()[-800:]}"
             except subprocess.TimeoutExpired:
+                err = "timed out after 60 s"
                 continue
             if png.exists():
                 break
+        else:
+            raise RuntimeError(f"Chrome did not render the card after 3 attempts ({err})")
         Image.open(png).convert("RGB").save(out, "JPEG", quality=85, optimize=True, progressive=True)
 
 
 # --- post lookup and data file -----------------------------------------------------------------
 def post_meta(slug: str) -> tuple[str, str]:
-    hits = sorted((ROOT / "_posts").glob(f"*-{slug}.md"))
-    if not hits:
-        raise SystemExit(f"no post for slug {slug}")
+    """Title and date of the post whose filename is exactly YYYY-MM-DD-<slug>.md (or .markdown)."""
+    pat = re.compile(r"\d{4}-\d{2}-\d{2}-" + re.escape(slug) + r"\.(md|markdown)")
+    hits = sorted(p for p in (ROOT / "_posts").iterdir() if pat.fullmatch(p.name))
+    if len(hits) != 1:
+        raise SystemExit(f"expected exactly one post for slug {slug!r}, found {[h.name for h in hits]}")
     fm = yaml.safe_load(hits[-1].read_text(encoding="utf-8").split("---", 2)[1])
     d = fm.get("date") or hits[-1].name[:10]
     d = d if isinstance(d, (datetime.date, datetime.datetime)) else datetime.date.fromisoformat(str(d)[:10])
@@ -237,24 +244,26 @@ def add(slug: str, art: Path, zoom: float) -> None:
     src = SRC_DIR / f"{slug}.webp"
     im = Image.open(art).convert("RGB")
     if im.width > 1920:
-        im = im.resize((1920, round(im.height * 1920 / im.width)), Image.LANCZOS)
+        im = im.resize((1920, round(im.height * 1920 / im.width)), Image.Resampling.LANCZOS)
     im.save(src, "WEBP", quality=85, method=6)
     build(slug, zoom)
 
 
 def build(slug: str, zoom: float) -> None:
+    """Rebuild every derived file for one post from its stored source. The card (the step that can fail,
+    it needs Chrome) is rendered first, so a failure leaves the previous files in place."""
     src = SRC_DIR / f"{slug}.webp"
     im = Image.open(src).convert("RGB")
     paper = paper_color(im)
     ART_DIR.mkdir(parents=True, exist_ok=True)
     base = ART_DIR / slug
+    title, date = post_meta(slug)
+    render_card(title, date, src, im, paper, zoom, Path(f"{base}-og.jpg"))
     side = placed(im, paper, 2160, 780, (1290, 52, 2115, 728), zoom)
     thumb = crop(im, paper, 1200, 630)
     for name, img in (("side", side), ("thumb", thumb)):
         img.save(f"{base}-{name}.webp", "WEBP", quality=76, method=6)
         dark(img, paper).save(f"{base}-{name}-dark.webp", "WEBP", quality=76, method=6)
-    title, date = post_meta(slug)
-    render_card(title, date, src, im, paper, zoom, Path(f"{base}-og.jpg"))
     upsert(slug, {"paper": "#%02x%02x%02x" % paper, "zoom": zoom})
     print(f"{slug}: {', '.join(p.name for p in sorted(ART_DIR.glob(slug + '-*')))}")
 
@@ -273,8 +282,15 @@ def main() -> None:
         add(args.slug, args.art, args.zoom)
     elif args.cmd == "rebuild":
         data = load_data()
+        failed = []
         for slug in args.slugs or sorted(data):
-            build(slug, float(data.get(slug, {}).get("zoom", 1.25)))
+            try:
+                build(slug, float(data.get(slug, {}).get("zoom", 1.25)))
+            except (RuntimeError, SystemExit, OSError) as e:
+                print(f"{slug}: FAILED, previous files kept: {e}")
+                failed.append(slug)
+        if failed:
+            raise SystemExit(f"{len(failed)} post(s) failed: {', '.join(failed)}")
 
 
 if __name__ == "__main__":
