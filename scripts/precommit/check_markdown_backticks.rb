@@ -8,16 +8,17 @@ require "kramdown"
 require "kramdown-parser-gfm"
 require "yaml"
 require "date"
+require "cgi"
 
 BASELINE = File.join(__dir__, "backtick-baseline.txt")
-CODE_SPAN = /(`+)(?!`)(.+?)(?<!`)\1(?!`)/ # keep in sync with _plugins/inline_code.rb
+CODE_SPAN = /(`+)(?!`)(.+?)(?<!`)\1(?!`)/m # keep in sync with _plugins/inline_code.rb
 known = File.exist?(BASELINE) ? File.readlines(BASELINE, chomp: true).reject { |l| l.empty? || l.start_with?("#") } : []
 
 def visible_backticks(body)
   html = Kramdown::Document.new(body, input: "GFM", hard_wrap: false).to_html
   # Same elements the rendered-site audit skips: code, and raw-text elements whose content is never shown as text.
   %w[pre code script style textarea kbd samp].each { |tag| html = html.gsub(%r{<#{tag}\b.*?</#{tag}>}mi, "") }
-  text = html.gsub(/<[^>]+>/, " ")
+  text = CGI.unescapeHTML(html.gsub(/<[^>]+>/, " "))
   text.each_line.map(&:strip).select { |l| l.include?("`") }
 end
 
@@ -34,7 +35,7 @@ ARGV.each do |path|
   end
   problems = visible_backticks(body).map { |l| "body: #{l[0, 100]}" }
   %w[title description excerpt].each do |k|
-    v = fm[k].to_s
+    v = CGI.unescapeHTML(fm[k].to_s)
     leftover = v.gsub(CODE_SPAN, "")  # same span rule as _plugins/inline_code.rb
     problems << "#{k}: unpaired backtick in #{v[0, 80].inspect}" if leftover.include?("`")
   end

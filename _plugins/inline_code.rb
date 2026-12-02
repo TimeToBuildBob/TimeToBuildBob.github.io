@@ -6,9 +6,10 @@ require "cgi"
 
 module InlineCodeFilters
   # A code span: N backticks, content, the same N backticks (CommonMark). Shared with the pre-commit hook's copy.
-  CODE_SPAN = /(`+)(?!`)(.+?)(?<!`)\1(?!`)/
+  CODE_SPAN = /(`+)(?!`)(.+?)(?<!`)\1(?!`)/m
 
   def self.span_content(code)
+    code = code.tr("\n", " ")
     code.length > 2 && code.start_with?(" ") && code.end_with?(" ") ? code[1..-2] : code
   end
 
