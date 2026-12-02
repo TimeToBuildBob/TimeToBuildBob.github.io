@@ -1,4 +1,4 @@
-.PHONY: build dev install-deps clean og-images jekyll-build-precommit check-links
+.PHONY: build dev install-deps clean og-images jekyll-build-precommit check-links check-backticks
 
 # Build targets
 build: node_modules build-css jekyll-build
@@ -28,6 +28,10 @@ install-deps:
 	bundle config set path 'vendor/bundle'
 	bundle install
 	npm install
+
+# Raw backticks visible in the built site (audit; the pre-commit hook guards new content)
+check-backticks:
+	python3 scripts/check_rendered_backticks.py _site
 
 # Link checks
 check-links: build
