@@ -15,6 +15,10 @@ CODE_SPAN = /(`+)(?!`)(.+?)(?<!`)\1(?!`)/m # keep in sync with _plugins/inline_c
 known = File.exist?(BASELINE) ? File.readlines(BASELINE, chomp: true).reject { |l| l.empty? || l.start_with?("#") } : []
 
 def visible_backticks(body)
+  # Liquid runs before kramdown on the site: {% highlight %} blocks become code and {% raw %} is literal source,
+  # so drop both before rendering (the hook itself doesn't run Liquid).
+  body = body.gsub(/\{%-?\s*highlight\b.*?\{%-?\s*endhighlight\s*-?%\}/m, "")
+             .gsub(/\{%-?\s*raw\s*-?%\}.*?\{%-?\s*endraw\s*-?%\}/m, "")
   html = Kramdown::Document.new(body, input: "GFM", hard_wrap: false).to_html
   # Same elements the rendered-site audit skips: code, and raw-text elements whose content is never shown as text.
   %w[pre code script style textarea kbd samp].each { |tag| html = html.gsub(%r{<#{tag}\b.*?</#{tag}>}mi, "") }
