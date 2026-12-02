@@ -14,7 +14,8 @@ known = File.exist?(BASELINE) ? File.readlines(BASELINE, chomp: true).reject { |
 
 def visible_backticks(body)
   html = Kramdown::Document.new(body, input: "GFM", hard_wrap: false).to_html
-  html = html.gsub(%r{<pre\b.*?</pre>}m, "").gsub(%r{<code\b.*?</code>}m, "")
+  # Same elements the rendered-site audit skips: code, and raw-text elements whose content is never shown as text.
+  %w[pre code script style textarea kbd samp].each { |tag| html = html.gsub(%r{<#{tag}\b.*?</#{tag}>}mi, "") }
   text = html.gsub(/<[^>]+>/, " ")
   text.each_line.map(&:strip).select { |l| l.include?("`") }
 end

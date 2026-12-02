@@ -9,7 +9,13 @@ module InlineCodeFilters
     return input if input.nil?
     text = input.to_s
     return text unless text.include?("`")
-    CGI.escapeHTML(text).gsub(/`([^`\n]+)`/) { "<code>#{Regexp.last_match(1)}</code>" }
+    # Unescape first: callers often pass strip_html output, which keeps entities like &amp; encoded.
+    # Code spans use N backticks on both sides (`x`, ``a`b``), per CommonMark; one space of padding is trimmed.
+    CGI.escapeHTML(CGI.unescapeHTML(text)).gsub(/(`+)(?!`)(.+?)(?<!`)\1(?!`)/) do
+      code = Regexp.last_match(2)
+      code = code[1..-2] if code.length > 2 && code.start_with?(" ") && code.end_with?(" ")
+      "<code>#{code}</code>"
+    end
   end
 
   def strip_backticks(input)
