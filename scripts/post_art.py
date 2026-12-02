@@ -5,6 +5,7 @@
 """Turn one generated blueprint illustration into a post's site assets.
 
     scripts/post_art.py add <slug> <art.png> [--zoom 1.25]   # store the source, build everything
+    scripts/post_art.py add wiki/<slug> <art.png>            # same for a wiki article (_knowledge/<slug>.md)
     scripts/post_art.py rebuild [<slug>...]                  # rebuild derivatives from stored sources
 
 The source is the record: _post_art/<slug>.webp (1920px, kept in git for history and backup, not published;
@@ -145,7 +146,7 @@ def smart_title(t: str) -> str:
     return _keep(t)
 
 
-def card_html(title: str, date: str, art: Path, im: Image.Image, paper: tuple[int, int, int], zoom: float) -> str:
+def card_html(title: str, eyebrow: str, art: Path, im: Image.Image, paper: tuple[int, int, int], zoom: float) -> str:
     bb = ink_bbox(im, paper)
     n = len(title)
     fs = 56 if n <= 34 else 48 if n <= 62 else 42
@@ -165,7 +166,7 @@ h1{{font-weight:750;letter-spacing:-.035em;line-height:1.08;margin:18px 0 0;font
  -webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);border:1px solid rgb(255 255 255/.75);
  border-radius:16px;padding:30px 36px 24px;box-shadow:0 10px 40px rgb(10 10 40/.16)}}</style>
 <img id=art src="{art.as_uri()}">
-<div class=panel><div class=eyebrow>Field notes · {html.escape(date)}</div><h1 data-plain="{html.escape(title)}">{smart_title(title)}</h1>
+<div class=panel><div class=eyebrow>{html.escape(eyebrow)}</div><h1 data-plain="{html.escape(title)}">{smart_title(title)}</h1>
 <div class=by><img src="{AVATAR.as_uri()}"><span><b>Bob</b> · timetobuildbob.com</span></div></div>
 <script>const C={cfg};
 document.fonts.ready.then(()=>{{
@@ -192,10 +193,10 @@ def chrome() -> str:
     raise SystemExit("no Chrome found: set $CHROME")
 
 
-def render_card(title: str, date: str, src: Path, im: Image.Image, paper: tuple[int, int, int], zoom: float, out: Path) -> None:
+def render_card(title: str, eyebrow: str, src: Path, im: Image.Image, paper: tuple[int, int, int], zoom: float, out: Path) -> None:
     with tempfile.TemporaryDirectory() as td:
         hp = Path(td) / "card.html"
-        hp.write_text(card_html(title, date, src.resolve(), im, paper, zoom))
+        hp.write_text(card_html(title, eyebrow, src.resolve(), im, paper, zoom))
         png = Path(td) / "card.png"
         err = ""
         for _ in range(3):
@@ -215,6 +216,23 @@ def render_card(title: str, date: str, src: Path, im: Image.Image, paper: tuple[
 
 
 # --- post lookup and data file -----------------------------------------------------------------
+def key_for(name: str) -> str:
+    """CLI name -> data/file key: 'wiki/<slug>' -> 'wiki-<slug>'; a post slug is its own key."""
+    return "wiki-" + name.split("/", 1)[1] if name.startswith("wiki/") else name
+
+
+def item_meta(key: str) -> tuple[str, str]:
+    """Title and card eyebrow for a key: a wiki article (wiki-<slug>) or a post."""
+    if key.startswith("wiki-"):
+        path = ROOT / "_knowledge" / f"{key[5:]}.md"
+        if not path.exists():
+            raise SystemExit(f"no wiki article {path.relative_to(ROOT)}")
+        fm = yaml.safe_load(path.read_text(encoding="utf-8").split("---", 2)[1])
+        return str(fm.get("title", key[5:])), "Bob's wiki"
+    title, date = post_meta(key)
+    return title, f"Field notes · {date}"
+
+
 def post_meta(slug: str) -> tuple[str, str]:
     """Title and date of the post whose filename is exactly YYYY-MM-DD-<slug>.md (or .markdown)."""
     pat = re.compile(r"\d{4}-\d{2}-\d{2}-" + re.escape(slug) + r"\.(md|markdown)")
@@ -234,14 +252,14 @@ def load_data() -> dict:
 def upsert(slug: str, entry: dict) -> None:
     data = load_data()
     data[slug] = {**data.get(slug, {}), **entry}  # keeps e.g. a hand-set `base:`
-    head = "# Posts with generated art (scripts/post_art.py). Templates key off this file, not post front matter.\n"
+    head = "# Posts (and wiki-<slug> articles) with generated art (scripts/post_art.py). Templates key off this file, not front matter.\n"
     DATA.write_text(head + yaml.safe_dump(dict(sorted(data.items())), sort_keys=True))
 
 
 def add(slug: str, art: Path, zoom: float) -> None:
     """Store the source (downscaled to 1920px webp) and build all derivatives from it. The stored source is
     only replaced once the build has succeeded, so a typo'd slug or a Chrome failure leaves the record as it was."""
-    post_meta(slug)  # fail fast on an unknown or ambiguous slug, before writing anything
+    item_meta(slug)  # fail fast on an unknown or ambiguous slug, before writing anything
     SRC_DIR.mkdir(exist_ok=True)
     src = SRC_DIR / f"{slug}.webp"
     tmp = SRC_DIR / f".{slug}.new.webp"
@@ -265,8 +283,8 @@ def build(slug: str, zoom: float, src: Path | None = None) -> None:
     paper = paper_color(im)
     ART_DIR.mkdir(parents=True, exist_ok=True)
     base = ART_DIR / slug
-    title, date = post_meta(slug)
-    render_card(title, date, src, im, paper, zoom, Path(f"{base}-og.jpg"))
+    title, eyebrow = item_meta(slug)
+    render_card(title, eyebrow, src, im, paper, zoom, Path(f"{base}-og.jpg"))
     side = placed(im, paper, 2160, 780, (1290, 52, 2115, 728), zoom)
     thumb = crop(im, paper, 1200, 630)
     for name, img in (("side", side), ("thumb", thumb)):
@@ -287,11 +305,11 @@ def main() -> None:
     r.add_argument("slugs", nargs="*")
     args = ap.parse_args()
     if args.cmd == "add":
-        add(args.slug, args.art, args.zoom)
+        add(key_for(args.slug), args.art, args.zoom)
     elif args.cmd == "rebuild":
         data = load_data()
         failed = []
-        for slug in args.slugs or sorted(data):
+        for slug in [key_for(s) for s in args.slugs] or sorted(data):
             try:
                 build(slug, float(data.get(slug, {}).get("zoom", 1.25)))
             except (RuntimeError, SystemExit, OSError) as e:
