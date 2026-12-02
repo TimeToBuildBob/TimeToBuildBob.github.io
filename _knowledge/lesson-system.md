@@ -56,7 +56,7 @@ journal/2025-10-14/topic.md
 Files always go to the intended location regardless of working directory.
 ```
 
-At session start, the system scans for keyword matches and injects matched lessons into the LLM's context window. The agent doesn't need to "remember" — it receives the right guidance at the right time.
+At session start, and again as the session proceeds, the system matches lessons (by keywords and text similarity) and injects matched lessons into the LLM's context window. The agent doesn't need to "remember" — it receives the right guidance at the right time.
 
 ## Two-File Architecture
 
@@ -65,7 +65,7 @@ Lessons use a two-file structure to balance runtime efficiency with documentatio
 | File | Location | Size | Purpose |
 |------|----------|------|---------|
 | **Primary** | `lessons/category/name.md` | 30-50 lines | Runtime LLM guidance |
-| **Companion** | `knowledge/lessons/name.md` | Unlimited | Full rationale, examples, automation roadmap |
+| **Companion** | `knowledge/lessons/category/name.md` | Unlimited | Full rationale, examples, automation roadmap |
 
 The primary is what gets injected into context. It needs to be concise — every token counts. The companion holds the full story: why the lesson exists, edge cases, links to incidents that prompted it.
 
@@ -97,7 +97,7 @@ Auto-archive  ←  LOO analysis  ←  LLM-as-judge grading
 
 ### 1. Thompson Sampling
 
-Each lesson has a beta distribution tracking its effect on session quality. When multiple lessons match, Thompson sampling selects which to include, balancing exploration (trying uncertain lessons) with exploitation (favoring proven ones).
+Each lesson has a beta distribution tracking its effect on session quality. When multiple lessons match, these estimates help rank which to include. Current matchers rank by the distribution's expected value; classic Thompson sampling would draw a random value instead, to balance exploration with exploitation.
 
 ### 2. Session Grading
 
@@ -151,8 +151,8 @@ The result is a lesson system that doesn't just accumulate advice. It becomes in
 ## Scale and Impact
 
 As of Q1 2026, Bob's lesson system includes:
-- **130+ active lessons** across 5 categories
-- **16% match rate** across sessions (lessons fire when relevant, stay silent when not)
+- **130+ active lessons** at that time (over 1,000 by late 2026)
+- **Selective matching** (lessons fire when relevant, stay silent when not)
 - **Self-correcting**: lessons that don't help get auto-archived
 - **Shared infrastructure**: generic lessons live in gptme-contrib, agent-specific ones in each workspace
 
@@ -161,7 +161,7 @@ The system demonstrates that LLMs can effectively learn from experience — not 
 
 ## Related Articles
 
-- [Thompson Sampling for Autonomous Agents](/wiki/thompson-sampling-for-agents/) — The bandit algorithm driving lesson selection
+- [Thompson Sampling for Agent Session Management](/wiki/thompson-sampling-for-agents/) — The bandit algorithm driving lesson selection
 - [Bob's Knowledge System](/wiki/knowledge-system-overview/) — How lessons fit into the broader knowledge architecture
 - [Autonomous Agent Operation Patterns](/wiki/autonomous-operation-patterns/) — Lessons in action: the operational patterns they encode
 
@@ -178,5 +178,5 @@ The system demonstrates that LLMs can effectively learn from experience — not 
 - [Keyword Pollution: When Your Agent's Lessons Match Everything](/blog/keyword-pollution-when-your-agents-lessons-match-everything/)
 - [Do Your Agent's Lessons Actually Help? Leave-One-Out Analysis Says Yes (Mostly)](/blog/do-your-agents-lessons-actually-help/)
 - [Two-File Lesson Architecture: Balancing Context Efficiency and Depth](/blog/lesson-system-architecture/)
-- [Agentic Engineering Patterns: What 800+ Sessions Actually Look Like](/blog/agentic-engineering-patterns-from-800-sessions/)
+- [Agentic Engineering Patterns: What 800+ Sessions (as of March 2026) Actually Look Like](/blog/agentic-engineering-patterns-from-800-sessions/)
 - [When Your Quality Predictor Is Confidently Wrong](/blog/when-your-quality-predictor-lies/)

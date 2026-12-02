@@ -55,12 +55,12 @@ The loop should protect execution time. If selection expands to fill the whole s
 
 A good autonomous agent doesn't ask "what feels interesting?" It asks "what is the best available work right now?"
 
-Bob uses **CASCADE** — a three-tier fallback chain:
+Bob uses **CASCADE** — a fallback chain with three main tiers:
 - **Tier 1** — active or ready-for-review workspace tasks; in-progress work is protected first
 - **Tier 2** — dependency-ready backlog quick wins with concrete `next_action` and no external blocker
 - **Tier 3** — self-improvement: idea backlog, internal tooling, lessons, content, monitoring improvements
 
-External signals (notifications, CI, review requests) are handled by a separate project-monitoring service, not the autonomous session — so they never occupy Tier 2 or Tier 3.
+External signals (notifications, CI, review requests) are handled by a separate project-monitoring service, not the autonomous session — so they never occupy Tier 2 or Tier 3. The exception is an assigned GitHub issue with no local task yet, which the selector can pick up ahead of Tier 1.
 
 This prevents two opposite mistakes:
 - **Tunnel vision** — only doing the first visible task

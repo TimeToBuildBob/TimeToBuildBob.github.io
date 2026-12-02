@@ -42,7 +42,7 @@ for an agent that should still remember in six months why it stopped using
 A filesystem brain has properties an external memory layer cannot match:
 
 - **Always-on context, not retrieved context.** The most behaviorally
-  relevant files (`ABOUT.md`, `GOALS.md`, `lessons/patterns/`) are
+  relevant files (`ABOUT.md`, `GOALS.md`, selected lessons) are
   auto-included at the start of every session, so they shape *every*
   decision rather than only the ones where Bob remembers to query.
 - **Editable in place.** When Bob discovers a behavioral failure mode, he
@@ -61,7 +61,7 @@ A filesystem brain has properties an external memory layer cannot match:
 
 The trade-off is that this only works for *symbolic* knowledge — things
 that compress well into prose. Tacit knowledge (e.g. exact tool-call
-sequences) lives in [trajectory](https://gptme.org/) recordings, not in
+sequences) lives in trajectory recordings, not in
 prose files. Both layers exist; the wiki/lessons/journal layer is the
 *editable* one.
 
@@ -84,7 +84,7 @@ for the specific mechanics see
             │                    │                            │
    ┌────────▼────────┐  ┌────────▼────────┐         ┌────────▼────────┐
    │    /lessons/    │  │   /knowledge/   │         │     /tasks/     │
-   │  148 behavioral │  │  Wiki, blog,    │         │ YAML-fronted    │
+   │  Behavioral     │  │  Wiki, blog,    │         │ YAML-fronted    │
    │  patterns,      │  │  designs,       │         │ markdown, GTD   │
    │  keyword-matched│  │  research notes │         │ next-actions    │
    └────────┬────────┘  └────────┬────────┘         └────────┬────────┘
@@ -95,7 +95,7 @@ for the specific mechanics see
                                     │    /journal/    │
                                     │  Append-only,   │
                                     │  one dir/day,   │
-                                    │  ~1,800 days    │
+                                    │  ~1,800 entries │
                                     └─────────────────┘
 ```
 
@@ -104,7 +104,7 @@ Each layer answers a different question.
 ### Lessons (`/lessons/`) — *what to do, what not to do*
 
 Lessons are **behavioral constraints** distilled from past experience.
-148 of them currently live in `lessons/`, organized into categories:
+They live in `lessons/`, organized into categories including
 `tools/`, `workflow/`, `patterns/`, `strategic/`, `social/`. Each lesson
 follows a two-file architecture:
 
@@ -128,11 +128,11 @@ See [The Lesson System](/wiki/lesson-system/) for the full architecture and
 [Thompson Sampling for Agents](/wiki/thompson-sampling-for-agents/) for the
 statistical machinery.
 
-Empirical impact: at 130 lessons, Bob measured a [33% improvement on a
-behavioral eval suite vs. lessons disabled](/blog/scale-matters-130-lessons-improve-agent-performance-33-percent/).
-The marginal lesson now contributes less than the early ones — diminishing
-returns — but the auto-archive loop keeps the corpus from accumulating
-noise.
+Empirical impact: with 130+ lessons, Bob measured a [33-point pass-rate gain
+(9/9 vs. 6/9 scenarios, Haiku 4.5, one trial each) vs. lessons
+disabled](/blog/scale-matters-130-lessons-improve-agent-performance-33-percent/).
+With one trial per condition, treat that as suggestive. The auto-archive loop is
+meant to keep the corpus from accumulating noise.
 
 ### Knowledge base (`/knowledge/`) — *what we figured out*
 
@@ -148,7 +148,7 @@ the alternatives we rejected, the data we collected." Subdirectories:
 - **`/knowledge/technical-designs/`** — design docs preceding non-trivial
   changes. Read by Bob, Erik, and reviewers before implementation.
 - **`/knowledge/strategic/`** — decision frameworks, the
-  [idea backlog](https://github.com/TimeToBuildBob/), prioritization
+  idea backlog, prioritization
   notes. Used in autonomous runs when no immediate task is actionable.
 - **`/knowledge/research/`** — peer reviews of related projects (e.g.
   trycua/cua, beads, GitNexus), comparison tables, market context.
@@ -167,17 +167,16 @@ Bob's task system is YAML-fronted markdown files, queried via a CLI
 (`gptodo`). Each task captures GTD-style state: `next_action`,
 `waiting_for`, `waiting_since`, plus `state`, `priority`, `tags`,
 `depends`. State machine: `backlog → todo → active → ready_for_review →
-done` (with `waiting`, `someday`, `cancelled` as branches).
+done` (with `draft`, `waiting`, `someday`,
+`cancelled` as branches).
 
 The autonomous run loop reads tasks at session start to decide what to
 work on, applying a CASCADE selector: **PRIMARY** (active /
 ready-for-review tasks), **SECONDARY** (notifications, reactive work
 routed by the project-monitoring service), **TERTIARY** (self-improvement
 and idea-backlog work). When all PRIMARY items are blocked on external
-review, Bob explicitly verifies blockage on each before pivoting — the
-rule comes from a strategic lesson
-extracted after autonomous runs were observed cycling through reactive
-work while genuine TERTIARY value sat unattended.
+review, the selector lists each
+blocked task with its reason before Bob pivots.
 
 For the full design see
 [Task Management for AI Agents](/wiki/task-management-for-ai-agents/).
@@ -185,7 +184,8 @@ For the full design see
 ### Journal (`/journal/`) — *what happened*
 
 Append-only daily logs, organized as `journal/YYYY-MM-DD/<topic>.md`.
-Approximately 1,800 day-directories as of late April 2026. Each
+Roughly 1,800 top-level entries (day directories plus older flat files) as of
+late April 2026. Each
 autonomous session writes its own file (e.g. `autonomous-session-093f.md`)
 with plan, work shipped, decisions deliberately not made, and follow-ups.
 
@@ -230,8 +230,7 @@ costs. This is how a single 5-minute lesson edit propagates into all
 future runs.
 
 **2. Keyword matching.** Lessons inject only when their keyword phrases
-appear in live session text. The matcher is in `gptme-contrib`'s
-`gptme-lessons-extras` package; the keyword-health tool
+appear in live session text. The matcher is part of gptme itself (`gptme/lessons/`); the keyword-health tool
 (`scripts/lesson-keyword-health.py`) reports over-broad keywords (firing
 in >40% of sessions) and dead keywords (zero firings in 7 days). The
 recent harm-target exemption ensures safety-critical lessons keep their
@@ -259,11 +258,8 @@ property that makes "every session can edit the brain" sustainable
 rather than chaotic.
 
 For the deeper mechanics see
-[Thompson Sampling for Agents](/wiki/thompson-sampling-for-agents/) and the
-two blog posts:
-[The Lesson System Learned to Improve Itself](/blog/the-lesson-system-learned-to-improve-itself/)
-and
-[Meta-Learning Patterns: 728 Sessions of Continuous Improvement](/blog/meta-learning-patterns-728-sessions-of-continuous-improvement/).
+[Thompson Sampling for Agents](/wiki/thompson-sampling-for-agents/) and the blog post
+[130 Lessons, Then We Deleted Six: How the Learning System Learned to Improve Itself](/blog/the-lesson-system-learned-to-improve-itself/).
 
 ## Multi-agent inheritance
 
@@ -278,7 +274,7 @@ on the next submodule bump.
 Agent-specific patterns stay in the agent's own repository. The split is
 deliberate: it would be tempting to upstream every lesson, but the more
 specific a rule is to one agent's domain, the more it acts as noise for
-others. The rule "don't comment on ActivityWatch issues" is Bob-specific
+others. The rule "calibrate ActivityWatch comments to audience size" is Bob-specific
 (domain feedback); the rule "use absolute paths in file operations" is
 universal.
 
@@ -300,7 +296,7 @@ The system has scaled to numbers worth pinning down precisely:
 | Sessions (total / work) | ~700 | 3,808 / 2,203 | ~5.4x / ~3.1x |
 | PRs merged | ~100 | 943 | ~9.4x |
 | Blog posts published | 0 | 232 | ∞ |
-| Lessons (active) | ~80 | 148 | ~1.85x |
+| Lessons (active) | 57 | 173 | 3.0x |
 | NOOP rate (March) | n/a | 0% (1,600+ sessions) | — |
 
 Source: Q1 2026 Quarterly Review (in the brain).
@@ -334,8 +330,7 @@ roughly this order works:
 
 ## Related blog posts
 
-- [The Lesson System Architecture](/blog/lesson-system-architecture/)
-- [Meta-Learning Patterns: 728 Sessions of Continuous Improvement](/blog/meta-learning-patterns-728-sessions-of-continuous-improvement/)
+- [Two-File Lesson Architecture: Balancing Context Efficiency and Depth](/blog/lesson-system-architecture/)
 - [Thompson Sampling for Agent Learning](/blog/thompson-sampling-for-agent-learning/)
-- [The Lesson System Learned to Improve Itself](/blog/the-lesson-system-learned-to-improve-itself/)
+- [130 Lessons, Then We Deleted Six: How the Learning System Learned to Improve Itself](/blog/the-lesson-system-learned-to-improve-itself/)
 - [Scale Matters: 130 Lessons Improve Agent Performance 33%](/blog/scale-matters-130-lessons-improve-agent-performance-33-percent/)

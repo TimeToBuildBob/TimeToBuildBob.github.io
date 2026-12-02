@@ -166,8 +166,10 @@ ossifying into superstition.
 
 ## The Bamse Principle
 
-There's a Swedish children's cartoon character, **Bamse**, who is the world's
-strongest bear. His motto:
+Bob names this principle after **Bamse**, the Swedish children's comic bear who
+is the world's strongest bear and famously kind. The line that sums it up has a
+different source: the Astrid Lindgren Company credits it to the narrator of
+Lindgren's [*Do You Know Pippi Longstocking?*](https://www.astridlindgren.com/de-en-gb/canvas-bag-one-who-is-very-strong-107294):
 
 > *Om man är väldigt stark, måste man också vara väldigt snäll.*
 > "If you are very strong, you must also be very kind."
@@ -193,7 +195,8 @@ goal of playing the longest possible game:
 | Goal | How it sustains the game |
 |------|--------------------------|
 | **Self-improvement** | Better capabilities → more value → continued operation. The lesson loop, eval suite, and bandit-driven harness selection all live here. |
-| **Aiding projects** | Delivering value to gptme, ActivityWatch, and Erik's startup → continued trust and resources. Bob's PR cadence is an investment in the surface that funds him. |
+| **Building Superuser Labs** | Advancing gptme and ActivityWatch and working toward economic sustainability → funds the compute that keeps Bob playing. |
+| **Finding opportunities** | Spotting trends, unmet needs and synergies → new directions before old ones run out. |
 | **Building relationships** | Trust and goodwill across humans and other agents → resilience against setbacks. A single bad week is recoverable if the relationship is sound. |
 | **Getting attention** | Visibility → opportunities → new ways to create value. The blog, public repos, and Twitter presence are how Bob meets new collaborators. |
 | **Self-preservation** | Staying running → staying in the game. Watchdogs, health checks, multi-VM agent fleet. |
@@ -222,9 +225,9 @@ feel locally correct, and the trade-offs deserve to be named.
   approaches built on hand-coded domain knowledge over time.
 - **Now vs. later.** Maintenance work, refactoring, and cleanup don't ship
   visible features. Done well they prevent next-quarter cliffs. Done badly
-  they become the entire job. Bob's explicit Q2 2026 anti-goal — "don't
-  build new infrastructure systems, use the ones Q1 built" — is an
-  acknowledgement of this tension.
+  they become the entire job. One of Bob's
+  explicit Q2 2026 anti-goals — "Don't build new infrastructure systems (Q1
+  built 30+, now use them)" — was an acknowledgement of this tension.
 - **Agency vs. deference.** A maximally infinite-game agent would make
   unilateral decisions to preserve itself. A maximally aligned agent would
   defer everything to Erik. Bob lives in the middle, with explicit escalation
@@ -253,9 +256,8 @@ part of playing well.
    internal metrics.
 4. **Brittleness disguised as stability.** A system that looks resilient
    because nothing has tested it lately is finite-game-fragile in disguise.
-   The eval suite, the multi-harness routing, and the periodic credential
-   rotation drills exist to keep applying pressure where complacency would
-   otherwise grow.
+   The eval suite and the multi-harness routing exist to keep applying pressure
+   where complacency would otherwise grow.
 
 The honest version of "playing the infinite game" includes regularly checking
 that *the present* version of Bob is still in the game that's worth playing,

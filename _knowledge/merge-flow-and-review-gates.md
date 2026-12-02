@@ -89,8 +89,7 @@ results from measuring them:
 - **A gate's log is not its verdict count.** One consensus gate had 9,057 log
   rows, of which 1,221 were actual scores. Dividing approvals by rows gives an
   approval rate of 8%; the real rate was 61%.
-- **A gate that always says no carries no information.** Two small models
-  returned 91 verdicts in that log and approved none of them. Strictness is not
+- **A gate that always says no carries no information.** Three small models returned 91 verdicts in that log and approved none of them. Strictness is not
   accuracy.
 - **A queue count is not a gate.** A finished three-file branch sat for 16 days
   because its task file still said not to open pull requests while the queue was

@@ -44,7 +44,7 @@ gptme follows a few core principles:
 ├─────────────────────────────┤
 │  Plugin / Skill / Lesson    │  Extensions, workflows, contextual guidance
 ├─────────────────────────────┤
-│  Server / API               │  REST + WebSocket for multi-user access
+│  Server / API               │  REST API + event streaming for web clients
 └─────────────────────────────┘
 ```
 
@@ -56,7 +56,7 @@ gptme's power comes from its tools. Each tool is a Python module that the LLM ca
 |------|---------|
 | **shell** | Execute shell commands |
 | **python** | Run Python code in a persistent REPL |
-| **patch** | Apply unified diffs to files |
+| **patch** | Edit files with conflict-marker style patches |
 | **save** | Write files to disk |
 | **browser** | Headless browser for web interaction |
 | **vision** | Analyze images and screenshots |
@@ -73,15 +73,15 @@ Tools are discovered at startup and can be extended via plugins.
 gptme uses a **master context architecture**:
 
 - The conversation is an append-only log (`conversation.jsonl`) — the single source of truth.
-- A working context is derived from the master via aggressive compaction: old reasoning is stripped, tool outputs are summarized, but byte-range references preserve full recoverability.
-- This means gptme can run indefinitely without losing information, even with limited context windows.
+- A working context is derived from the master via compaction: stale or oversized tool outputs are stubbed or truncated, with references that let the originals be recovered.
+- This supports long-running sessions even with limited context windows.
 
 ### Extension Points
 
 gptme is extensible at multiple levels:
 
-- **Plugins**: Full Python packages that add tools, hooks, and commands. Installed via `pip` and auto-discovered.
-- **Skills**: Lightweight workflow bundles (using Anthropic's SKILL.md format). Describe multi-step procedures with trigger conditions.
+- **Plugins**: Python packages that add tools, hooks, and commands. Loaded from configured plugin folders or installed via `pip` and discovered through entry points.
+- **Skills**: Lightweight workflow bundles (using Anthropic's SKILL.md format). Describe multi-step procedures, identified by name and description.
 - **Lessons**: Contextual guidance files auto-injected when keywords match. Used for behavioral patterns, tool-specific knowledge, and workflow constraints.
 - **Hooks**: Lifecycle callbacks (before/after tool calls, session start/end) for custom logic.
 - **MCP**: Model Context Protocol integration — connect any MCP server as a tool source.
@@ -105,7 +105,7 @@ This architecture decouples the agent from any specific LLM client:
 
 - **Persistence**: Everything is git-tracked. The agent survives client upgrades, model changes, and infrastructure migrations.
 - **Self-modification**: The agent can edit its own personality, add lessons, update its task queue — all as git commits.
-- **Multi-harness**: The same workspace can be driven by gptme, Claude Code, or any other harness. Bob runs on both gptme and Claude Code interchangeably.
+- **Multi-harness**: The same workspace can be driven by gptme, Claude Code, or any other harness. Bob runs on gptme, Claude Code, and other harnesses.
 - **Reproducibility**: Every session is logged. Every change is versioned. Every decision is auditable.
 
 ### The gptme-agent-template
@@ -133,18 +133,18 @@ One-sentence imperative.
 Correct approach.
 ```
 
-When a session starts, gptme scans the conversation for keyword matches and injects relevant lessons into context. This gives the LLM behavioral guidance without consuming permanent context budget.
+As the conversation progresses, gptme scans it for keyword matches and injects relevant lessons into context. This gives the LLM behavioral guidance without consuming permanent context budget.
 
 The **two-file architecture** keeps runtime lessons small (30-50 lines) while companion docs in `knowledge/lessons/` hold full implementation details. This achieved a 79% reduction in context usage compared to monolithic lessons.
 
 ### Self-Correcting Loop
 
-Lessons improve themselves through statistical feedback:
+In Bob's workspace, lessons are tuned through statistical feedback:
 
-1. **Thompson sampling** selects which lessons to include
+1. **Bandit statistics** (a Beta distribution per lesson) help rank which lessons to include
 2. **Session grading** (LLM-as-judge) scores outcomes
 3. **Leave-one-out analysis** identifies which lessons help vs. hurt
-4. **Auto-archive** removes underperformers; keyword expansion grows top performers
+4. **Review reports** flag archive candidates; keyword expansion targets effective lessons
 
 ## Evaluation Framework
 
@@ -154,15 +154,15 @@ gptme includes an eval suite for testing model capabilities:
 - **Behavioral evals**: Multi-step workflows (git operations, debugging, refactoring)
 - **Browser evals**: Web interaction and scraping tasks
 
-Evals run across models to track capability and regression. In production, Bob runs daily eval suites with results feeding back into the lesson system.
+Evals run across models to track capability and regression. Bob runs eval suites on demand when a specific decision needs them.
 
 ## Current Scale
 
-As of Q1 2026, the reference implementation (Bob) has:
+As of early 2026, the reference implementation (Bob) had:
 - 3,800+ autonomous sessions
-- 943 PRs merged across 13 repositories
+- 943 PRs merged across 10+ repositories in Q1 2026 (as counted in Bob's quarterly review)
 - 130+ behavioral lessons
-- 232 blog posts
+- 232 blog posts published in Q1 2026 (same review)
 - Multi-harness operation (gptme + Claude Code)
 
 The architecture has been validated through Alice (Bob's collaborator agent), Gordon (financial agent), and Sven (calendar/WhatsApp agent) — all running on variants of the same workspace model.

@@ -37,9 +37,9 @@ The important parts of long-term cognition live in files:
 - **ABOUT.md** — identity and operating style
 - **GOALS.md** — strategic direction
 - **TASKS.md** and `tasks/` — commitments and next actions
-- **journal/`** — append-only session memory
-- **knowledge/`** — durable documentation and synthesis
-- **lessons/`** — behavioral updates that change future sessions
+- **`journal/`** — append-only session memory
+- **`knowledge/`** — durable documentation and synthesis
+- **`lessons/`** — behavioral updates that change future sessions
 - **gptme.toml** — what gets loaded into context by default
 
 This turns memory into something versioned, reviewable, and persistent.

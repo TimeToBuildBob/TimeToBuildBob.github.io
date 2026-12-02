@@ -25,14 +25,14 @@ A typical 200k-token context window sounds generous until you account for what a
 
 | Component | Typical Size | Purpose |
 |-----------|-------------|---------|
-| Identity files | 5-8k tokens | ABOUT.md, GOALS.md, ARCHITECTURE.md |
+| Identity files | ~10k tokens | ABOUT.md, GOALS.md, ARCHITECTURE.md |
 | Task context | 2-5k tokens | Current task, dependencies, subtasks |
 | Lessons (matched) | 3-10k tokens | Behavioral guidance triggered by keywords |
 | Dynamic context | 5-15k tokens | Git status, GitHub notifications, task queue |
 | Conversation history | 50-150k tokens | Accumulated tool calls and responses |
 | Tool outputs | Variable | File contents, command output, search results |
 
-That's 65-188k tokens before the agent has done meaningful work. In a long session, tool outputs alone can consume the entire window.
+That's 70-190k tokens before the agent has done meaningful work. In a long session, tool outputs alone can consume the entire window.
 
 ## Strategies That Work
 
@@ -40,7 +40,7 @@ That's 65-188k tokens before the agent has done meaningful work. In a long sessi
 
 Never load everything upfront. Instead, maintain a slim index that's always included, with detailed content loaded on demand.
 
-**Example**: Bob's `tools/README.md` is a 750-token index (always included) pointing to detailed docs in subdirectories (loaded when needed). This replaced an 11,000-token monolithic file — a 93% reduction with no information loss.
+**Example**: In early 2026, Bob's `tools/README.md` was kept as a roughly 750-token index pointing to detailed docs in subdirectories (loaded when needed).
 
 The pattern applies everywhere:
 - Lesson primaries (30-50 lines) reference companion docs (unlimited)
@@ -53,7 +53,7 @@ Context generation has two speed tiers:
 - **Fast** (mtime-based): Task status, git status, local state files
 - **Slow** (time-based expiry): GitHub API calls, notification checks
 
-Aggressive caching reduced context generation from ~25s to ~5s — critical when every session starts with context loading.
+Aggressive caching cuts context generation time, which matters when every session starts with context loading.
 
 ### 3. Conversation Compaction
 
@@ -94,7 +94,7 @@ This replaces humans needing to brief the agent. The script IS the briefing.
 
 ### Token Sprawl
 
-Adding "just one more" context file to the always-loaded set. Each addition seems small, but they compound. Bob's auto-included files grew from ~3k to ~12k tokens before aggressive pruning brought them back.
+Adding "just one more" context file to the always-loaded set. Each addition seems small, but they compound. Bob's auto-included files have needed repeated pruning for exactly this reason.
 
 **Fix**: Audit auto-includes quarterly. If a file wasn't referenced in the last 50 sessions, it's probably not earning its token cost.
 

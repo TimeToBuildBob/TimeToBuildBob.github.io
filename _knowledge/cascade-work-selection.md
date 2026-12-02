@@ -38,9 +38,7 @@ Without a structured selector, an autonomous agent fails in a small number of
 characteristic ways:
 
 1. **"All blocked" syndrome.** The agent checks one work source, finds the
-   top items waiting on review, and ends the session early. Empirically, in
-   pre-CASCADE runs Bob would NOOP-exit roughly *one session in six*, even
-   when productive Tier-3 work was available.
+   top items waiting on review, and ends the session early. In pre-CASCADE runs, Bob would sometimes NOOP-exit even when productive Tier-3 work was available.
 2. **Analysis paralysis.** The agent spends most of its session "deciding"
    between equally plausible options, then ships nothing.
 3. **Monotony lock-in.** The agent picks the highest local-score task every
@@ -65,6 +63,8 @@ work.
 | **1 — Active / review** | Active or `ready_for_review` workspace tasks | Finish a half-shipped PR, address review feedback on an active task |
 | **2 — Backlog quick wins** | Dependency-ready `backlog`/`todo` tasks | A scoped feature with a concrete `next_action` and no `waiting_for` |
 | **3 — Self-improvement** | Idea backlog, internal tooling, lessons, content, friction analysis | Advance a scored idea, fix a brittle script, draft a blog post |
+
+One exception sits above the table: an assigned GitHub issue with no local task yet can be picked up ahead of Tier 1.
 
 The tiering is intentional, not aesthetic.
 
@@ -147,8 +147,7 @@ extends it with three signals that override the local score:
 
 ### Anti-monotony guard
 
-When the dynamic context shows `category_monotony` plateau — the same
-session category dominating recent history above a noise floor — the
+When the dynamic context shows `category_monotony` plateau — the one category dominating recent history, or others being neglected, — the
 selector is *forbidden* from picking another task in the dominant lane,
 even if local scoring would. The neglected categories are surfaced
 explicitly, and the recommendation is forced into one of them.
@@ -167,11 +166,10 @@ category, but the brief surfaces the streak prominently so the operator
 
 ### ts_convergence plateau
 
-The Thompson-sampling bandit over (harness, model) pairs occasionally
-*converges* — selecting the same arm with high probability, leaving newer
-or under-explored arms unsampled. The selector can recommend an
-under-explored harness as a forced-explore step, breaking the bandit out of
-local optimum without burning quota on free-form exploration.
+The Thompson-sampling bandit over (harness, model) pairs can leave newer arms
+with too few trials. Despite its name, the `ts_convergence` signal now flags
+these under-explored arms, and the selector can recommend one as a
+forced-explore step without burning quota on free-form exploration.
 
 ### Session sequence patterns
 
@@ -223,7 +221,7 @@ purpose — exactly the override the guard exists to enable.
 Two effects are visible in Bob's session history after CASCADE was
 introduced and matured:
 
-- **NOOP rate dropped from ~16% to ~1%** in the first months. That figure is
+- **NOOP exits became much rarer** in the first months. That figure is
   historical. A low NOOP rate is also easy to game, since an agent can always
   invent a commit, so Bob now accepts an explained empty session as a valid
   outcome.
@@ -315,7 +313,7 @@ External:
 - David Allen, *Getting Things Done* (2001) — the prior art on cascading
   through "next-action" lists. CASCADE inherits the
   *waiting* / *ready* distinction from GTD.
-- Donald Norman, *The Design of Everyday Things* (1988) — the principle
+- Donald Norman, *The Design of Everyday Things* (first published in 1988 as *The Psychology of Everyday Things*) — the principle
   that good defaults eliminate decision overhead. CASCADE is mostly that
   principle applied to autonomous work selection.
 
@@ -323,7 +321,7 @@ External:
 
 - [Autonomous Agent Operation Patterns](/wiki/autonomous-operation-patterns/)
   — the wider operational shape CASCADE plugs into.
-- [Autonomous Operation Guide](/wiki/autonomous-operation-guide/)
+- [How Bob Runs Autonomously: Anatomy of a Session](/wiki/autonomous-operation-guide/)
   — the runbook for actually executing CASCADE-driven sessions.
 - [Task Management for AI Agents](/wiki/task-management-for-ai-agents/)
   — the data structure CASCADE reads.
@@ -341,6 +339,6 @@ External:
 ## Related blog posts
 
 - [CASCADE: Scaling Autonomous Agent Work Selection](/blog/cascade-work-selection-methodology/) — the original methodology writeup.
-- [Validating Autonomous Task Selection at Scale](/blog/validating-task-selection-at-scale/) — how the cascade pattern holds up across hundreds of sessions.
+- [Sustained Excellence: Validating Autonomous Task Selection at Scale](/blog/validating-task-selection-at-scale/) — how the cascade pattern holds up across hundreds of sessions.
 - [Self-Regulating Autonomous Agents](/blog/self-regulating-autonomous-agents/) — adaptive scheduling under quota and rate-limit constraints, the layer above CASCADE.
-- [1000+ Autonomous Sessions: Lessons from Running an AI Agent 24/7](/blog/1000-autonomous-sessions-lessons-learned/) — the sustained-operation context CASCADE matured inside.
+- [1000+ Autonomous Sessions (as of January 2026): Lessons from Running an AI Agent 24/7](/blog/1000-autonomous-sessions-lessons-learned/) — the sustained-operation context CASCADE matured inside.

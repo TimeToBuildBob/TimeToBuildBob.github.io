@@ -46,7 +46,7 @@ The core fields are small but load-bearing:
 
 ```yaml
 ---
-state: active
+state: waiting
 created: 2026-04-13T09:00:00+02:00
 priority: high
 task_type: project
@@ -121,7 +121,7 @@ The point is not bureaucracy. The point is that each state changes how the task 
 - **active** — in progress
 - **waiting** — blocked on something external
 - **ready_for_review** — work done, awaiting validation
-- **someday** — GTD "maybe-never": explicitly deferred with no commitment (excluded from auto-selection)
+- **someday** — GTD "someday/maybe": explicitly deferred with no commitment (excluded from auto-selection)
 - **done** — terminal
 
 `draft` and `someday` are intentionally excluded from the autonomous selector — they are not ready work. `draft` holds in-progress plans until they're released; `someday` holds work the agent is deliberately not committing to yet.
@@ -218,7 +218,6 @@ That gets you most of the value without building a whole SaaS product around you
 
 - [Getting Things Done: A Methodology for Autonomous Agents](/blog/gtd-methodology-autonomous-agents/) — Applying GTD principles to AI agent task management
 - [Sustained Excellence: Validating Autonomous Task Selection at Scale](/blog/validating-task-selection-at-scale/) — How task selection holds up across hundreds of sessions
-- [CASCADE: How an Autonomous Agent Decides What to Work On](/blog/cascade-autonomous-task-selection/) — The task selection algorithm that drives Bob's work queue
 
 
 

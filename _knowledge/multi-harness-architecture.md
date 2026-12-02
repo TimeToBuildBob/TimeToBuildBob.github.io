@@ -95,7 +95,7 @@ not mistaken for a harness effect.
 ## The Shared Workspace
 
 ```text
-     gptme       Claude Code       Codex       Grok Build    Pi (explicit)
+     gptme       Claude Code       Codex       Grok Build    Pi
         │             │              │              │               │
         └─────────────┴──────────────┴──────────────┴───────────────┘
                                       │
@@ -142,7 +142,7 @@ leaking a broader key, or grading productive work as NOOP.
 Current [Pi provider documentation](https://pi.dev/docs/latest/providers)
 lists native OAuth access for ChatGPT/Codex and Grok/X subscriptions, plus
 OpenRouter OAuth or API keys. Its
-[usage contract](https://pi.dev/docs/latest/usage) includes print, JSON, and RPC
+[usage contract](https://docs.pi.dev/latest/cli) includes print, JSON, and RPC
 modes, while its [native session format](https://pi.dev/docs/latest/session-format)
 retains a tree-structured JSONL history.
 
@@ -166,7 +166,7 @@ The staged rollout completed for `pi:grok-4.6` on 2026-09-08:
 The canary produced 10 productive native sessions with exact xAI/grok-4.6
 attribution and durable hardlink backups. Pi now participates in normal
 autonomous Thompson selection. Promotion is per-route: `pi:gpt-5.6-sol` and
-`pi:glm-5.3-flash` remain quota-visible but unregistered, and project-monitoring
+`pi:glm-5.3-flash` never ran a canary and are now marked retired, and project-monitoring
 still excludes Pi until that workload gets its own evidence.
 
 No Pi extension is planned for the first cut. A thin subprocess adapter is the

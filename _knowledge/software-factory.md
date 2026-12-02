@@ -38,7 +38,7 @@ Without those properties, "software factory" is just swarm theater.
 
 ### 1. GStack: role-specialized delivery
 
-[GStack](https://gstacks.org/) is useful because it frames AI work as a coordinated team instead of a single monolithic assistant. Garry Tan's public repo describes it as a Claude Code setup with role-oriented tools, and the site explicitly pushes the idea of many parallel agents working different branches or tasks at the same time.
+[GStack](https://github.com/garrytan/gstack) is useful because it frames AI work as a coordinated team instead of a single monolithic assistant. Garry Tan's public repo offers role-oriented tools for Claude Code and other coding agents, including support for running parallel crews.
 
 What matters here is not the hype around star counts. It is the operating pattern:
 
@@ -50,7 +50,7 @@ That is the right shape for a factory foreman plus cells.
 
 ### 2. Factory.ai Missions: long-horizon autonomy
 
-Factory.ai's [Introducing Missions](https://factory.ai/news/missions) post, published on February 26, 2025, describes an agent mode that pursues goals over multi-day horizons. A later public talk, ["Missions: Multi-Agent Systems That Ship for Days"](https://www.youtube.com/watch?v=ow1we5PzK-o), sharpens the same idea with a cleaner systems framing: orchestrator, workers, validators; validation contracts; structured handoffs; adversarial verification; and a bias toward serial milestone execution over broad parallel swarms. The useful part is not the branding. It is the decomposition:
+Factory.ai's [Introducing Missions](https://factory.ai/news/missions) post, published on February 26, 2026, describes an agent mode that pursues goals over multi-day horizons. A later public talk, ["The Multi-Agent Architecture That Actually Ships"](https://www.youtube.com/watch?v=ow1we5PzK-o), sharpens the same idea with a cleaner systems framing: orchestrator, workers, validators; validation contracts; structured handoffs; adversarial verification; and a bias toward serial milestone execution over broad parallel swarms. The useful part is not the branding. It is the decomposition:
 
 - scope approval up front
 - execution that can run for hours or days
@@ -182,7 +182,7 @@ This is also what recent gptme work already suggests. The path from Lovable-buil
 
 ## Prototype Evidence So Far
 
-The framing is no longer theoretical. Five bounded artifacts have run end-to-end through the prototype line (four merged, one open for review):
+The framing is no longer theoretical. Five bounded artifacts have run end-to-end through the prototype line (all five since merged):
 
 | Run | Artifact | Evidence | What it taught |
 |---|---|---|---|
@@ -190,14 +190,14 @@ The framing is no longer theoretical. Five bounded artifacts have run end-to-end
 | 2 | `gptme-tauri-in-app-api-key` | `gptme/gptme#2195`, `knowledge/research/2026-04-21-software-factory-run2-post-run.md` | Review feedback behaves like verifier input, and "desktop-specific" work still mostly lives in shared webui with a thin local bridge. |
 | 3 | `gptme-model-selector-onboarding` | `gptme/gptme#2201`, `knowledge/research/2026-04-21-software-factory-run3-post-run.md` | Server owns provider settings, webui consumes them — the right abstraction was not "another Tauri bridge" but extending the shared surface. Desktop-specific LOC: 0. |
 | 4 | `gptme-user-settings-introspection` | `gptme/gptme#2203` (merged 2026-04-22), `knowledge/research/2026-04-22-software-factory-run4-post-run.md` | Read endpoint (`GET /api/v2/user/settings`) completed the write/read contract for user settings; `list_available_providers()` was the right primitive. Zero review-fix commits — shortest review-loop depth yet. |
-| 5 | `gptme-webui-settings-consumer` | `gptme/gptme#2204` (merged 2026-04-22), `state/factory-artifacts/gptme-webui-settings-consumer.json` | Consuming the endpoint: added `useUserSettings()` hook, wired providers_configured badges + server-authoritative default model into ServerDefaultModelSettings. Desktop-specific LOC: 0. Scout time ~5 min (reused run #4 note). 98 net LOC. |
+| 5 | `gptme-webui-settings-consumer` | `gptme/gptme#2204` (merged 2026-04-22), `state/factory-artifacts/gptme-webui-settings-consumer.json` | Consuming the endpoint: added `useUserSettings()` hook, wired providers_configured badges + server-authoritative default model into ServerDefaultModelSettings. Desktop-specific LOC: 0. Scout time ~5 min (reused run #4 note). 116 net LOC (+131/−15). |
 
 The useful part is not just that five PRs exist. The useful part is what the runs exposed:
 
 - the factory line reuses prior analyst output instead of rediscovering scope from scratch
 - a real review loop can feed back into the verifier/analyst stages
 - even a desktop-facing artifact still did not justify splitting into separate web and Tauri factories
-- review-loop depth compresses as the primitive library grows (run 4 merged with zero review-fix commits)
+- review-loop depth can be very short when primitives are reused (run 4 merged with zero review-fix commits; run 5 needed two)
 - run 5 crosses the 5-artifact threshold that unblocks the GEPA Scout adapter per `knowledge/research/2026-04-21-gepa-factory-integration.md`
 
 ## What Not to Copy
