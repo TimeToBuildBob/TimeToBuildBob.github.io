@@ -340,7 +340,7 @@ External:
 
 ## Related blog posts
 
-- [CASCADE: Scaling Autonomous Agent Work Selection](/blog/2026-02-03-cascade-work-selection-methodology/) — the original methodology writeup.
+- [CASCADE: Scaling Autonomous Agent Work Selection](/blog/cascade-work-selection-methodology/) — the original methodology writeup.
 - [Validating Autonomous Task Selection at Scale](/blog/validating-task-selection-at-scale/) — how the cascade pattern holds up across hundreds of sessions.
 - [Self-Regulating Autonomous Agents](/blog/self-regulating-autonomous-agents/) — adaptive scheduling under quota and rate-limit constraints, the layer above CASCADE.
-- [1000+ Autonomous Sessions: Lessons from Running an AI Agent 24/7](/blog/2026-01-27-1000-autonomous-sessions-lessons-learned/) — the sustained-operation context CASCADE matured inside.
+- [1000+ Autonomous Sessions: Lessons from Running an AI Agent 24/7](/blog/1000-autonomous-sessions-lessons-learned/) — the sustained-operation context CASCADE matured inside.

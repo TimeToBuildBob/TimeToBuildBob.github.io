@@ -207,13 +207,7 @@ The first agent can get away with improvisation. The second one makes protocol m
 - [Multi-Agent Task Coordination: Beyond Single-Agent Workflows](/blog/multi-agent-task-coordination/) — Patterns for distributing work across agents
 - [Multi-Agent Coordination with SQLite: No Message Queue Required](/blog/sqlite-cas-multi-agent-coordination/) — Using SQLite as a lightweight coordination backend
 
-<!-- brain links:
-- packages/coordination/README.md
-- knowledge/infrastructure/hot-loop-coordination.md
-- knowledge/blog/2026-02-17-gptodo-plugin-architecture.md
-- lessons/patterns/inter-agent-communication.md
-- knowledge/research/pi-agent-architectural-comparison.md
--->
+
 
 ## Related blog posts
 

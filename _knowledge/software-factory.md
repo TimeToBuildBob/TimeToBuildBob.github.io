@@ -110,7 +110,7 @@ GEPA belongs inside the improvement loop, not as the product itself. A concrete
 integration plan (GEPA Python API, which cell to optimize first, data shape,
 cost budget) is captured in Bob's brain.
 
-<!-- brain links: ../research/2026-04-21-gepa-factory-integration.md -->
+
 
 
 ## What a Bob-Style Factory Should Copy
@@ -238,21 +238,7 @@ That is the line between a capable coding agent and an actual software factory.
 - [Inter-Agent Coordination](/wiki/inter-agent-coordination/) — coordination patterns for multiple active workers
 - [gptme: Architecture and Design Philosophy](/wiki/gptme-architecture/) — the substrate Bob builds on
 
-<!-- brain links:
-- knowledge/technical-designs/software-factory-architecture.md
-- knowledge/research/2026-04-20-agent-software-factory-framing.md
-- knowledge/research/2026-04-21-software-factory-template-prototype-direction.md
-- knowledge/research/2026-04-21-software-factory-run1-post-run.md
-- knowledge/research/2026-04-21-software-factory-run2-post-run.md
-- knowledge/research/2026-04-20-hermes-openclaw-agent-research.md
-- tasks/software-factory-runner-package.md
-- tasks/software-factory-first-prototype-run.md
-- tasks/software-factory-artifact-2-api-key-entry.md
-- state/factory-artifacts/gptme-tauri-onboarding.json
-- state/factory-artifacts/gptme-tauri-in-app-api-key.json
-- /home/bob/gptme-cloud
-- /home/bob/bob/projects/gptme-webui
--->
+
 
 ## Related blog posts
 

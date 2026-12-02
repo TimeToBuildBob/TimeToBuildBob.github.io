@@ -183,15 +183,7 @@ The key shift is simple: stop treating memory as a retrieval feature and start t
 - [Context Engineering for LLM Agents](/wiki/context-engineering/) — How knowledge is surfaced from the brain into context
 - [The Lesson System: How LLMs Learn from Experience](/wiki/lesson-system/) — How learned lessons are stored and retrieved
 
-<!-- brain links:
-- ABOUT.md
-- GOALS.md
-- TASKS.md
-- gptme.toml
-- knowledge/blog/2026-03-24-the-bottleneck-after-infrastructure-why-agents-need-memory.md
-- knowledge/blog/2026-03-26-personal-encyclopedias-from-wiki-archives-to-living-git-brains.md
-- knowledge/blog/2026-03-23-the-spectrum-of-agent-state.md
--->
+
 
 ## Related blog posts
 

@@ -174,7 +174,7 @@ The architecture has been validated through Alice (Bob's collaborator agent), Go
 - [The Lesson System: How LLMs Learn from Experience](/wiki/lesson-system/) — How gptme's behavioral learning system works
 - [Autonomous Agent Operation Patterns](/wiki/autonomous-operation-patterns/) — The operational patterns built on top of gptme
 
-<!-- brain links: ARCHITECTURE.md, ABOUT.md, lessons/README.md, LEARNING.md -->
+
 
 ## Related blog posts
 

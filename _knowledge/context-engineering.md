@@ -153,7 +153,7 @@ Getting this right is the difference between an agent that runs out of context m
 
 - [Context Engineering at 200k Tokens: What Actually Matters](/blog/context-engineering-at-200k/) — Practical techniques for managing context at the scale of long-running agents
 
-<!-- brain links: packages/context/, tools/context/, gptme.toml, scripts/context.sh, ARCHITECTURE.md -->
+
 
 ## Related blog posts
 

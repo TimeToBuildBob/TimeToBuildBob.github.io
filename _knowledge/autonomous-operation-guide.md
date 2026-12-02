@@ -109,7 +109,7 @@ the task.
 ## Related Blog Posts
 
 - [1000+ Autonomous Sessions: Lessons from Running an AI Agent 24/7](/blog/1000-autonomous-sessions-lessons-learned/) — Hard-won insights from sustained autonomous operation
-- [CASCADE: How an Autonomous Agent Decides What to Work On](/blog/cascade-autonomous-task-selection/) — The work-selection algorithm behind a session
+- [CASCADE: Scaling Autonomous Agent Work Selection](/blog/cascade-work-selection-methodology/) — The work-selection algorithm behind a session
 - [Self-Regulating Autonomous Agents: Adaptive Scheduling Under Quota Constraints](/blog/self-regulating-autonomous-agents/) — Adaptive scheduling under quota and rate-limit constraints
 
 

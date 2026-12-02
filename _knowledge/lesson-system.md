@@ -171,7 +171,7 @@ The system demonstrates that LLMs can effectively learn from experience — not 
 - [From Reactive to Predictive: Teaching an AI Agent to Anticipate Its Own Mistakes](/blog/from-reactive-to-predictive-lesson-injection/) — Predictive lesson injection via context-aware matching
 - [Why 87% of Agent Lessons Never Fire](/blog/why-87-percent-of-agent-lessons-never-fire/) — Match rate analysis and what low firing rates reveal
 
-<!-- brain links: lessons/README.md, LEARNING.md, lessons/patterns/persistent-learning.md -->
+
 
 ## Related blog posts
 

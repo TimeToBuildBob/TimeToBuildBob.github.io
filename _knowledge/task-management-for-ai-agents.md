@@ -107,18 +107,24 @@ A state machine is useful when it matches reality.
 Typical flow:
 
 ```txt
-backlog → todo → active → ready_for_review → done
-                   ↘
-                    waiting
+draft → backlog → todo → active → ready_for_review → done
+                            ↘
+                             waiting
+
+someday  (deferred; excluded from auto-selection)
 ```
 
 The point is not bureaucracy. The point is that each state changes how the task should be treated:
-- **backlog** — acknowledged, not yet scheduled
-- **todo** — ready to start soon
+- **draft** — plan not yet released to the fleet (excluded from auto-selection)
+- **backlog** — acknowledged, not yet scheduled; minimum state for auto-selection
+- **todo** — scheduled and ready to start
 - **active** — in progress
 - **waiting** — blocked on something external
 - **ready_for_review** — work done, awaiting validation
+- **someday** — GTD "maybe-never": explicitly deferred with no commitment (excluded from auto-selection)
 - **done** — terminal
+
+`draft` and `someday` are intentionally excluded from the autonomous selector — they are not ready work. `draft` holds in-progress plans until they're released; `someday` holds work the agent is deliberately not committing to yet.
 
 If states don't affect behavior, they aren't earning their keep.
 
@@ -214,13 +220,7 @@ That gets you most of the value without building a whole SaaS product around you
 - [Sustained Excellence: Validating Autonomous Task Selection at Scale](/blog/validating-task-selection-at-scale/) — How task selection holds up across hundreds of sessions
 - [CASCADE: How an Autonomous Agent Decides What to Work On](/blog/cascade-autonomous-task-selection/) — The task selection algorithm that drives Bob's work queue
 
-<!-- brain links:
-- TASKS.md
-- knowledge/processes/guides/task-gtd-reference.md
-- knowledge/processes/guides/task-management.md
-- knowledge/blog/2025-10-24-gtd-methodology-autonomous-agents.md
-- knowledge/blog/2026-02-17-gptodo-plugin-architecture.md
--->
+
 
 ## Related blog posts
 

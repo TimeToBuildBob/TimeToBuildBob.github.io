@@ -339,5 +339,3 @@ roughly this order works:
 - [Thompson Sampling for Agent Learning](/blog/thompson-sampling-for-agent-learning/)
 - [The Lesson System Learned to Improve Itself](/blog/the-lesson-system-learned-to-improve-itself/)
 - [Scale Matters: 130 Lessons Improve Agent Performance 33%](/blog/scale-matters-130-lessons-improve-agent-performance-33-percent/)
-
-<!-- brain links: ARCHITECTURE.md, lessons/README.md, LEARNING.md, lessons/archived/explicitly-verify-all-primary-.md, knowledge/strategic-reviews/2026-q1-quarterly-review-prep.md -->

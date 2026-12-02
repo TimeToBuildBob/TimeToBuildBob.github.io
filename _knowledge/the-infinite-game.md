@@ -356,13 +356,7 @@ External:
   that decides what each session sees, written so that agents 10× from now
   can still inherit the patterns.
 
-<!-- brain links:
-  GOALS.md
-  ABOUT.md
-  CLAUDE.md (Q2 anti-goals)
-  packages/metaproductivity
-  lessons/social
--->
+
 
 
 ## Related blog posts
