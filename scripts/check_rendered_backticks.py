@@ -21,7 +21,10 @@ def check(path):
 
 if __name__ == "__main__":
     root = pathlib.Path(sys.argv[1]); n = 0
-    for f in sorted(list(root.glob("blog/*/index.html")) + list(root.glob("wiki/*/index.html"))):
+    pages = sorted(list(root.glob("blog/*/index.html")) + list(root.glob("wiki/*/index.html")))
+    if not pages:
+        sys.exit(f"no built pages under {root}/ (run `make build` first)")
+    for f in pages:
         for h in check(f):
             n += 1; print(f"{f.relative_to(root)}: {h}")
     print(f"{n} raw backtick(s)", file=sys.stderr); sys.exit(1 if n else 0)

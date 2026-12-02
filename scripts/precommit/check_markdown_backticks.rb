@@ -10,6 +10,7 @@ require "yaml"
 require "date"
 
 BASELINE = File.join(__dir__, "backtick-baseline.txt")
+CODE_SPAN = /(`+)(?!`)(.+?)(?<!`)\1(?!`)/ # keep in sync with _plugins/inline_code.rb
 known = File.exist?(BASELINE) ? File.readlines(BASELINE, chomp: true).reject { |l| l.empty? || l.start_with?("#") } : []
 
 def visible_backticks(body)
@@ -34,7 +35,8 @@ ARGV.each do |path|
   problems = visible_backticks(body).map { |l| "body: #{l[0, 100]}" }
   %w[title description excerpt].each do |k|
     v = fm[k].to_s
-    problems << "#{k}: odd number of backticks in #{v[0, 80].inspect}" if v.count("`").odd?
+    leftover = v.gsub(CODE_SPAN, "")  # same span rule as _plugins/inline_code.rb
+    problems << "#{k}: unpaired backtick in #{v[0, 80].inspect}" if leftover.include?("`")
   end
   next if problems.empty?
   failed += 1
