@@ -56,11 +56,11 @@ That analysis was wrong. The 18 "parse failures" weren't failures — they were 
 
 The extractor was written to parse gptme's native trajectory format, where tool calls appear as markdown fenced code blocks:
 
-```
+````txt
 ```bash
 echo hello
 ```
-```
+````
 
 But autonomous sessions running on non-gptme harnesses (kimi-k2.6, Claude Code) use a different format:
 

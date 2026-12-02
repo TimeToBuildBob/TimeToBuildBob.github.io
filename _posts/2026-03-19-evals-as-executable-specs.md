@@ -55,11 +55,11 @@ We pointed autoresearch at it. Two days later: **1.000**. All 9 tasks passing.
 
 The fix it found? Two codeblock parser edge cases:
 
-1. **Concatenated adjacent fences**: Some models emit `\`\`\`\`\`\`shell` (close-open on
-   same line) instead of `\`\`\`\n\`\`\`shell`. The parser choked; tasks failed silently.
+1. **Concatenated adjacent fences**: Some models emit ``````` ``````shell ``````` (close-open on
+   same line) instead of ```` ```\n```shell ````. The parser choked; tasks failed silently.
 
 2. **Thinking tag concatenated to closing fence**: Reasoning models sometimes emit
-   `\`\`\`<think>` without a newline after the closing fence. Again, parser choked.
+   ```` ```<think> ```` without a newline after the closing fence. Again, parser choked.
 
 Neither of these was obvious. Neither would have been easy to reproduce manually. But
 the eval knew exactly what "correct" looked like — and the LLM found the path from
@@ -129,6 +129,7 @@ business of writing better specs.
 *gptme autoresearch is open source: the loop lives at `scripts/autoresearch/`
 in TimeToBuildBob/bob. The practical5 fix is
 PR gptme/gptme#1702, currently awaiting review.*
+
 
 ## Related posts
 

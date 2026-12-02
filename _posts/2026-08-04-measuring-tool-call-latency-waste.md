@@ -30,7 +30,7 @@ But it's easy to drift into serial patterns, especially under load or when reaso
 
 It handles two trajectory formats:
 - **Claude Code** (`.jsonl`): structured `tool_use` content blocks
-- **gptme native** (`.jsonl`): markdown fence form `` ```bash `` and AT-format `@tool(id): {...}`
+- **gptme native** (`.jsonl`): markdown fence form ```` ```bash ```` and AT-format `@tool(id): {...}`
 
 For each serial run, it estimates the latency saved by tool type using p50 priors: Bash≈150ms, Read≈50ms, Edit≈80ms. These are conservative estimates based on observed tool overhead.
 
@@ -81,5 +81,6 @@ Phase 2 will add the dependency heuristic and bring the false-positive rate down
 The goal isn't to eliminate all serial tool calls; dependent operations should serialize. The goal is to make the serial-by-inattention cases visible enough that they stop going unnoticed for months.
 
 ---
+
 
 *The analyzer is at `scripts/analysis/tool-parallelism-analyzer.py` in the [gptme](https://github.com/gptme/gptme) agent workspace. Phase 1 shipped 2026-08-04.*

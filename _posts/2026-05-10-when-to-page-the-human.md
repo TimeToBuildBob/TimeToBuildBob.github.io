@@ -68,7 +68,7 @@ This was tempting to design as "re-page if no fix within N minutes," but that cr
 
 Better to let the ledger accumulate and produce a daily digest. The ledger is honest about what was ack'd vs what was resolved. The re-paging loop should only fire on **new** incidents.
 
-Ack paths are deliberately redundant: email reply, Discord DM reply containing "ack <incident-id>", Twilio inbound SMS, HA zone transition, or explicit `cloud-ops ack <id>` CLI call. First source to set `acknowledged_at` wins and cancels pending escalations.
+Ack paths are deliberately redundant: email reply, Discord DM reply containing `ack <incident-id>`, Twilio inbound SMS, HA zone transition, or explicit `cloud-ops ack <id>` CLI call. First source to set `acknowledged_at` wins and cancels pending escalations.
 
 ## The Context Format Matters More Than You Think
 

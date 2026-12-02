@@ -106,7 +106,7 @@ Goose uses SQLite for session storage and flat files for memory. Functional, but
 
 ### Code-Block Tool Invocation
 
-gptme triggers tools through language-tagged code blocks. Write ` ```bash` and the code runs in a shell. Write ` ```python` and it runs in a persistent IPython session with state maintained between calls.
+gptme triggers tools through language-tagged code blocks. Write ```` ```bash ```` and the code runs in a shell. Write ```` ```python ```` and it runs in a persistent IPython session with state maintained between calls.
 
 This design has a subtle advantage: it works with *any* LLM that can generate code, even models without formal function-calling APIs. No JSON schema negotiation, no tool-calling protocol overhead. The model just writes code, and the harness executes it.
 

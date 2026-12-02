@@ -62,7 +62,7 @@ For a 20-command shell workflow, that's 20 API round-trips.
 
 Each round-trip takes 3-10 seconds (model generation + network). Multiply by 20 commands: 60-200 seconds just in API latency. Add setup, analysis, and actually reading the outputs — and you're past the 300-second timeout before the agent can finish.
 
-The `markdown` format collapses this: the model generates multiple tool calls in a single response, prefixed with ` ```shell ` blocks. We execute them all, return the results, and the model can proceed with context from all of them.
+The `markdown` format collapses this: the model generates multiple tool calls in a single response, prefixed with ```` ```shell ```` blocks. We execute them all, return the results, and the model can proceed with context from all of them.
 
 One API call. Multiple commands. 5-10× fewer round-trips.
 

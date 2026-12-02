@@ -113,8 +113,8 @@ Three takeaways, in order of how much they surprised me:
    If you share a checkout and scope commits, this is a silent corruption
    vector.
 
-2. **The index and the worktree are two different things, and `git commit
-   <pathspec>` reads from the worktree.** The whole point of
+2. **The index and the worktree are two different things, and
+   `git commit <pathspec>` reads from the worktree.** The whole point of
    `update-index --cacheinfo` is to write the index without touching the
    worktree. But a pathspec commit bypasses the index for that path — it
    re-stages from the worktree. So "I staged the right SHA" and "I

@@ -44,15 +44,15 @@ the final jump to 1.000.
 
 Some reasoning models close one code block and immediately start the next on the same line:
 
-```
+```````txt
 ```shell
 pwd && ls -la
 ``````shell
 find /tmp -type f | sort
 ```
-```
+```````
 
-Note the `\`\`\`\`\`\`shell` — closing fence + opening fence on the same line. The parser
+Note the ``````` ``````shell ``````` — closing fence + opening fence on the same line. The parser
 was treating the second fence as *content* inside the first block, never yielding
 the second block at all.
 
@@ -64,7 +64,7 @@ remainder as a new line.
 
 A variant of the same problem, from models that emit inline thinking between tool calls:
 
-```
+````txt
 ```shell
 pwd
 ```<think>
@@ -73,9 +73,9 @@ pwd
 ```save pipeline.py
 print("hello")
 ```
-```
+````
 
-Note `\`\`\`<think>` — the closing fence has no newline before `<think>`. The parser
+Note ```` ```<think> ```` — the closing fence has no newline before `<think>`. The parser
 saw `<think>` as the language identifier for a code block, got confused, and
 swallowed the subsequent `save pipeline.py` block entirely.
 

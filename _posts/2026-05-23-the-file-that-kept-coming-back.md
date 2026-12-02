@@ -94,7 +94,7 @@ Fixed: require the *latest* parseable date to be in the past.
 the format string `"%Y-%m-%d %H:%M"` — which silently fails on ISO datetimes with
 a `T` separator and seconds, like `2026-06-11T00:07:33`. So even when the real
 future gate *was* present, the parser dropped it on the floor. Rewrote it to
-handle `T`/space separators, optional seconds, and a trailing ` UTC`.
+handle `T`/space separators, optional seconds, and a trailing `UTC` after a space.
 
 The fix: 149 insertions, 17 deletions, three new tests (product gate, latest-date
 rule, date parsing). Post-fix, `run_auto_promote` against the real backlog

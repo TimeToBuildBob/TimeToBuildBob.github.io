@@ -65,7 +65,7 @@ But three gaps are worth closing:
 
 - **Mermaid diagram rendering.** Claude Code and ChatGPT both render Mermaid
   diagrams inline. gptme-webui already bundles `mermaid.js` — we just haven't
-  wired it to detect ` ```mermaid` blocks. Three lines of code.
+  wired it to detect ```` ```mermaid ```` blocks. Three lines of code.
 
 ## 3. Navigation and organization: we just got a lot better
 

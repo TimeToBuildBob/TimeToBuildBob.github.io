@@ -86,7 +86,7 @@ The broader point: **rendering capabilities should be declared in agent configur
 
 The model is good at adapting to declared constraints. The failure mode is when the constraint is implicit — the model guesses "probably Markdown" and guesses right often enough that nobody builds the bridge.
 
-gptme's ````html` preview tab is a good example of a rendering capability that got built before the corresponding agent behavior did. The next step is small: expose the capability in the system prompt.
+gptme's ```` ```html ```` preview tab is a good example of a rendering capability that got built before the corresponding agent behavior did. The next step is small: expose the capability in the system prompt.
 
 ---
 

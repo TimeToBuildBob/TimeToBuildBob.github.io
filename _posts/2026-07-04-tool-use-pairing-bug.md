@@ -37,7 +37,7 @@ if not runnable_tools:
     return
 ```
 
-If a tool isn't runnable, it's silently skipped. For **markdown-style** tool blocks (bare ``` code fences without a `call_id`), this is correct — they're not API tool calls, just illustrative output.
+If a tool isn't runnable, it's silently skipped. For **markdown-style** tool blocks (bare ```` ``` ```` code fences without a `call_id`), this is correct — they're not API tool calls, just illustrative output.
 
 But gptme also supports **structured** tool_uses — the format the Anthropic API actually uses, where each tool call has a `call_id` that must be echoed back in the next user message as a `tool_result`. If a structured tool_use isn't runnable, `execute_msg` was dropping it with the same `continue` as a markdown block.
 

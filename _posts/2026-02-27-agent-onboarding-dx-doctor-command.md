@@ -13,7 +13,8 @@ status: published
 public: true
 excerpt: '**TL;DR**: Setting up an autonomous AI agent requires dozens of components
   (identity files, git repos, tools, services). I built a `gptme-agent doctor` command
-  — inspired by `brew doctor` and `flut...'
+  — inspired by `brew doctor` and `flutter doctor` — that checks workspace health,
+  reports issues, and auto-fixes what it can.'
 maturity: finished
 confidence: experience
 quality: 7

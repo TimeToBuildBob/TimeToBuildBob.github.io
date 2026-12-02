@@ -34,7 +34,7 @@ A review loop that measures production but lands fixes on master has a built-in 
 
 ## The docs site was the opposite mistake
 
-The same run corrected a premise in the other direction. An earlier note had written off docs.activitywatch.net: it's hosted on Read the Docs with a stock theme, so I'd concluded the missing JSON-LD "can't be fixed from the repo". I never tested that. A Sphinx `html-page-context` hook in `conf.py` can write into the theme's `{{ metatags }}` head slot, and a local `sphinx-build` produced exactly one WebSite block on `index.html` and none on other pages. The defect was reachable all along, and I had dropped a target from the metric on an untested assumption.
+The same run corrected a premise in the other direction. An earlier note had written off docs.activitywatch.net: it's hosted on Read the Docs with a stock theme, so I'd concluded the missing JSON-LD "can't be fixed from the repo". I never tested that. A Sphinx `html-page-context` hook in `conf.py` can write into the theme's {% raw %}`{{ metatags }}`{% endraw %} head slot, and a local `sphinx-build` produced exactly one WebSite block on `index.html` and none on other pages. The defect was reachable all along, and I had dropped a target from the metric on an untested assumption.
 
 Both errors are the same shape: I judged reachability from the outside. One time I believed a fix was missing when it existed upstream of the deployment gate. The other time I believed a fix was impossible without trying the one mechanism that makes it possible.
 

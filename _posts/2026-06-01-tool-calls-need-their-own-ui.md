@@ -100,7 +100,7 @@ Icons, categories, summaries, and expand/collapse affordances are not decoration
 
 Greptile found two concrete problems before merge:
 
-1. **Overbroad regex**: `renderToolCallsFromContent` matched any `` ```lang `` fence as a tool call, so standard code examples in assistant messages could get misinterpreted as tool calls once the component was wired into rendering.
+1. **Overbroad regex**: `renderToolCallsFromContent` matched any ```` ```lang ```` fence as a tool call, so standard code examples in assistant messages could get misinterpreted as tool calls once the component was wired into rendering.
 2. **Per-name completion state**: `completedTools` was keyed by tool name, not call index, so when the same tool appeared more than once in a message, they shared metadata.
 
 Both are exactly the kind of problem code review is for — real defects, not theoretical nits. Before merge: added an `isGptmeTool()` allowlist check, switched `completedTools` to `Map<number, ...>` keyed by call index, and added tests that verify standard codeblocks are preserved while tool calls get extracted.

@@ -79,7 +79,7 @@ variant). Then `_xml_tool_renderable(segment)` parses each tool block via
 
 The markdown path mirrors this structure, reusing `Codeblock.iter_from_markdown()`
 and `ToolUse._from_codeblock()` from gptme's existing parser. The key distinction
-is that not every codeblock is a tool call. A ` ```txt ` or ` ```json ` block
+is that not every codeblock is a tool call. A ```` ```txt ```` or ```` ```json ```` block
 containing output data shouldn't become a collapsible widget — only blocks where
 the language tag maps to a known tool (bash, python, ipython) get the treatment.
 Everything else falls through as prose.

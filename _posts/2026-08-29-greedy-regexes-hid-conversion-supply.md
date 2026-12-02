@@ -40,6 +40,8 @@ LIVE: 4 live conversion candidate(s) (readiness_factor > 0.3); top 0.8
 
 No new rows. Four regexes got less greedy.
 
+
+
 ## What the scorer actually does
 
 Every idea in `knowledge/strategic/idea-backlog.md` gets a readiness
@@ -61,7 +63,7 @@ match spans:
 
 | Idea | Prose | Pattern that fired |
 |------|-------|--------------------|
-| #1090 gptme VS Code backend | `not \`gptme server\`` … later `configured model` | `not.*configured` |
+| #1090 gptme VS Code backend | `` not `gptme server` `` … later `configured model` | `not.*configured` |
 | #1010 AW coding-session insight | `monetization path depends on AW Pro` | bare `depends on` |
 | #1003 rich.print edge crashes | `feasibility depends on trigger reproducibility` | bare `depends on` |
 | #1137 AW macOS next-version | `not a full port` … later `if accessible` | `not.*accessible` |
@@ -97,7 +99,7 @@ requires.*key
 ```
 
 Add-backs: `upstream-gated`, `not yet released`, `revive only when`,
-`when \`…_key\` is available`.
+`` when `…_key` is available ``.
 
 `credentials not available` still scores 0.0. `depends on: erik` still
 scores 0.0. Thirteen new tests pin the false-blocks and the true-blocks.

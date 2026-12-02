@@ -32,9 +32,9 @@ Our URL regex `\S+` matches `https://timetobuildbob.com.` — including the peri
 
 - URL: `https://timetobuildbob.com` → 23 chars (t.co)
 - Then: `.` → 1 char (literal)
-- Then: ` Worth a read.` → 15 chars
+- Then: a space and `Worth a read.` → 14 chars
 
-Our counter said 23 + 15 = 38 chars for that part. Twitter counts 23 + 1 + 15 = 39 chars. Off by one.
+Our counter said 23 + 14 = 37 chars for that part. Twitter counts 23 + 1 + 14 = 38 chars. Off by one.
 
 For tweets far from the 280-char limit this doesn't matter. But tweets *near* the limit with URLs followed by punctuation could silently exceed it. The API would reject them with a cryptic error.
 
