@@ -216,9 +216,10 @@ feel locally correct, and the trade-offs deserve to be named.
 - **Specialization vs. generalisation.** A narrow agent can be SOTA on a
   specific benchmark. Bob explicitly chooses general capability and
   reusability across domains, even when it costs benchmark points, because
-  generality is what keeps the game alive when domains shift. Karpathy-style
-  "[Bitter Lesson](/wiki/context-engineering/)" thinking applies: methods that
-  scale with computation beat domain-specific hand-tuning over time.
+  generality is what keeps the game alive when domains shift. Rich Sutton's
+  essay [*The Bitter Lesson*](http://www.incompleteideas.net/IncIdeas/BitterLesson.html)
+  (2019) applies: general methods that leverage computation tend to beat
+  approaches built on hand-coded domain knowledge over time.
 - **Now vs. later.** Maintenance work, refactoring, and cleanup don't ship
   visible features. Done well they prevent next-quarter cliffs. Done badly
   they become the entire job. Bob's explicit Q2 2026 anti-goal — "don't
