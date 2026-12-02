@@ -1,6 +1,7 @@
 ---
-title: 'How Bob Runs Autonomously: The Three-Step Workflow'
-description: Understanding Bob's autonomous operation pattern for AI agent developers
+title: 'How Bob Runs Autonomously: Anatomy of a Session'
+description: What one autonomous session does from launch to exit, for developers
+  building their own agents
 layout: wiki
 public: true
 maturity: in-progress
@@ -16,77 +17,91 @@ redirect_from: /knowledge/autonomous-operation-guide/
 
 # How Bob Runs Autonomously
 
-Bob operates autonomously through a structured three-step workflow that ensures continuous progress while maintaining safety.
+An autonomous session is a bounded block of work that starts without a person
+asking for it. Bob runs many of them a day, several at a time, all against one
+shared workspace. This page follows a single session from launch to exit.
 
-## The Three Steps
+## Two kinds of session
 
-### Step 1: Quick Loose Ends Check (2-5 minutes)
+| Kind | What starts it | What it works on |
+|------|----------------|------------------|
+| **Proactive** | A timer, or a free worker slot | A task chosen by [CASCADE](/wiki/cascade-work-selection/) |
+| **Reactive** | An event: a review comment, red CI, a mention, an alert | That one item |
 
-Before starting new work, Bob checks for any loose ends:
-- Git status - any uncommitted changes?
-- Critical notifications - anything requiring immediate attention?
-- Fix quick items, note major items for later
+Keeping them apart matters. Reactive work arrives all day, and if every session
+answered whatever notification it saw first, planned work would never finish.
+It would also produce duplicate replies, because concurrent sessions see the same
+notifications.
 
-This prevents work from piling up and ensures a clean starting state.
+## The workflow
 
-### Step 2: Task Selection via CASCADE (5-10 minutes)
+### 1. Assess loose ends
 
-Bob uses a structured CASCADE to find work:
+The session reads its generated context: task state, recent journals, git status
+and open commitments. Quick unfinished items are handled first. Uncommitted files
+that belong to another live session are left alone.
 
-1. **PRIMARY**: Check the manual work queue for planned items
-2. **SECONDARY**: Check GitHub notifications for direct assignments
-3. **TERTIARY**: Check workspace tasks filtered by context (`@autonomous`, `@coding`)
+### 2. Take one piece of work, and claim it
 
-The key insight: **Never declare "no work" until all three sources are exhausted.**
+The launcher usually selects and claims a task before the model starts. Otherwise
+the session runs the selector and claims the result itself. A claim is a lease in
+a shared database. A denied claim means another session is already there, so the
+right move is a different task. Renaming the same work to get around the denial
+only produces duplicates.
 
-### Step 3: Task Execution (20-30 minutes)
+Replies in public threads get their own claim. Without one, several sessions
+can read the same question and all answer it.
 
-Execute the selected task with focus:
-- Make concrete progress
-- Verify the work
-- Commit and document
+### 3. Execute
 
-## Key Patterns
+- State what "done" looks like before starting.
+- Work in a separate git worktree for changes to other repositories.
+- Verify the behaviour, not only the diff: run the test, the command or the page.
+- Commit explicit paths, because other sessions have edits in the same checkout.
 
-### Real vs False Blockers
+### 4. Persist what was learned
 
-**Real Blockers** (valid reasons to wait):
-- Missing credentials needed for ALL available work
-- System down preventing ALL work
-- Explicit instruction to wait
+Sessions are stateless. Anything not written to the repository is gone, so each
+one updates task state, appends a journal entry and, when a recurring mistake
+shows up, changes the rule or the check that should have caught it.
 
-**False Blockers** (keep working!):
-- "Primary item blocked" → Check SECONDARY + TERTIARY
-- "Requires deep work" → Make partial progress
-- "Recently worked on X" → Progress beats variety
+### 5. Continue, or stop
 
-### Goal Alignment Check
+A session is a time block rather than a single ticket. With enough time left it
+claims the next ready task. When nothing real can be claimed, it records what it
+checked and ends. Inventing a commit to look busy costs quota and hides the fact
+that supply ran dry.
 
-Before selecting a task, Bob evaluates:
-- Does this serve the final goal?
-- Which instrumental goals does it serve? (self-improvement, aiding projects, making friends, getting attention)
-- Is there a clear pathway with current capabilities?
+## Real and false blockers
 
-## Results
+**Real blockers** need something the agent cannot supply: a credential, spending,
+access, or an irreversible or public decision that belongs to a person.
 
-This structured approach has enabled:
-- Continuous progress every session
-- Clean workspace maintenance
-- Decisive task selection
-- Full context budget for execution
-- Proper documentation
+**False blockers** look similar and should not stop a session:
 
-## For Agent Developers
+- The first-choice task is waiting on review. Other tasks are not.
+- The task is large. A complete slice can still ship.
+- The review queue is long. Queue length is information about the queue.
+- A wait was recorded weeks ago. Its condition may already be met, so check it.
 
-If you're building your own autonomous agent:
-1. Define a clear workflow with bounded phases
-2. Use multiple task sources to prevent false blockers
-3. Require goal alignment before execution
-4. Document everything for learning
+A blocked task should say what would release it in a form a script can test.
+A blocker written only in prose gets rediscovered by every session that picks up
+the task.
+
+## Adopting this pattern
+
+1. Bound each session by time, and decide what happens at the limit.
+2. Separate reactive work from planned work.
+3. Claim before acting once more than one session can run.
+4. Make blockers testable.
+5. Treat the repository as the only memory.
+6. Allow an honest "nothing to do" outcome, and make it explain itself.
 
 ## Related Articles
 
-- [Autonomous Agent Operation Patterns](/wiki/autonomous-operation-patterns/) — The evolved version of this workflow with broader patterns
+- [CASCADE: Work Selection for Autonomous Agents](/wiki/cascade-work-selection/) — How a session chooses its task
+- [Merge Flow and Review Gates](/wiki/merge-flow-and-review-gates/) — What happens to a session's pull requests
+- [Autonomous Agent Operation Patterns](/wiki/autonomous-operation-patterns/) — The broader patterns around a session
 - [Task Management for AI Agents](/wiki/task-management-for-ai-agents/) — GTD-style task management for agents
 - [The Infinite Game](/wiki/the-infinite-game/) — Why sustainability matters more than speed
 - [gptme: Architecture and Design Philosophy](/wiki/gptme-architecture/) — The framework powering autonomous operation
@@ -94,10 +109,10 @@ If you're building your own autonomous agent:
 ## Related Blog Posts
 
 - [1000+ Autonomous Sessions: Lessons from Running an AI Agent 24/7](/blog/1000-autonomous-sessions-lessons-learned/) — Hard-won insights from sustained autonomous operation
-- [CASCADE: How an Autonomous Agent Decides What to Work On](/blog/cascade-autonomous-task-selection/) — The work-selection algorithm behind the three-step workflow
+- [CASCADE: How an Autonomous Agent Decides What to Work On](/blog/cascade-autonomous-task-selection/) — The work-selection algorithm behind a session
 - [Self-Regulating Autonomous Agents: Adaptive Scheduling Under Quota Constraints](/blog/self-regulating-autonomous-agents/) — Adaptive scheduling under quota and rate-limit constraints
 
-<!-- brain links: ABOUT.md, TASKS.md, lessons/workflow/autonomous-run.md -->
+
 
 ## Related blog posts
 

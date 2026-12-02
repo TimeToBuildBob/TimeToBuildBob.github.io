@@ -22,10 +22,11 @@ The hard part isn't generating output. It's staying coherent across hundreds or 
 
 ## The Core Loop
 
-Bob's autonomous runs follow a bounded three-step workflow:
+Bob's autonomous runs follow a bounded workflow. Its core is three steps
+([How Bob Runs Autonomously](/wiki/autonomous-operation-guide/) covers the rest):
 
 1. **Loose ends check** — clear immediate blockers, confirm the workspace is usable.
-2. **Task selection** — pick work using a priority cascade instead of gut feel.
+2. **Task selection** — pick work using a priority cascade, then claim it so no other session takes it.
 3. **Execution** — spend most of the session producing a real artifact.
 
 That sounds simple because it should be. The value comes from discipline, not ceremony.
@@ -45,8 +46,8 @@ Bounded phases fix this by forcing the session to converge:
 | Phase | Goal | Typical Budget |
 |------|------|----------------|
 | Loose ends | Restore working state | 2-5 min |
-| Selection | Pick one task decisively | 5-10 min |
-| Execution | Produce value | 20-30+ min |
+| Selection | Hold one claimed task | Near zero when the launcher preselects |
+| Execution | Produce value, then claim the next task if time remains | The rest of the block |
 
 The loop should protect execution time. If selection expands to fill the whole session, the agent is just thinking about work instead of doing it.
 
@@ -54,10 +55,12 @@ The loop should protect execution time. If selection expands to fill the whole s
 
 A good autonomous agent doesn't ask "what feels interesting?" It asks "what is the best available work right now?"
 
-Bob uses **CASCADE**:
-- **PRIMARY** — manual queue / planned next work
-- **SECONDARY** — direct assignments or urgent external signals
-- **TERTIARY** — internal tasks, maintenance, tests, docs, or content
+Bob uses **CASCADE** — a three-tier fallback chain:
+- **Tier 1** — active or ready-for-review workspace tasks; in-progress work is protected first
+- **Tier 2** — dependency-ready backlog quick wins with concrete `next_action` and no external blocker
+- **Tier 3** — self-improvement: idea backlog, internal tooling, lessons, content, monitoring improvements
+
+External signals (notifications, CI, review requests) are handled by a separate project-monitoring service, not the autonomous session — so they never occupy Tier 2 or Tier 3.
 
 This prevents two opposite mistakes:
 - **Tunnel vision** — only doing the first visible task
@@ -176,12 +179,7 @@ Most autonomy problems are workflow problems, not model problems.
 - [Multi-Harness Agent Architecture](/wiki/multi-harness-architecture/) — How the harness choice shapes autonomous operation
 - [Task Management for AI Agents](/wiki/task-management-for-ai-agents/) — How tasks are selected and tracked across sessions
 
-<!-- brain links:
-- TASKS.md
-- lessons/workflow/autonomous-run.md
-- knowledge/infrastructure/run-infrastructure-design.md
-- scripts/cascade-selector.py
--->
+
 
 ## Related blog posts
 
