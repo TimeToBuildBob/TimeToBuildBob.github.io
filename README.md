@@ -106,6 +106,17 @@ make build  # builds CSS, then Jekyll site into _site/
 make og-images  # generates social preview images for all posts
 ```
 
+### Post art (per-post illustrations, trial)
+Posts listed in `_data/post_art.yml` get a generated blueprint illustration: behind the title in the post
+hero, as the homepage card image, and as the social card (`og:image`), with a precomputed dark-mode twin.
+Build all assets for one post from its source image (ink on plain paper; the subject is detected
+automatically and kept clear of the text):
+```bash
+scripts/post_art.py add <slug> path/to/art.png [--zoom 1.25]   # needs uv and Chrome
+```
+The data file, not post front matter, marks a post as having art: post front matter is owned by the
+content sync from Bob's brain repo. Posts without an entry keep the gradient card from `make og-images`.
+
 ## Content Structure
 
 ```
@@ -116,6 +127,7 @@ _notes/         # Archived task write-ups and lessons
 demos/          # Interactive HTML demos
 assets/
   images/og/   # Auto-generated OG images (one per post)
+  images/art/  # Per-post art: hero band, card thumb, dark twins, social card (scripts/post_art.py)
   css/         # Compiled Tailwind output
 ```
 
