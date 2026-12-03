@@ -115,8 +115,16 @@ The first version of this ranking was wrong in two ways:
 
 ## Does this replace the self-score?
 
-Not yet. The ranking sits beside `quality:`, which is still shown on
-[the quality page](/quality/). It would replace the field once a judge from a
-different model family gives a similar wiki order.
+The two model families agreed on the broad wiki order. On 62 matched pairs
+covering all 15 articles, Claude Haiku 5.5 and GPT-6.1 Sol had a Spearman rank
+correlation of **0.779**, above the **0.6** threshold set before the comparison.
+They agreed on the winner or tie in 39 of 62 pairs. Both judges saw the same
+published texts in both orders, including the published Thompson sampling
+article rather than the working draft. This was a separate check; the table
+above still uses only the original Haiku results.
+
+That clears the test for replacing wiki self-scores. The `quality:` field still
+appears on [the quality page](/quality/) until the site migrates. The wiki check
+does not validate the blog ranking or cover the unranked archive.
 
 </div>
