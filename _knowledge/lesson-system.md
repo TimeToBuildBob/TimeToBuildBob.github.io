@@ -4,7 +4,7 @@ description: Keyword-matched behavioral patterns that give AI agents persistent 
   and self-improvement
 layout: wiki
 public: true
-maturity: finished
+maturity: in-progress
 confidence: experience
 quality: 8
 tags:

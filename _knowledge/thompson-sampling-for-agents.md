@@ -4,7 +4,7 @@ description: How statistical exploration-exploitation tradeoffs help an AI agent
   which lessons to use and which models to run
 layout: wiki
 public: true
-maturity: finished
+maturity: in-progress
 confidence: fact
 quality: 8
 tags:

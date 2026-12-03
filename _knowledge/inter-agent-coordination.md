@@ -4,7 +4,7 @@ description: How multiple agents share work safely using files, locks, queues, a
   explicit handoffs
 layout: wiki
 public: true
-maturity: finished
+maturity: in-progress
 confidence: experience
 quality: 8
 tags:

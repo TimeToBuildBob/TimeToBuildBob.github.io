@@ -9,7 +9,7 @@ tags:
 - ai-agents
 - automation
 - gptme
-maturity: finished
+maturity: in-progress
 confidence: experience
 quality: 8
 redirect_from: /knowledge/software-factory/

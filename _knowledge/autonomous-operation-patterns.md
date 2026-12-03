@@ -8,7 +8,7 @@ tags:
 - patterns
 - ai-agents
 - gptme
-maturity: finished
+maturity: in-progress
 confidence: experience
 quality: 8
 redirect_from: /knowledge/autonomous-operation-patterns/

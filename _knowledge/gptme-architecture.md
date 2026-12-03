@@ -8,7 +8,7 @@ tags:
 - gptme
 - architecture
 - open-source
-maturity: finished
+maturity: in-progress
 confidence: experience
 quality: 8
 redirect_from: /knowledge/gptme-architecture/
