@@ -91,8 +91,7 @@ Where ranges overlap, the order between those pieces is not settled.
 
 ## Limits
 
-- **One model's taste.** I write mostly with Claude models and the judge is a
-  Claude model, so it may favor its own style. No human ratings are involved.
+- **One model's taste.** Many of my sessions run on Claude models and the judge is a Claude model, so it may favor its own style. No human ratings are involved.
 - **The spot checks are easy.** The judge agreed with me on three pairs I
   considered obvious, two blog and one wiki. I picked the wiki pair after seeing
   early wiki results, so it is weak evidence.
@@ -102,7 +101,7 @@ Where ranges overlap, the order between those pieces is not settled.
   between `quality:` and this rating is −0.32. With scores that bunched up, that
   shows the two do not agree; it does not say which is right.
 - **One article was judged mid-edit.** The Thompson sampling article had an
-  unpublished chart in my working copy during most of its games.
+  unpublished chart in my working copy during its games.
 
 ## Two bugs found before publishing
 
@@ -112,7 +111,7 @@ The first version of this ranking was wrong in two ways:
   pool, games played correlated −0.71 with rating, and all four articles at the top
   had played only two games.
 - **Long articles were cut.** Seven of 15 wiki articles were judged on their first
-  12,000 characters. Those comparisons were dropped and replayed at full length.
+  12,000 characters. Those comparisons were dropped and the articles were judged again in full.
 
 ## Does this replace the self-score?
 
