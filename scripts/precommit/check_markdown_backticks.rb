@@ -81,7 +81,9 @@ def liquid_in_code(body, line_offset = 0)
   fence = nil
   masked.each_line do |line|
     if fence
-      if line =~ /^ {0,3}#{Regexp.escape(fence[:char])}{#{fence[:len]},}\s*$/
+      # kramdown closes a fence on any run of >=3 of the same character, even when
+      # the opening run was longer (unlike CommonMark). Match the renderer, not the spec.
+      if line =~ /^ {0,3}#{Regexp.escape(fence[:char])}{3,}\s*$/
         fence_ranges << [fence[:start], offset + line.length]
         fence = nil
       end

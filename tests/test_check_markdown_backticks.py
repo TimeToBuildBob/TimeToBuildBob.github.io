@@ -83,6 +83,27 @@ def test_liquid_in_highlight_block_fails(tmp_path):
     assert proc.returncode == 1, proc.stderr
 
 
+def test_short_closing_fence_ends_block_like_kramdown(tmp_path):
+    # kramdown closes a fence on any run of >=3 backticks, even when the opening
+    # run was longer, so prose after the short close is not code.
+    path = _post(
+        tmp_path,
+        "\n````\ncode\n```\n\nprose {{ site.title }} here\n",
+    )
+    proc = _run(path)
+    assert proc.returncode == 0, proc.stderr
+
+
+def test_liquid_in_long_fence_still_fails(tmp_path):
+    path = _post(
+        tmp_path,
+        "\n````\ntoken: ${{ secrets.PAT }}\n````\n",
+    )
+    proc = _run(path)
+    assert proc.returncode == 1, proc.stderr
+    assert "would be rendered by Liquid" in proc.stderr
+
+
 def test_post_url_tag_in_prose_is_allowed(tmp_path):
     path = _post(
         tmp_path,
