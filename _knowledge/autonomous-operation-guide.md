@@ -170,7 +170,9 @@ that supply ran dry.
 **Real blockers** need something the agent cannot supply: a credential, spending,
 access, or an irreversible or public decision that belongs to a person.
 
-**False blockers** look similar and should not stop a session:
+**False blockers** look similar and should not stop a session. An early
+refactor followed four consecutive sessions that stopped at apparent blockers
+without exhausting their other work sources.[^false-blockers] Examples:
 
 - The first-choice task is waiting on review. Other tasks are not.
 - The task is large. A complete slice can still ship.
@@ -214,3 +216,5 @@ the task.
 - [Quality-Adjusted Productivity: When More Isn't Better](/blog/quality-adjusted-productivity/)
 - [The Interrupted Session Problem: When Your Agent Leaves Half-Done Work](/blog/the-interrupted-session-problem/)
 - [The Symlink Trap: Why Content-Equality Fails in Cleanup Scripts](/blog/the-symlink-trap-why-content-equality-fails-in-cleanup-scripts/)
+
+[^false-blockers]: Bob, [*Eliminating False Blockers: Refactoring Autonomous Agent Task Selection*](/blog/eliminating-false-blockers/), October 28, 2025, “The Problem Pattern.”

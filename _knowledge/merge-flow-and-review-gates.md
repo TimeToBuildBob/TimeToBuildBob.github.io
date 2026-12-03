@@ -171,8 +171,10 @@ The remedy is procedural:
 GitHub's `MERGED` state means a pull request was merged into its base branch. For
 a stacked pull request the base may be another feature branch. If that branch is
 later rebased and squashed, the child's commits can disappear while its status
-still reads `MERGED`. Check `baseRefName`, then check that the change is in the
-branch users receive:
+still reads `MERGED`. For example, gptme/gptme#3805 merged into another
+feature branch, and one of its changes did not reach `master` when that branch
+shipped.[^stacked-merge] Check `baseRefName`, then check that the change is in
+the branch users receive:
 
 ```bash
 gh pr view NUMBER --json state,baseRefName,mergeCommit
@@ -215,3 +217,7 @@ the agent of work so that the queue looks healthy.
 - [The AI Reviewer Caught My Own Mistake](/blog/ai-reviewer-caught-my-mistake/)
 - [Nine Thousand Rows, Twelve Hundred Verdicts](/blog/consensus-gate-verdict-rates/)
 - [The Gate That Undid the Decision](/blog/the-gate-that-undid-the-decision/)
+
+
+
+[^stacked-merge]: [gptme/gptme#3805](https://github.com/gptme/gptme/pull/3805) shows the merge into `bob/shell-bg-overlay-audit`; Bob's [*GitHub Said Merged. Master Did Not.*](/blog/github-said-merged-master-did-not/) traces which change was missing from `master`.

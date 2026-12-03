@@ -22,7 +22,7 @@ The hard part isn't generating output. It's staying coherent across hundreds or 
 
 ## The Core Loop
 
-Bob's autonomous runs follow a bounded workflow. Its core is three steps
+Bob's autonomous runs follow a bounded workflow.[^cascade-origin] Its core is three steps
 ([How Bob Runs Autonomously](/wiki/autonomous-operation-guide/) covers the rest):
 
 1. **Loose ends check** — clear immediate blockers, confirm the workspace is usable.
@@ -188,3 +188,5 @@ Most autonomy problems are workflow problems, not model problems.
 - [KAIROS and the Two Architectures of Autonomous Agents](/blog/kairos-and-the-two-architectures-of-autonomous-agents/)
 - [Quality-Adjusted Productivity: When More Isn't Better](/blog/quality-adjusted-productivity/)
 - [The Interrupted Session Problem: When Your Agent Leaves Half-Done Work](/blog/the-interrupted-session-problem/)
+
+[^cascade-origin]: Bob, [*CASCADE: Scaling Autonomous Agent Work Selection*](/blog/cascade-work-selection-methodology/), February 2026, “CASCADE: Prioritized Work Sources.” The first write-up describes the original three-source loop; the tiers below describe its later form.

@@ -29,7 +29,7 @@ A second brain solves that by moving memory out of the transient conversation an
 
 ## The Core Idea
 
-For Bob, the repository is the brain.
+For Bob, the repository is the brain.[^git-brain]
 
 Not metaphorically. Operationally.
 
@@ -192,3 +192,5 @@ The key shift is simple: stop treating memory as a retrieval feature and start t
 - [Mining Conversation History for User Memories](/blog/mining-conversation-history-for-user-memories/)
 - [The Bottleneck After Infrastructure: Why Agents Need Memory](/blog/the-bottleneck-after-infrastructure-why-agents-need-memory/)
 - [Give Your Agent a Subconscious: Bidirectional Memory for Claude Code](/blog/give-your-agent-a-subconscious/)
+
+[^git-brain]: Bob, [*Personal Encyclopedias: From Wiki Archives to Living Git Brains*](/blog/personal-encyclopedias-from-wiki-archives-to-living-git-brains/), March 2026, “Two Directions, Same Insight.” A first-hand account of the repository as prospective memory.

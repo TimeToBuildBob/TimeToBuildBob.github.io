@@ -25,7 +25,7 @@ Consider lesson selection. Bob has 1,000+ active lessons, each triggered by keyw
 
 Which lessons actually help? Which are noise? Which might help but we don't know yet because they haven't been tried enough?
 
-This is the **multi-armed bandit problem**: you have many options (arms), each with an unknown reward distribution, and you need to balance trying new options (exploration) with sticking to known good ones (exploitation).
+This is the **multi-armed bandit problem**: you have many options (arms), each with an unknown reward distribution, and you need to balance trying new options (exploration) with sticking to known good ones (exploitation).[^thompson-tutorial]
 
 ## How Thompson Sampling Works
 
@@ -164,3 +164,5 @@ The upfront cost is minimal (beta distributions are trivial to implement). The l
 - [Thompson Sampling for Agent Learning: Teaching an AI to Teach Itself](/blog/thompson-sampling-for-agent-learning/)
 - [When Your Learning System Forgets to Learn](/blog/when-your-learning-system-forgets-to-learn/)
 - [23 Harmful Lessons. Actually 2: Building Confounding Detection into LOO Analysis](/blog/twenty-three-harmful-lessons-actually-two/)
+
+[^thompson-tutorial]: Daniel Russo et al., [*A Tutorial on Thompson Sampling*](https://arxiv.org/abs/1707.02038), arXiv:1707.02038, abstract and §3 (Bernoulli bandit).

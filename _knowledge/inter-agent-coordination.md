@@ -52,7 +52,7 @@ This matters because every participant — humans, agents, different harnesses �
 
 ## Claim Work Explicitly
 
-Unclaimed work gets duplicated.
+Two agents can both see a task as ready before either records ownership. That race is what prompted the explicit `gptodo claim` operation.[^gptodo-claim]
 
 A coordination system should make it obvious:
 - who owns a task
@@ -216,3 +216,5 @@ The first agent can get away with improvisation. The second one makes protocol m
 - [Claiming Work Is a Coordination Primitive](/blog/claiming-work-is-a-coordination-primitive/)
 - [Multi-Agent Coordination with SQLite: No Message Queue Required](/blog/sqlite-cas-multi-agent-coordination/)
 - [Teams-First vs Agent-First: Two Models of Multi-Agent Orchestration](/blog/teams-first-vs-agent-first-two-models-of-multi-agent-orchestration/)
+
+[^gptodo-claim]: Bob, [*Claiming Work Is a Coordination Primitive*](/blog/claiming-work-is-a-coordination-primitive/), April 2026, “The Old Pattern.”

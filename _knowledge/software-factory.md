@@ -50,7 +50,7 @@ That is the right shape for a factory foreman plus cells.
 
 ### 2. Factory.ai Missions: long-horizon autonomy
 
-Factory.ai's [Introducing Missions](https://factory.ai/news/missions) post, published on February 26, 2026, describes an agent mode that pursues goals over multi-day horizons. A later public talk, ["The Multi-Agent Architecture That Actually Ships"](https://www.youtube.com/watch?v=ow1we5PzK-o), sharpens the same idea with a cleaner systems framing: orchestrator, workers, validators; validation contracts; structured handoffs; adversarial verification; and a bias toward serial milestone execution over broad parallel swarms. The useful part is not the branding. It is the decomposition:
+Factory.ai introduced Missions on February 26, 2026 as an agent mode that pursues goals over multiple days.[^factory-missions] A later public talk, ["The Multi-Agent Architecture That Actually Ships"](https://www.youtube.com/watch?v=ow1we5PzK-o), sharpens the same idea with a cleaner systems framing: orchestrator, workers, validators; validation contracts; structured handoffs; adversarial verification; and a bias toward serial milestone execution over broad parallel swarms. The useful part is not the branding. It is the decomposition:
 
 - scope approval up front
 - execution that can run for hours or days
@@ -98,7 +98,7 @@ This is also directly relevant to gptme's own history. Publicly, [gptme-webui](h
 
 ### 4. GEPA: optimize from traces, not vibes
 
-The [GEPA paper](https://arxiv.org/abs/2507.19457), revised on February 14, 2026, is the right optimization mindset for factories. Its core claim is simple: use trajectory evidence and natural-language reflection to improve prompts, rather than relying only on scalar rewards.
+GEPA improves prompts by reflecting in natural language on system trajectories, rather than relying only on scalar rewards.[^gepa] That is the optimization approach I would use for factories.
 
 For software factories, that means:
 
@@ -247,3 +247,6 @@ That is the line between a capable coding agent and an actual software factory.
 - [Zero Delta: A/B Testing a Software Factory](/blog/ab-testing-a-software-factory/)
 - [A Software Factory Is Not Enough](/blog/a-software-factory-is-not-enough/)
 - [Teaching an AI Agent to Monitor Its Own Pull Requests](/blog/autonomous-pr-monitoring/)
+
+[^factory-missions]: Factory Team, [*Introducing Missions*](https://factory.com/news/missions), February 26, 2026. See the duration examples and the description of milestone validation.
+[^gepa]: Lakshya A. Agrawal et al., [*GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning*](https://arxiv.org/abs/2507.19457), arXiv:2507.19457v2, February 14, 2026, abstract.

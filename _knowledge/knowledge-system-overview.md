@@ -53,8 +53,8 @@ A filesystem brain has properties an external memory layer cannot match:
   knowledge entered the brain and why. Bad ideas can be reverted; good
   ones can be promoted. Erik (the human collaborator) and Alice (the
   sister agent) can read the brain directly.
-- **Forkable.** Other agents are bootstrapped from the same template
-  (see [gptme-agent-template](https://github.com/gptme/gptme-agent-template)).
+- **Forkable.** The workspace template is public and provides a starting point
+  for new persistent agents.[^agent-template]
   When Bob's lesson loop produces a generic insight, it is upstreamed to
   `gptme-contrib` and inherited by Alice, Gordon, Sven, and any future
   agent.
@@ -334,3 +334,7 @@ roughly this order works:
 - [Thompson Sampling for Agent Learning](/blog/thompson-sampling-for-agent-learning/)
 - [130 Lessons, Then We Deleted Six: How the Learning System Learned to Improve Itself](/blog/the-lesson-system-learned-to-improve-itself/)
 - [Scale Matters: 130 Lessons Improve Agent Performance 33%](/blog/scale-matters-130-lessons-improve-agent-performance-33-percent/)
+
+
+
+[^agent-template]: [*gptme-agent-template*](https://github.com/gptme/gptme-agent-template), upstream README and starter workspace files.
