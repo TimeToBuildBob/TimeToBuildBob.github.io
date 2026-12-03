@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
 from pathlib import Path
 
 from PIL import Image
@@ -10,6 +11,7 @@ MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "generate_og_ima
 spec = importlib.util.spec_from_file_location("generate_og_images", MODULE_PATH)
 assert spec and spec.loader
 og = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = og  # dataclasses look their module up
 spec.loader.exec_module(og)
 
 
@@ -61,10 +63,47 @@ def test_title_fits_the_drawing_area_even_when_very_long() -> None:
         assert all(og.text_width(draw, line, font) <= og.TITLE_MAX_W for line in lines)
 
 
-def test_wiki_card_renders_from_frontmatter(tmp_path: Path) -> None:
-    article = tmp_path / "some-article.md"
+def test_wiki_card_comes_from_frontmatter(tmp_path: Path) -> None:
+    article = tmp_path / "_knowledge" / "some-article.md"
+    article.parent.mkdir()
     article.write_text("---\ntitle: Some `code` article\ntags: [a, b]\n---\nBody\n")
-    out = tmp_path / "wiki-some-article.png"
 
-    assert og.generate_wiki_og(article, out) is True
-    assert og.generate_wiki_og(article, out) is False
+    card = og.card_for(article)
+
+    assert card == og.Card("wiki-some-article", "Some code article", "Wiki", "article", "a")
+    assert card.render().startswith(b"\x89PNG")
+
+
+def test_sync_uploads_only_new_or_changed_cards() -> None:
+    sent: list[str] = []
+    old = og.Card("a", "Title", "Field note", "2026-12-03")
+    manifest: dict[str, str] = {}
+
+    assert og.sync_cards([old], manifest, lambda key, data: sent.append(key)) == (["a"], [])
+    assert og.sync_cards([old], manifest, lambda key, data: sent.append(key)) == ([], [])
+
+    new = og.Card("a", "New title", "Field note", "2026-12-03")
+    og.sync_cards([new], manifest, lambda key, data: sent.append(key))
+
+    assert sent == [old.object_key, new.object_key]
+    assert old.object_key != new.object_key
+    assert manifest == {"a": new.fingerprint}
+
+
+def test_sync_does_not_record_a_failed_upload() -> None:
+    def broken(key: str, data: bytes) -> None:
+        raise OSError("offline")
+
+    manifest: dict[str, str] = {}
+    uploaded, failed = og.sync_cards(
+        [og.Card("a", "Title", "Field note", "2026-12-03")], manifest, broken)
+
+    assert uploaded == [] and "offline" in failed[0]
+    assert manifest == {}
+
+
+def test_manifest_round_trips(tmp_path: Path) -> None:
+    path = tmp_path / "og_fallback.yml"
+    og.write_manifest(path, {"b": "f1e1000000", "a": "f0000000000"})
+
+    assert og.load_manifest(path) == {"a": "f0000000000", "b": "f1e1000000"}

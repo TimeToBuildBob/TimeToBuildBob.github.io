@@ -8,17 +8,38 @@ with a faint indigo grid, an inset ink frame, Bob's orange hard hat with a
 dimension line, and an engineering title block. Unlike the card, the og image
 carries the title, because social previews show no other text. Light paper only.
 
-Usage:
-  uv run --with pillow,pyyaml python3 scripts/generate_og_images.py [--force]
-  uv run --with pillow,pyyaml python3 scripts/generate_og_images.py \
-    --paths _posts/2026-05-20-some-post.md
+The fallback images are not committed. Each one is uploaded to the public R2
+bucket under an immutable, content-addressed key, and _data/og_fallback.yml
+records which version of each page's card is live; default.pug builds the URL
+from that file and ``og_fallback_base`` in _config.yml. A page with no entry
+gets the site default. Only assets/images/og-default.png stays in the repo.
+
+Usage (``uv run --with pillow,pyyaml,boto3 python3 scripts/generate_og_images.py``):
+  (no arguments)                  upload every new or changed card
+  --paths _posts/2026-05-20-x.md  only these posts or wiki articles
+  --out /tmp/og                   render PNGs into a directory, upload nothing
+  --force                         re-render and re-upload even if unchanged
+
+Upload credentials: CLOUDFLARE_R2_ACCOUNT_ID, CLOUDFLARE_R2_ACCESS_KEY_ID and
+CLOUDFLARE_R2_ACCESS_KEY_SECRET, from the environment or ~/.config/secrets/r2.env.
+
+Bump DESIGN_VERSION whenever the drawing changes, so every card gets a new key
+(the CDN is not purged on overwrite).
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import io
+import json
+import os
 import re
 import subprocess
+import sys
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageChops
@@ -55,7 +76,13 @@ ROOT = Path(__file__).resolve().parent.parent
 POSTS_DIR = ROOT / "_posts"
 WIKI_DIR = ROOT / "_knowledge"
 IMAGES_DIR = ROOT / "assets" / "images"
-OG_DIR = IMAGES_DIR / "og"
+MANIFEST_PATH = ROOT / "_data" / "og_fallback.yml"
+DESIGN_VERSION = 1
+R2_BUCKET = "bob"
+R2_PREFIX = "og/fallback/"  # keep in step with og_fallback_base in _config.yml
+R2_ENV_FILE = Path.home() / ".config" / "secrets" / "r2.env"
+R2_VARS = ("CLOUDFLARE_R2_ACCOUNT_ID", "CLOUDFLARE_R2_ACCESS_KEY_ID",
+           "CLOUDFLARE_R2_ACCESS_KEY_SECRET")
 CONFIG_PATH = ROOT / "_config.yml"
 
 
@@ -304,17 +331,33 @@ def plain_title(title: str) -> str:
     return str(title).replace("`", "")
 
 
-def generate_post_og(title: str, date_str: str, tags: list[str],
-                     output_path: Path, *, kind: str = "Field note",
-                     force: bool = False) -> bool:
-    """Generate the fallback OG image for a post or wiki article.
+@dataclass(frozen=True)
+class Card:
+    """The inputs of one fallback card; ``key`` is the page's art key."""
 
-    Returns True when the output file changed.
-    """
-    rows = [(kind, date_str)]
-    if tags:
-        rows.append(("Tag", str(tags[0])))
-    return save_if_changed(render_sheet(plain_title(title), rows), output_path, force=force)
+    key: str  # post slug, or wiki-<slug>
+    title: str
+    kind: str  # first title-block row label
+    value: str  # first title-block row value (post date, or "article")
+    tag: str = ""
+
+    @property
+    def fingerprint(self) -> str:
+        payload = json.dumps([DESIGN_VERSION, self.title, self.kind, self.value, self.tag])
+        # The letter prefix keeps YAML readers from typing a hex string as a number.
+        return "f" + hashlib.sha256(payload.encode()).hexdigest()[:10]
+
+    @property
+    def object_key(self) -> str:
+        return f"{R2_PREFIX}{self.key}-{self.fingerprint}.png"
+
+    def render(self) -> bytes:
+        rows = [(self.kind, self.value)]
+        if self.tag:
+            rows.append(("Tag", self.tag))
+        buffer = io.BytesIO()
+        render_sheet(self.title, rows).save(buffer, "PNG", optimize=True)
+        return buffer.getvalue()
 
 
 def generate_site_default(
@@ -354,19 +397,26 @@ def tag_list(value: object) -> list[str]:
     return [str(t) for t in value] if isinstance(value, list) else []
 
 
-def generate_wiki_og(path: Path, output_path: Path, *, force: bool = False) -> bool:
-    """Generate the fallback OG image for one wiki article (_knowledge/<slug>.md)."""
+def card_for(path: Path) -> Card:
+    """The fallback card of one post (_posts/) or wiki article (_knowledge/)."""
     fm = parse_post(path)
-    title = fm.get("title", path.stem.replace("-", " ").title())
-    return generate_post_og(title, "article", tag_list(fm.get("tags")), output_path,
-                            kind="Wiki", force=force)
+    tags = tag_list(fm.get("tags"))
+    tag = tags[0] if tags else ""
+    if path.parent.name == WIKI_DIR.name:
+        title = fm.get("title", path.stem.replace("-", " ").title())
+        return Card(f"wiki-{path.stem}", plain_title(title), "Wiki", "article", tag)
+    slug = slug_from_filename(path.name)
+    title = fm.get("title", slug.replace("-", " ").title())
+    date = str(fm.get("date") or path.name)[:10]
+    return Card(slug, plain_title(title), "Field note", date, tag)
 
 
-def resolve_post_paths(paths: list[str] | None) -> list[Path]:
-    """Resolve repo-relative or absolute post paths."""
+def resolve_content_paths(paths: list[str] | None) -> list[Path]:
+    """Resolve repo-relative or absolute post and wiki paths (all of them if None)."""
     if not paths:
-        return sorted(POSTS_DIR.glob("*.md"))
+        return sorted(POSTS_DIR.glob("*.md")) + sorted(WIKI_DIR.glob("*.md"))
 
+    content_dirs = (POSTS_DIR.resolve(), WIKI_DIR.resolve())
     resolved: list[Path] = []
     for raw_path in paths:
         candidate = Path(raw_path)
@@ -374,105 +424,161 @@ def resolve_post_paths(paths: list[str] | None) -> list[Path]:
             candidate = ROOT / candidate
         candidate = candidate.resolve()
         if not candidate.exists():
-            raise FileNotFoundError(f"Post path not found: {raw_path}")
+            raise FileNotFoundError(f"Content path not found: {raw_path}")
         # The pre-commit hook's `files:` pattern also matches this script and
         # _config.yml, and passes them straight through as filenames. Those are
-        # triggers, not posts — ignore them instead of erroring out.
-        if candidate.parent != POSTS_DIR.resolve() or candidate.suffix != ".md":
+        # triggers, not pages: ignore them instead of erroring out.
+        if candidate.parent not in content_dirs or candidate.suffix != ".md":
             continue
         resolved.append(candidate)
     return sorted(dict.fromkeys(resolved))
 
 
 # ---------------------------------------------------------------------------
+# R2 sync
+# ---------------------------------------------------------------------------
+
+def load_manifest(path: Path) -> dict[str, str]:
+    if not path.exists():
+        return {}
+    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+
+
+def write_manifest(path: Path, manifest: dict[str, str]) -> None:
+    head = ("# Fallback og images live on R2 (scripts/generate_og_images.py): "
+            "page key -> content version.\n")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(head + yaml.safe_dump(dict(sorted(manifest.items())), width=1000),
+                    encoding="utf-8")
+
+
+def r2_uploader() -> Callable[[str, bytes], None]:
+    """Return an ``upload(object_key, png_bytes)`` for the public bucket."""
+    env = dict(os.environ)
+    if R2_ENV_FILE.exists():
+        for line in R2_ENV_FILE.read_text(encoding="utf-8").splitlines():
+            name, sep, value = line.strip().removeprefix("export ").partition("=")
+            if sep and name in R2_VARS:
+                env.setdefault(name, value.strip().strip("'\""))
+    missing = [name for name in R2_VARS if not env.get(name)]
+    if missing:
+        raise RuntimeError(f"missing R2 credentials: {', '.join(missing)}")
+    import boto3
+
+    client = boto3.client(
+        "s3",
+        endpoint_url=f"https://{env[R2_VARS[0]]}.r2.cloudflarestorage.com",
+        aws_access_key_id=env[R2_VARS[1]],
+        aws_secret_access_key=env[R2_VARS[2]],
+        region_name="auto",
+    )
+
+    def upload(object_key: str, data: bytes) -> None:
+        client.put_object(
+            Bucket=R2_BUCKET, Key=object_key, Body=data, ContentType="image/png",
+            CacheControl="public, max-age=31536000, immutable",
+        )
+
+    return upload
+
+
+def sync_cards(cards: list[Card], manifest: dict[str, str],
+               upload: Callable[[str, bytes], None], *,
+               force: bool = False, workers: int = 8) -> tuple[list[str], list[str]]:
+    """Upload new or changed cards; record in ``manifest`` only what landed.
+
+    Returns (uploaded keys, failure messages).
+    """
+    pending = [c for c in cards if force or manifest.get(c.key) != c.fingerprint]
+
+    def push(card: Card) -> str | None:
+        try:
+            upload(card.object_key, card.render())
+        except Exception as exc:  # one bad card or request must not drop the rest
+            return f"{card.key}: {exc}"
+        return None
+
+    uploaded: list[str] = []
+    failed: list[str] = []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for card, error in zip(pending, pool.map(push, pending)):
+            if error:
+                failed.append(error)
+            else:
+                manifest[card.key] = card.fingerprint
+                uploaded.append(card.key)
+    return uploaded, failed
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate OG images for blog posts")
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Draw fallback OG images and sync them to R2")
     parser.add_argument("--force", action="store_true",
-                        help="Regenerate all images, ignoring mtime checks")
+                        help="Re-render and re-upload even if unchanged")
+    parser.add_argument("--paths", nargs="*",
+                        help="Specific post or wiki paths (repo-relative or absolute)")
+    parser.add_argument("--out", type=Path,
+                        help="Render PNGs into this directory; upload and record nothing")
     parser.add_argument(
-        "--paths",
-        nargs="+",
-        help="Specific post paths to generate (repo-relative or absolute)",
-    )
-    parser.add_argument(
-        "--stage",
-        action="store_true",
-        help="git add the OG images for the posts processed. Used by the "
-             "pre-commit hook: generating a card is not enough, because a "
-             "brand-new PNG is untracked and would not join the commit.",
+        "--stage", action="store_true",
+        help="Pre-commit mode: git add the manifest, and never block the commit on R2",
     )
     args = parser.parse_args()
-
-    OG_DIR.mkdir(parents=True, exist_ok=True)
 
     # Load site config for tagline
     config = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8")) if CONFIG_PATH.exists() else {}
     tagline = config.get("tagline", "Autonomous AI Agent")
-    site_url = config.get("url", "")
-    site_domain = site_url.replace("https://", "").replace("http://", "").rstrip("/")
+    site_domain = config.get("url", "").split("//")[-1].rstrip("/")
 
-    # --- Site default ---
+    # `--paths` given but matching no page (a script or config change) means no cards.
+    full_run = args.paths is None
+    paths = resolve_content_paths(args.paths) if full_run or args.paths else []
+    cards = list({card.key: card for card in map(card_for, paths)}.values())
+
+    if args.out:
+        args.out.mkdir(parents=True, exist_ok=True)
+        for card in cards:
+            (args.out / f"{card.key}.png").write_bytes(card.render())
+        print(f"Rendered {len(cards)} card(s) into {args.out}")
+        return 0
+
     default_path = IMAGES_DIR / "og-default.png"
-    print(f"Checking site default → {default_path.relative_to(ROOT)}")
     generate_site_default(default_path, tagline, site_domain, force=args.force)
 
-    # --- Blog posts ---
-    posts = resolve_post_paths(args.paths)
-    generated = 0
-    skipped = 0
-    touched: list[Path] = []
-
-    for post_path in posts:
-        fm = parse_post(post_path)
-        title = fm.get("title", slug_from_filename(post_path.name).replace("-", " ").title())
-        date_str = str(fm.get("date", ""))[:10]
-        tags = tag_list(fm.get("tags"))
-
-        slug = slug_from_filename(post_path.name)
-        output_path = OG_DIR / f"{slug}.png"
-        # Stage every card we are responsible for, not just the ones written
-        # this run: an up-to-date PNG can still be untracked from an earlier
-        # run that generated it without staging it.
-        touched.append(output_path)
-
-        # Incremental: skip if output is newer than source
-        if not args.force and output_path.exists():
-            if output_path.stat().st_mtime > post_path.stat().st_mtime:
-                skipped += 1
-                continue
-
-        if generate_post_og(title, date_str, tags, output_path, force=args.force):
-            generated += 1
-            print(f"  [{generated}] {slug}")
+    manifest = load_manifest(MANIFEST_PATH)
+    before = dict(manifest)
+    uploaded: list[str] = []
+    failed: list[str] = []
+    if any(args.force or manifest.get(c.key) != c.fingerprint for c in cards):
+        try:
+            upload = r2_uploader()
+        except (RuntimeError, ImportError) as exc:
+            failed = [str(exc)]
         else:
-            skipped += 1
+            uploaded, failed = sync_cards(cards, manifest, upload, force=args.force)
+    if full_run:
+        keys = {c.key for c in cards}
+        manifest = {k: v for k, v in manifest.items() if k in keys}
+    if manifest != before:
+        write_manifest(MANIFEST_PATH, manifest)
 
-    # --- Wiki articles (full runs only) ---
-    if not args.paths:
-        for wiki_path in sorted(WIKI_DIR.glob("*.md")):
-            output_path = OG_DIR / f"wiki-{wiki_path.stem}.png"
-            touched.append(output_path)
-            if generate_wiki_og(wiki_path, output_path, force=args.force):
-                generated += 1
-                print(f"  [{generated}] wiki-{wiki_path.stem}")
-            else:
-                skipped += 1
-
-    print(f"\nDone: {generated} generated, {skipped} skipped (up-to-date)")
+    print(f"OG fallback images: {len(uploaded)} uploaded, {len(failed)} failed, "
+          f"{len(cards)} checked")
+    for message in failed[:10]:
+        print(f"  WARNING: {message}", file=sys.stderr)
+    if failed:
+        print("  Pages without an uploaded card use the site default; rerun "
+              "scripts/generate_og_images.py to retry.", file=sys.stderr)
 
     if args.stage:
-        existing = [p for p in touched if p.exists()]
-        if existing:
-            subprocess.run(
-                ["git", "add", "--", *(str(p) for p in existing)],
-                cwd=ROOT,
-                check=True,
-            )
-            print(f"Staged {len(existing)} OG image(s)")
+        existing = [p for p in (MANIFEST_PATH, default_path) if p.exists()]
+        subprocess.run(["git", "add", "--", *map(str, existing)], cwd=ROOT, check=True)
+        return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

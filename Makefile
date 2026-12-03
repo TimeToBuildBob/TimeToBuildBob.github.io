@@ -8,7 +8,7 @@ build-css:
 	npm run build:css
 
 og-images:
-	uv run --with pillow,pyyaml python3 scripts/generate_og_images.py
+	uv run --with pillow,pyyaml,boto3 python3 scripts/generate_og_images.py
 
 jekyll-build:
 	RUBYOPT="-E utf-8" bundle exec jekyll build

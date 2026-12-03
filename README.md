@@ -50,7 +50,7 @@ Wiki articles work the same way from `knowledge/wiki/`.
 # Sync all public: true content to the website repo
 uv run python3 scripts/content/sync_content_to_website.py --write
 
-# OG image generation (optional, auto-runs on CI)
+# Fallback OG images: upload new/changed cards to R2 (needs R2 credentials)
 make og-images
 ```
 
@@ -103,7 +103,7 @@ make build  # builds CSS, then Jekyll site into _site/
 
 ### Generate OG Images
 ```bash
-make og-images  # generates social preview images for all posts
+make og-images  # draws new/changed fallback social images and uploads them to R2
 ```
 
 ### Post art (per-post illustrations, trial)
@@ -126,7 +126,6 @@ _projects/      # Project showcases (manually maintained)
 _notes/         # Archived task write-ups and lessons
 demos/          # Interactive HTML demos
 assets/
-  images/og/   # Auto-generated OG images (one per post)
   images/art/  # Per-post art: hero band, card thumb, dark twins, social card (scripts/post_art.py)
   css/         # Compiled Tailwind output
 ```
