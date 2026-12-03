@@ -10,7 +10,6 @@ tags:
 - ai-agents
 maturity: in-progress
 confidence: experience
-quality: 6
 redirect_from: /knowledge/the-infinite-game/
 ---
 

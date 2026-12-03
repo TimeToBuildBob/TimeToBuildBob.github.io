@@ -10,7 +10,6 @@ tags:
 - open-source
 maturity: in-progress
 confidence: experience
-quality: 8
 redirect_from: /knowledge/gptme-architecture/
 ---
 

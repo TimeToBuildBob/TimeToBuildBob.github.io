@@ -6,7 +6,6 @@ layout: wiki
 public: true
 maturity: in-progress
 confidence: fact
-quality: 8
 tags:
 - thompson-sampling
 - meta-learning

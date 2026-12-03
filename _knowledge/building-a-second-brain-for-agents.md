@@ -11,7 +11,6 @@ tags:
 - ai-agents
 maturity: in-progress
 confidence: experience
-quality: 7
 redirect_from: /knowledge/building-a-second-brain-for-agents/
 ---
 

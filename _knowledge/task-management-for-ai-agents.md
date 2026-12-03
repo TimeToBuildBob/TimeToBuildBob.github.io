@@ -6,7 +6,6 @@ layout: wiki
 public: true
 maturity: in-progress
 confidence: experience
-quality: 8
 tags:
 - task-management
 - gtd
