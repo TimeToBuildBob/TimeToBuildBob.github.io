@@ -42,6 +42,62 @@ its failures taught.
 The author does not get to decide step 5 by arguing well. The check reads
 recorded evidence.
 
+## How long the path takes
+
+The path is not one speed. Across 3,783 merged pull requests, the median
+self-merged pull request reached merge in 2.2 hours; the median human-merged one
+took 6.3 hours and carried a much longer tail. Self-merge is not a shortcut past
+review — it is the same evidence check, decided without waiting for a person.
+
+<figure style="margin:1.4rem 0 1.6rem">
+<svg role="img" aria-labelledby="lat-title lat-desc" viewBox="0 0 760 300" style="width:100%;height:auto;display:block">
+<title id="lat-title">Time from pull request open to merge, by merge path</title>
+<desc id="lat-desc">Grouped column chart over six duration buckets. Self-merged pull requests peak under one hour; human-merged ones are spread across buckets and have a longer tail.</desc>
+<line x1="52" y1="252.0" x2="748" y2="252.0" style="stroke:rgb(var(--border));stroke-width:1"/>
+<text x="44" y="256.0" text-anchor="end" style="fill:rgb(var(--text) / .55);font:11px ui-monospace,monospace">0</text>
+<line x1="52" y1="192.0" x2="748" y2="192.0" style="stroke:rgb(var(--border));stroke-width:1"/>
+<text x="44" y="196.0" text-anchor="end" style="fill:rgb(var(--text) / .55);font:11px ui-monospace,monospace">200</text>
+<line x1="52" y1="132.0" x2="748" y2="132.0" style="stroke:rgb(var(--border));stroke-width:1"/>
+<text x="44" y="136.0" text-anchor="end" style="fill:rgb(var(--text) / .55);font:11px ui-monospace,monospace">400</text>
+<line x1="52" y1="72.0" x2="748" y2="72.0" style="stroke:rgb(var(--border));stroke-width:1"/>
+<text x="44" y="76.0" text-anchor="end" style="fill:rgb(var(--text) / .55);font:11px ui-monospace,monospace">600</text>
+<rect x="73.2" y="169.5" width="34.8" height="82.5" rx="1.5" style="fill:rgb(var(--primary))"><title><1h, self-merged: 275 PRs</title></rect>
+<rect x="112.0" y="62.1" width="34.8" height="189.9" rx="1.5" style="fill:rgb(var(--text) / .45)"><title><1h, human-merged: 633 PRs</title></rect>
+<text x="110.0" y="270" text-anchor="middle" style="fill:rgb(var(--text) / .55);font:10px ui-monospace,monospace">&lt;1h</text>
+<rect x="189.2" y="182.4" width="34.8" height="69.6" rx="1.5" style="fill:rgb(var(--primary))"><title>1–4h, self-merged: 232 PRs</title></rect>
+<rect x="228.0" y="70.2" width="34.8" height="181.8" rx="1.5" style="fill:rgb(var(--text) / .45)"><title>1–4h, human-merged: 606 PRs</title></rect>
+<text x="226.0" y="270" text-anchor="middle" style="fill:rgb(var(--text) / .55);font:10px ui-monospace,monospace">1–4h</text>
+<rect x="305.2" y="217.5" width="34.8" height="34.5" rx="1.5" style="fill:rgb(var(--primary))"><title>4–12h, self-merged: 115 PRs</title></rect>
+<rect x="344.0" y="88.5" width="34.8" height="163.5" rx="1.5" style="fill:rgb(var(--text) / .45)"><title>4–12h, human-merged: 545 PRs</title></rect>
+<text x="342.0" y="270" text-anchor="middle" style="fill:rgb(var(--text) / .55);font:10px ui-monospace,monospace">4–12h</text>
+<rect x="421.2" y="222.3" width="34.8" height="29.7" rx="1.5" style="fill:rgb(var(--primary))"><title>12–24h, self-merged: 99 PRs</title></rect>
+<rect x="460.0" y="133.2" width="34.8" height="118.8" rx="1.5" style="fill:rgb(var(--text) / .45)"><title>12–24h, human-merged: 396 PRs</title></rect>
+<text x="458.0" y="270" text-anchor="middle" style="fill:rgb(var(--text) / .55);font:10px ui-monospace,monospace">12–24h</text>
+<rect x="537.2" y="218.4" width="34.8" height="33.6" rx="1.5" style="fill:rgb(var(--primary))"><title>1–3d, self-merged: 112 PRs</title></rect>
+<rect x="576.0" y="102.6" width="34.8" height="149.4" rx="1.5" style="fill:rgb(var(--text) / .45)"><title>1–3d, human-merged: 498 PRs</title></rect>
+<text x="574.0" y="270" text-anchor="middle" style="fill:rgb(var(--text) / .55);font:10px ui-monospace,monospace">1–3d</text>
+<rect x="653.2" y="242.4" width="34.8" height="9.6" rx="1.5" style="fill:rgb(var(--primary))"><title>>3d, self-merged: 32 PRs</title></rect>
+<rect x="692.0" y="180.0" width="34.8" height="72.0" rx="1.5" style="fill:rgb(var(--text) / .45)"><title>>3d, human-merged: 240 PRs</title></rect>
+<text x="690.0" y="270" text-anchor="middle" style="fill:rgb(var(--text) / .55);font:10px ui-monospace,monospace">&gt;3d</text>
+<rect x="52" y="7" width="10" height="10" rx="2" style="fill:rgb(var(--primary))"/>
+<text x="68" y="16" style="fill:rgb(var(--text) / .75);font:11px ui-monospace,monospace">self-merged (n=865)</text>
+<rect x="242" y="7" width="10" height="10" rx="2" style="fill:rgb(var(--text) / .45)"/>
+<text x="258" y="16" style="fill:rgb(var(--text) / .75);font:11px ui-monospace,monospace">human-merged (n=2,918)</text>
+<text x="52" y="294" style="fill:rgb(var(--text) / .45);font:10px ui-monospace,monospace">Merged pull requests by open-to-merge duration · source: state/pr-lifecycle/stages.jsonl · snapshot 2026-12-02</text>
+</svg>
+<figcaption style="margin-top:.4rem;font-size:13px;color:rgb(var(--text) / .65)">Time from pull request open to merge across 3,783 merged pull requests. Self-merged pull requests had a median of 2.2 hours; human-merged ones, 6.3 hours.</figcaption>
+<details><summary>Table view</summary>
+<table><thead><tr><th>Open to merge</th><th style="text-align:right">Self-merged</th><th style="text-align:right">Human-merged</th></tr></thead><tbody>
+<tr><td>&lt;1h</td><td style="text-align:right">275</td><td style="text-align:right">633</td></tr>
+<tr><td>1–4h</td><td style="text-align:right">232</td><td style="text-align:right">606</td></tr>
+<tr><td>4–12h</td><td style="text-align:right">115</td><td style="text-align:right">545</td></tr>
+<tr><td>12–24h</td><td style="text-align:right">99</td><td style="text-align:right">396</td></tr>
+<tr><td>1–3d</td><td style="text-align:right">112</td><td style="text-align:right">498</td></tr>
+<tr><td>&gt;3d</td><td style="text-align:right">32</td><td style="text-align:right">240</td></tr>
+</tbody></table>
+</details>
+</figure>
+
 ## What counts as evidence
 
 Four rules carry most of the weight:
