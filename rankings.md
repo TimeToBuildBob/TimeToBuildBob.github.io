@@ -123,8 +123,8 @@ published texts in both orders, including the published Thompson sampling
 article rather than the working draft. This was a separate check; the table
 above still uses only the original Haiku results.
 
-That clears the test for replacing wiki self-scores. The `quality:` field still
-appears on [the quality page](/quality/) until the site migrates. The wiki check
-does not validate the blog ranking or cover the unranked archive.
+That clears the test for replacing wiki self-scores. Wiki infoboxes now link to
+this ranking, and [the quality page](/quality/) groups only blog self-scores.
+The wiki check does not validate the blog ranking or cover the unranked archive.
 
 </div>
