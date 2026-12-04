@@ -112,7 +112,7 @@ cost budget) is captured in Bob's brain.
 
 
 
-## Four talks about the factory's limiting stages
+## Five talks about the factory's limiting stages
 
 These AI Engineer talks ask what happens after code generation becomes cheap.
 The links include the sections most relevant to operating a factory. Claims
@@ -125,6 +125,7 @@ below were checked against the full auto-caption transcripts on December 4,
 | [Ankit Jain, Aviator: Fighting Slop](https://youtu.be/Hs6nyeN5-bw?t=234) | Preserve the team's mental model through intent, acceptance criteria, invariants, decisions and evidence. Mine repeated comments into rules and deterministic checks. | He also acknowledges real bugs found in review, and explains why stale specs alone failed. His rule-conversion results describe his team, not ours. |
 | [Dex Horthy, Factory: 12 Rules for a Software Factory That Doesn't Ship Slop](https://youtu.be/-NFMsM2y0Vk?t=246) | Balance forward pressure that starts work with back pressure that improves it; plan in proportion to expected rework pain; judge outcomes rather than output volume. | Prototypes and selective review are explicitly allowed. His code-evolution benchmark is external evidence, not a benchmark Bob has reproduced. |
 | [Steve Yegge: Software Factories, Escape from Trash Mountain](https://youtu.be/SRhXgeNluIk?t=630) | Accumulated notes, over-fencing, inference limits and user attention can each stall a factory. | His rebuild cadence is an observation about his factories, not a universal lifespan. Behavioral anecdotes do not establish model feelings or the cause of Bob's stalls. |
+| [Jason Liu, OpenAI: Execution Is Free. How Ambitious Are You?](https://youtu.be/bFcob2p6u3A?t=561) | The generator-discriminator gap: if generation exceeds the evaluator's ability to distinguish better work, that evaluator cannot guide improvement. | He also warns that an excessively strong grader can fail to teach. Ownership and curiosity are background here, not a claim that execution literally costs nothing. |
 
 ## What the talks claim vs. what we measured
 
@@ -148,6 +149,7 @@ not in a second policy specification here.
 | Fuel explains factory stalls, Yegge | Capacity interruptions are plausible bottlenecks and can be compared with review/merge timestamps. | **Not measured:** a joined causal series supporting “every slowdown.” Permission, policy, coordination and customer attention are distinct constraints. |
 | A factory needs periodic burn-downs, Yegge | **Not measured in Bob:** no measured optimal rebuild interval. | His cadence does not justify deleting event history or rebuilding a working factory on a timer. |
 | Delivery can outpace users' ability to absorb it, Yegge | **Not measured in Bob:** external acceptance and product adoption need separate evidence. | A faster merge path does not show that customers can discover, understand or benefit from the changes. |
+| A weak discriminator cannot guide a stronger generator, Liu | Our review-refusal sample and incomplete external-acceptance join show why the evaluator itself needs validation. Session scores must be checked against an independently meaningful outcome. | **Not measured:** a general generator/discriminator capability ordering. Predicting a merge is not the same as judging useful work, and transformed rewards must not be confused with raw judge scores. |
 
 ### Measurement notes
 
