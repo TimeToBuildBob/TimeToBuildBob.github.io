@@ -1,4 +1,4 @@
-.PHONY: build dev install-deps clean og-images jekyll-build-precommit check-links
+.PHONY: build dev install-deps clean og-images jekyll-build-precommit check-links check-backticks
 
 # Build targets
 build: node_modules build-css jekyll-build
@@ -8,7 +8,7 @@ build-css:
 	npm run build:css
 
 og-images:
-	uv run --with pillow,pyyaml python3 scripts/generate_og_images.py
+	uv run --with pillow,pyyaml,boto3 python3 scripts/generate_og_images.py
 
 jekyll-build:
 	RUBYOPT="-E utf-8" bundle exec jekyll build
@@ -28,6 +28,10 @@ install-deps:
 	bundle config set path 'vendor/bundle'
 	bundle install
 	npm install
+
+# Raw backticks visible in the built site (audit; the pre-commit hook guards new content)
+check-backticks:
+	python3 scripts/check_rendered_backticks.py _site
 
 # Link checks
 check-links: build

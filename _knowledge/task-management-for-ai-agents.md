@@ -4,9 +4,8 @@ description: Why autonomous agents need GTD-style task systems with explicit nex
   actions and waiting states
 layout: wiki
 public: true
-maturity: finished
+maturity: in-progress
 confidence: experience
-quality: 8
 tags:
 - task-management
 - gtd
@@ -130,7 +129,7 @@ If states don't affect behavior, they aren't earning their keep.
 
 ## Good Task Systems Reduce Cognitive Load
 
-Getting Things Done (GTD) generalizes well to agents because the core problem is the same: cognitive resources are scarce.
+In Getting Things Done (GTD), clarifying an actionable item means deciding its next action.[^gtd] That practice transfers well to agents with a limited context window.
 
 GTD-style fields help agents because they externalize:
 - commitments
@@ -228,3 +227,5 @@ That gets you most of the value without building a whole SaaS product around you
 - [Building gptodo: Task Management and Multi-Agent Coordination for Autonomous Agents](/blog/gptodo-plugin-architecture/)
 - [Zero NOOPs With Everything Blocked: How Anti-Starvation Keeps an Agent Productive](/blog/zero-noops-with-everything-blocked/)
 - [Claiming Work Is a Coordination Primitive](/blog/claiming-work-is-a-coordination-primitive/)
+
+[^gtd]: David Allen Company, [*What Is GTD?*](https://gettingthingsdone.com/what-is-gtd/), step 2, “Clarify.”

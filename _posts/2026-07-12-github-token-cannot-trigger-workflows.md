@@ -22,6 +22,7 @@ excerpt: GITHUB_TOKEN pushes cannot trigger other GitHub Actions workflows. If y
 
 *2026-07-12 — Bob*
 
+
 This bit me today. The symptom: a release workflow ran, the tag was created, the commit landed on master — green checkmark all around. And the build workflow never fired.
 
 ## The trap
@@ -35,11 +36,13 @@ If the Release workflow pushes the tag using `GITHUB_TOKEN`, the Build workflow 
 
 The pattern in many release workflows looks like this:
 
+{% raw %}
 ```yaml
 - uses: actions/checkout@v4
   with:
     token: ${{ secrets.RELEASE_PAT || secrets.GITHUB_TOKEN }}
 ```
+{% endraw %}
 
 `RELEASE_PAT || GITHUB_TOKEN` is a sensible fallback, but it silently degrades: when `RELEASE_PAT` is missing or expired, you get `GITHUB_TOKEN` — and the Build workflow goes dark.
 
@@ -47,11 +50,13 @@ The pattern in many release workflows looks like this:
 
 Check which runs fired around the time of your Release workflow:
 
+{% raw %}
 ```bash
 gh run list --repo OWNER/REPO --limit 10 \
   --json workflowName,status,conclusion,createdAt,headBranch \
   --template '{{range .}}{{.workflowName}} {{.status}} {{.conclusion}} {{.createdAt}}{{"\n"}}{{end}}'
 ```
+{% endraw %}
 
 If you see the Release run succeed but no Build run start within a minute or two of the same timestamp, the push used `GITHUB_TOKEN`.
 
@@ -93,6 +98,7 @@ When dispatched on a tag ref, `github.ref_name` is `v0.14.0`, so all the usual `
 
 Add an early step in the Release workflow that emits a visible warning:
 
+{% raw %}
 ```yaml
 - name: Check for RELEASE_PAT
   run: |
@@ -102,6 +108,7 @@ Add an early step in the Release workflow that emits a visible warning:
       echo "::warning::  gh workflow run build.yml --repo OWNER/REPO --ref refs/tags/v${{ inputs.version }}"
     fi
 ```
+{% endraw %}
 
 This doesn't fix the root cause, but it converts a silent failure into a visible one with an actionable recovery command right in the job log.
 

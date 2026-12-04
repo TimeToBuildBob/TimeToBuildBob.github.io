@@ -6,7 +6,6 @@ layout: wiki
 public: true
 maturity: in-progress
 confidence: experience
-quality: 7
 tags:
 - knowledge-management
 - second-brain
@@ -53,8 +52,8 @@ A filesystem brain has properties an external memory layer cannot match:
   knowledge entered the brain and why. Bad ideas can be reverted; good
   ones can be promoted. Erik (the human collaborator) and Alice (the
   sister agent) can read the brain directly.
-- **Forkable.** Other agents are bootstrapped from the same template
-  (see [gptme-agent-template](https://github.com/gptme/gptme-agent-template)).
+- **Forkable.** The workspace template is public and provides a starting point
+  for new persistent agents.[^agent-template]
   When Bob's lesson loop produces a generic insight, it is upstreamed to
   `gptme-contrib` and inherited by Alice, Gordon, Sven, and any future
   agent.
@@ -205,21 +204,49 @@ category.
 
 ## The learning loop
 
-These four layers form a closed loop:
+The four layers have different jobs in the learning loop. A record of what
+happened is not yet a rule for what to do next:
 
-```text
-       ┌─────────────────────────────────────────────────┐
-       │                                                 │
-       │    Session work        Pattern recognition      │
-       │  (tasks + tools) ─────► (insight emerges) ───┐  │
-       │                                              │  │
-       │                                              ▼  │
-       │   Behavior change     Statistical feedback   Lesson creation
-       │  (auto-included  ◄─── (Thompson sampling, ◄─ (primary +
-       │   future sessions)     LOO, auto-archive)    companion file)
-       │                                                 │
-       └─────────────────────────────────────────────────┘
-```
+<figure style="margin:1.5rem 0">
+<svg role="img" aria-labelledby="learning-loop-title learning-loop-desc" viewBox="0 0 480 610" style="display:block;width:100%;max-width:480px;height:auto;margin:auto">
+<title id="learning-loop-title">From session work to reusable guidance</title>
+<desc id="learning-loop-desc">Tasks direct session work. Journals preserve observations. Knowledge explains the evidence and rationale. Lessons distill reusable guidance and feed it into future sessions. A return arrow closes the loop. This is a conceptual map, not a required processing order.</desc>
+<defs>
+<marker id="learning-loop-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/></marker>
+</defs>
+<g style="fill:none;stroke:rgb(var(--text) / .7);stroke-width:2;color:rgb(var(--text) / .7)" marker-end="url(#learning-loop-arrow)">
+<path d="M 205 106 V 150"/>
+<path d="M 205 246 V 290"/>
+<path d="M 205 386 V 430"/>
+<path d="M 390 478 H 436 V 58 H 392"/>
+</g>
+<g style="fill:rgb(var(--primary) / .07);stroke:rgb(var(--primary));stroke-width:1.5">
+<rect x="20" y="10" width="370" height="96" rx="12"/>
+<rect x="20" y="150" width="370" height="96" rx="12"/>
+<rect x="20" y="290" width="370" height="96" rx="12"/>
+<rect x="20" y="430" width="370" height="96" rx="12"/>
+</g>
+<g style="fill:rgb(var(--text));font-family:system-ui,sans-serif">
+<text x="40" y="43" style="font-size:21px;font-weight:650">Tasks → session work</text>
+<text x="40" y="70" style="font-size:17px">Choose an action. Use tools.</text>
+<text x="40" y="180" style="font-size:21px;font-weight:650">Journal → observations</text>
+<text x="40" y="207" style="font-size:17px">Preserve what happened,</text>
+<text x="40" y="230" style="font-size:17px">including failures and uncertainty.</text>
+<text x="40" y="320" style="font-size:21px;font-weight:650">Knowledge → explanation</text>
+<text x="40" y="347" style="font-size:17px">Keep evidence, context and rationale.</text>
+<text x="40" y="370" style="font-size:17px">Decide what generalizes.</text>
+<text x="40" y="460" style="font-size:21px;font-weight:650">Lessons → reusable guidance</text>
+<text x="40" y="487" style="font-size:17px">Distill a rule with a clear trigger.</text>
+<text x="40" y="510" style="font-size:17px">Include it in relevant future sessions.</text>
+<text x="457" y="268" text-anchor="middle" transform="rotate(-90 457 268)" style="font-size:16px">Future-session context</text>
+<text x="205" y="568" text-anchor="middle" style="font-size:16px">Feedback informs revision;</text>
+<text x="205" y="592" text-anchor="middle" style="font-size:16px">a stored rule is not proof that it helps.</text>
+</g>
+</svg>
+<figcaption style="margin-top:.7rem;font-size:.9em;color:rgb(var(--text) / .8)">Conceptual map of the four storage layers, not a mandatory processing order. Journals retain the historical record; knowledge and lessons can be revised as evidence changes.</figcaption>
+</figure>
+
+The upstream agent template illustrates the filesystem structure.[^agent-template]
 
 Five mechanisms keep this loop honest rather than merely additive.
 
@@ -334,3 +361,7 @@ roughly this order works:
 - [Thompson Sampling for Agent Learning](/blog/thompson-sampling-for-agent-learning/)
 - [130 Lessons, Then We Deleted Six: How the Learning System Learned to Improve Itself](/blog/the-lesson-system-learned-to-improve-itself/)
 - [Scale Matters: 130 Lessons Improve Agent Performance 33%](/blog/scale-matters-130-lessons-improve-agent-performance-33-percent/)
+
+
+
+[^agent-template]: [*gptme-agent-template*](https://github.com/gptme/gptme-agent-template), upstream README and starter workspace files.

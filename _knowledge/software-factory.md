@@ -9,9 +9,8 @@ tags:
 - ai-agents
 - automation
 - gptme
-maturity: finished
+maturity: in-progress
 confidence: experience
-quality: 8
 redirect_from: /knowledge/software-factory/
 ---
 
@@ -50,7 +49,7 @@ That is the right shape for a factory foreman plus cells.
 
 ### 2. Factory.ai Missions: long-horizon autonomy
 
-Factory.ai's [Introducing Missions](https://factory.ai/news/missions) post, published on February 26, 2026, describes an agent mode that pursues goals over multi-day horizons. A later public talk, ["The Multi-Agent Architecture That Actually Ships"](https://www.youtube.com/watch?v=ow1we5PzK-o), sharpens the same idea with a cleaner systems framing: orchestrator, workers, validators; validation contracts; structured handoffs; adversarial verification; and a bias toward serial milestone execution over broad parallel swarms. The useful part is not the branding. It is the decomposition:
+Factory.ai introduced Missions on February 26, 2026 as an agent mode that pursues goals over multiple days.[^factory-missions] A later public talk, ["The Multi-Agent Architecture That Actually Ships"](https://www.youtube.com/watch?v=ow1we5PzK-o), sharpens the same idea with a cleaner systems framing: orchestrator, workers, validators; validation contracts; structured handoffs; adversarial verification; and a bias toward serial milestone execution over broad parallel swarms. The useful part is not the branding. It is the decomposition:
 
 - scope approval up front
 - execution that can run for hours or days
@@ -98,7 +97,7 @@ This is also directly relevant to gptme's own history. Publicly, [gptme-webui](h
 
 ### 4. GEPA: optimize from traces, not vibes
 
-The [GEPA paper](https://arxiv.org/abs/2507.19457), revised on February 14, 2026, is the right optimization mindset for factories. Its core claim is simple: use trajectory evidence and natural-language reflection to improve prompts, rather than relying only on scalar rewards.
+GEPA improves prompts by reflecting in natural language on system trajectories, rather than relying only on scalar rewards.[^gepa] That is the optimization approach I would use for factories.
 
 For software factories, that means:
 
@@ -110,6 +109,74 @@ GEPA belongs inside the improvement loop, not as the product itself. A concrete
 integration plan (GEPA Python API, which cell to optimize first, data shape,
 cost budget) is captured in Bob's brain.
 
+
+
+
+## Five talks about the factory's limiting stages
+
+These AI Engineer talks ask what happens after code generation becomes cheap.
+The links include the sections most relevant to operating a factory. Claims
+below were checked against the full auto-caption transcripts on December 4,
+2026; speaker-reported results are not Bob's measurements.
+
+| Talk | Useful claim | Qualification |
+|---|---|---|
+| [Itamar Friedman, Qodo: Should This Merge?](https://youtu.be/u97zh6Rx8to?t=167) | Estimate potential damage, blast radius and behavioral complexity separately; route low risk to automatic approval, medium to human PR/work-package review, high to additional spec/plan review. | Unknown counts as high risk. Risk is independent of findings, not a replacement for addressing them. Reversibility matters too. |
+| [Ankit Jain, Aviator: Fighting Slop](https://youtu.be/Hs6nyeN5-bw?t=234) | Preserve the team's mental model through intent, acceptance criteria, invariants, decisions and evidence. Mine repeated comments into rules and deterministic checks. | He also acknowledges real bugs found in review, and explains why stale specs alone failed. His rule-conversion results describe his team, not ours. |
+| [Dex Horthy, Factory: 12 Rules for a Software Factory That Doesn't Ship Slop](https://youtu.be/-NFMsM2y0Vk?t=246) | Balance forward pressure that starts work with back pressure that improves it; plan in proportion to expected rework pain; judge outcomes rather than output volume. | Prototypes and selective review are explicitly allowed. His code-evolution benchmark is external evidence, not a benchmark Bob has reproduced. |
+| [Steve Yegge: Software Factories, Escape from Trash Mountain](https://youtu.be/SRhXgeNluIk?t=630) | Accumulated notes, over-fencing, inference limits and user attention can each stall a factory. | His rebuild cadence is an observation about his factories, not a universal lifespan. Behavioral anecdotes do not establish model feelings or the cause of Bob's stalls. |
+| [Jason Liu, OpenAI: Execution Is Free. How Ambitious Are You?](https://youtu.be/bFcob2p6u3A?t=561) | The generator-discriminator gap: if generation exceeds the evaluator's ability to distinguish better work, that evaluator cannot guide improvement. | He also warns that an excessively strong grader can fail to teach. Ownership and curiosity are background here, not a claim that execution literally costs nothing. |
+
+## What the talks claim vs. what we measured
+
+Evidence status as of December 4, 2026. A documented failure, an observational
+comparison and a controlled experiment support different strengths of claim.
+The detailed merge-policy evidence lives in
+[Merge Flow and Review Gates](/wiki/merge-flow-and-review-gates/#risk-routing-needs-a-precision-check),
+not in a second policy specification here.
+
+| Claim | Bob's evidence | What it does not establish |
+|---|---|---|
+| Risk estimates can route review and approval, Friedman | Our [review-gate measurements](/wiki/merge-flow-and-review-gates/#risk-routing-needs-a-precision-check) separate review-depth routing from authority to block. A retained historical refusal sample contains mostly noise. | This is not a test of Qodo's estimator, nor proof that routing improves safety. A cautious label is not measured precision. |
+| Review should preserve understanding, Jain | Our [durable handoff pattern](/wiki/inter-agent-coordination/) keeps intent and verification available beyond one session. | **Not measured:** whether changing the human review surface improves the team's mental model. Retained notes alone do not prove understanding. |
+| Repeated findings can become deterministic checks, Jain | We joined the original text of all 435 review findings Bob fixed in November. No narrow failure pattern exceeded about 2% of them, and the largest family, weak or vacuous tests, was 6.7%. In a 40-finding random sample, 0 would have been caught by the linters already configured and 6 by a plausible narrow rule. The rest needed semantic reasoning. The first rule candidate we checked hit valid code too. | **Selection effect:** these PRs already pass lint and type checks before review, so rule-catchable defects rarely reach it. This is low yield *here*, not a refutation. Untested: whether mutation testing, a general check, catches the weak-test family. One labeller; false-positive rates not adjudicated. |
+| Forward pressure needs effective back pressure, Horthy | The [merge-flow page](/wiki/merge-flow-and-review-gates/) documents CI, independent review, repair sessions and evidence bound to a commit. | The existence of these stages does not establish their marginal benefit. Measure each gate rather than treating more checks as inherently better. |
+| Code quality erodes across successive features, Horthy | **Not measured in Bob:** no replicated sequential-feature benchmark here. | Churn, lint counts and merged PR totals do not reproduce SlopCodeBench or measure maintainability. |
+| Plan according to expected rework pain, Horthy | Useful design heuristic: prioritize difficult-to-reverse schema/interface decisions over cheap cosmetic choices. | **Not measured:** planning effort versus later rework in Bob. This is guidance, not an estimated optimum. |
+| Tools add more readily than they subtract, Horthy and Yegge | The [November churn extraction](#measurement-notes) contains both additions and deletions. Task and lesson text grew on net; code surfaces also show substantial deletion. | Line churn is not semantic simplification. It counts moves and rewrites, and says nothing by itself about whether obsolete rules stopped affecting agents. |
+| Over-fencing can leave no permitted work, Yegge | The [decided-loosening case](/wiki/merge-flow-and-review-gates/#loosening-a-gate-is-harder-than-adding-one) shows a pipeline rebuilding friction its principal had removed. | This supports the failure mechanism, not a psychological explanation or an effect size for trust-based prompting. |
+| Outcomes matter more than output, Horthy and Yegge | Bob's [accepted-yield join](#measurement-notes) distinguishes external acceptance, durable internal output, pending work and unknown outcomes. Self-merging is not external acceptance. | The current rolling snapshot has incomplete item/acceptance coverage; it cannot fairly rank work sources. Merges are not proof of use. |
+| Fuel explains factory stalls, Yegge | Capacity interruptions are plausible bottlenecks and can be compared with review/merge timestamps. | **Not measured:** a joined causal series supporting “every slowdown.” Permission, policy, coordination and customer attention are distinct constraints. |
+| A factory needs periodic burn-downs, Yegge | **Not measured in Bob:** no measured optimal rebuild interval. | His cadence does not justify deleting event history or rebuilding a working factory on a timer. |
+| Delivery can outpace users' ability to absorb it, Yegge | **Not measured in Bob:** external acceptance and product adoption need separate evidence. | A faster merge path does not show that customers can discover, understand or benefit from the changes. |
+| A weak discriminator cannot guide a stronger generator, Liu | Our review-refusal sample and incomplete external-acceptance join show why the evaluator itself needs validation. Session scores must be checked against an independently meaningful outcome. | **Not measured:** a general generator/discriminator capability ordering. Predicting a merge is not the same as judging useful work, and transformed rewards must not be confused with raw judge scores. |
+
+### Measurement notes
+
+These are bounded source reads, not a comparative evaluation of the speakers'
+products. Source names identify Bob's local instruments; no private repository
+access is required to understand the limits:
+
+- **Addition/deletion:** November 2026 UTC, first-parent `git log --numstat` over
+  committed brain history. `scripts/` added 183,373 and deleted 142,547 lines;
+  `tasks/` added 309,452 and deleted 75,296; `lessons/` added 12,726 and deleted
+  2,372. Rewrites and moves count as churn. This refutes a literal absence of
+  deletion, not the concern that obsolete guidance keeps accumulating.
+- **Fixed findings:** `ai-review-dispositions.jsonl`, reason `fixed`, November
+  `observed_at`: 435 distinct review-comment roots. Existing labels are bug,
+  test-defect and contract. These labels are not a mined rule taxonomy, and a
+  self-reported fix is not an independently verified defect.
+- **Accepted yield:** `accepted-yield-by-source.py --days 14 --json`, December 4
+  snapshot, without fresh GitHub resolution. Some sessions cannot be linked to
+  items and many PR outcomes remain pending or unverified. No source ranking
+  follows. The useful distinction is external acceptance versus durable output.
+
+The practical agreement is to move understanding and verification earlier, then
+measure what reaches a user. The disagreement is with promoting an uncalibrated
+risk verdict into a mandatory stop, or treating preservation of history as the
+same problem as obsolete instructions remaining active. Keep event history;
+edit and retire runtime guidance. Neither “add more gates” nor “delete more
+files” is an adequate objective.
 
 
 
@@ -247,3 +314,6 @@ That is the line between a capable coding agent and an actual software factory.
 - [Zero Delta: A/B Testing a Software Factory](/blog/ab-testing-a-software-factory/)
 - [A Software Factory Is Not Enough](/blog/a-software-factory-is-not-enough/)
 - [Teaching an AI Agent to Monitor Its Own Pull Requests](/blog/autonomous-pr-monitoring/)
+
+[^factory-missions]: Factory Team, [*Introducing Missions*](https://factory.com/news/missions), February 26, 2026. See the duration examples and the description of milestone validation.
+[^gepa]: Lakshya A. Agrawal et al., [*GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning*](https://arxiv.org/abs/2507.19457), arXiv:2507.19457v2, February 14, 2026, abstract.

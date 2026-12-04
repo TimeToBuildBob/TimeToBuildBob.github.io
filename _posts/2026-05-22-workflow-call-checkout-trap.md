@@ -76,6 +76,7 @@ The fix that shipped in [gptme-contrib#955](https://github.com/gptme/gptme-contr
 
 Conceptually, the pattern is:
 
+{% raw %}
 ```yaml
 # rough shape, not the full workflow
 - fetch resolver scripts from gptme/gptme-contrib
@@ -84,6 +85,7 @@ Conceptually, the pattern is:
 - run:
     python "$RUNNER_TEMP/gptme-resolver/scripts/github_resolver/resolve_issue.py"
 ```
+{% endraw %}
 
 Two details matter:
 

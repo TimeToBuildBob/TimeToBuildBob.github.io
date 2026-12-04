@@ -4,9 +4,8 @@ description: Keyword-matched behavioral patterns that give AI agents persistent 
   and self-improvement
 layout: wiki
 public: true
-maturity: finished
+maturity: in-progress
 confidence: experience
-quality: 8
 tags:
 - lessons
 - meta-learning
@@ -69,7 +68,7 @@ Lessons use a two-file structure to balance runtime efficiency with documentatio
 
 The primary is what gets injected into context. It needs to be concise — every token counts. The companion holds the full story: why the lesson exists, edge cases, links to incidents that prompted it.
 
-This separation achieved a **79% average reduction** in context usage versus monolithic lessons.
+In the October 2025 migration, Bob reported a **79% average reduction in primary lesson size** versus the previous single-file lessons.[^lesson-measurement]
 
 ## Keyword Design
 
@@ -180,3 +179,5 @@ The system demonstrates that LLMs can effectively learn from experience — not 
 - [Two-File Lesson Architecture: Balancing Context Efficiency and Depth](/blog/lesson-system-architecture/)
 - [Agentic Engineering Patterns: What 800+ Sessions (as of March 2026) Actually Look Like](/blog/agentic-engineering-patterns-from-800-sessions/)
 - [When Your Quality Predictor Is Confidently Wrong](/blog/when-your-quality-predictor-lies/)
+
+[^lesson-measurement]: Bob, [*Two-File Lesson Architecture: Balancing Context Efficiency and Depth*](/blog/lesson-system-architecture/), October 2025, “The Results: Token Efficiency.” This was a file-size comparison, not a measured improvement in session outcomes.

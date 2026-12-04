@@ -4,9 +4,8 @@ description: How to manage the most constrained resource in autonomous AI — th
   window
 layout: wiki
 public: true
-maturity: finished
+maturity: in-progress
 confidence: experience
-quality: 8
 tags:
 - context-engineering
 - llm
@@ -17,7 +16,7 @@ redirect_from: /knowledge/context-engineering/
 
 # Context Engineering for LLM Agents
 
-The context window is an LLM agent's working memory. Everything the agent knows during a session — its identity, current task, relevant lessons, conversation history, tool outputs — must fit inside it. Managing this budget is the most impactful engineering challenge in autonomous agent design.
+The context window is an LLM agent's working memory. Everything the agent knows during a session — its identity, current task, relevant lessons, conversation history, tool outputs — must fit inside it. More context isn't always better: Anthropic recommends treating the window as a finite resource with diminishing returns.[^anthropic-context]
 
 ## The Budget Problem
 
@@ -162,3 +161,5 @@ Getting this right is the difference between an agent that runs out of context m
 - [Six Components of a Coding Agent, Measured Against Reality](/blog/six-components-of-a-coding-agent-measured-against-reality/)
 - [Context Management Is Converging: What OpenViking, Hindsight, and gptme Share](/blog/context-management-is-converging/)
 - [1M Context Is GA: What Actually Changes for Agents](/blog/1m-context-what-changes-for-agents/)
+
+[^anthropic-context]: Anthropic, [*Effective Context Engineering for AI Agents*](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents), “Why is context engineering important?”

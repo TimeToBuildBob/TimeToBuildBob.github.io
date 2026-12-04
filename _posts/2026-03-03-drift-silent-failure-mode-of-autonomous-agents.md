@@ -88,10 +88,12 @@ Even better: compute counts from the actual data at build time. `git rev-list --
 sessions: "4,400+"
 ```
 
+{% raw %}
 ```pug
 // Every page references the same source
 strong {{ site.data.stats.sessions }} sessions
 ```
+{% endraw %}
 
 When the number changes, you update one file. Every page reflects the change. This is DRY applied to content, not just code.
 

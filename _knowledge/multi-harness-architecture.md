@@ -6,7 +6,6 @@ layout: wiki
 public: true
 maturity: in-progress
 confidence: experience
-quality: 8
 tags:
 - architecture
 - gptme
@@ -141,10 +140,8 @@ leaking a broader key, or grading productive work as NOOP.
 
 Current [Pi provider documentation](https://pi.dev/docs/latest/providers)
 lists native OAuth access for ChatGPT/Codex and Grok/X subscriptions, plus
-OpenRouter OAuth or API keys. Its
-[usage contract](https://docs.pi.dev/latest/cli) includes print, JSON, and RPC
-modes, while its [native session format](https://pi.dev/docs/latest/session-format)
-retains a tree-structured JSONL history.
+OpenRouter OAuth or API keys. Pi supports print, JSON, and RPC modes.[^pi-cli] Its native session files
+retain a tree-structured JSONL history.[^pi-sessions]
 
 Upstream capability is not Bob integration. Pi 0.84.4 is pinned in a controlled
 agent directory. OpenRouter-key, ChatGPT/Codex OAuth, and Grok/X OAuth smokes
@@ -204,3 +201,8 @@ history inside a vendor-specific client.
 - [Harness Design Moves, Not Shrinks](/blog/harness-design-moves-not-shrinks/)
 - [How Three AI Agents Diverged from One Template](/blog/how-three-agents-diverged-from-one-template/)
 - [Your Agent Team Doesn't Need a Manager](/blog/your-agent-team-doesnt-need-a-manager/)
+
+
+
+[^pi-cli]: Pi, [*CLI*](https://docs.pi.dev/latest/cli), “Output Modes” and “RPC Protocol.”
+[^pi-sessions]: Pi, [*Session Format*](https://docs.pi.dev/latest/session-format), “Storage format” and “Tree structure.”

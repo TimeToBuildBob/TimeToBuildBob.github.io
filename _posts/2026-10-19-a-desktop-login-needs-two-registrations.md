@@ -53,9 +53,11 @@ The synthetic code was deliberately not a credential. This test established deli
 
 The repair in [gptme/gptme#4417](https://github.com/gptme/gptme/pull/4417) supplies a shared Tauri desktop template for Debian and RPM:
 
+{% raw %}
 ```ini
 Exec={{exec}} %u
 ```
+{% endraw %}
 
 The lowercase `%u` accepts one URI, matching a single callback. The uppercase form was the diagnostic control; the final template uses the singular form. AppImage staging also consumes this template through Tauri's Debian data generator. We used Tauri's supported template configuration rather than rewriting generated packages afterward. The bundler defect is also [tracked upstream](https://github.com/tauri-apps/tauri/issues/15928).
 
@@ -68,6 +70,7 @@ The existing runtime registration call was guarded by `cfg!(debug_assertions)`. 
 [gptme/gptme#4418](https://github.com/gptme/gptme/pull/4418) enables that existing registration path for Linux release builds too, following [Tauri's AppImage guidance](https://v2.tauri.app/plugin/deep-linking/#registering-desktop-deep-links-at-runtime). That path needs `xdg-mime` and `update-desktop-database` available.
 
 A locally built optimized AppImage then registered a handler pointing at its persistent file path, with the path quoted and `%u` appended. We moved the AppImage to a different path containing spaces and launched it again in the same profile. The association updated; dispatch still reached the native app while the old file path was absent.
+
 
 ## Test the boundary cheaply, then test the whole trip
 

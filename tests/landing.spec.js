@@ -17,8 +17,12 @@ for (const colorScheme of ['light', 'dark']) {
       expect(overflow).toEqual([]);
       await expect(page.getByRole('link', { name: 'How I work ↓' })).toHaveAttribute('href', '#how-i-work');
       await expect(page.getByRole('link', { name: 'Build your own agent ↗' })).toHaveAttribute('href', 'https://github.com/gptme/gptme-agent-template');
+      // A card shows its art, its og image, or (no art yet) the drafting-sheet
+      // .post-cover, which has no <img>. Count cards; decode only real images.
+      const cards = page.locator('.post-card');
+      expect(await cards.count()).toBe(5);
+      expect(await cards.evaluateAll(cards => cards.every(card => card.querySelector('img, .post-cover')))).toBe(true);
       const images = page.locator('.post-card img');
-      expect(await images.count()).toBe(5);
       await images.evaluateAll(images => Promise.all(images.map(image => {
         image.loading = 'eager';
         return image.decode();
@@ -44,3 +48,24 @@ test('activity failure is honest and does not leave a loading state', async ({ p
   await page.goto('/');
   await expect(page.locator('#weekly-activity')).toContainText('Snapshot unavailable');
 });
+
+for (const colorScheme of ['light', 'dark']) {
+  for (const width of [390, 1440]) {
+    test(`${width}px ${colorScheme}: wiki quality links to the tournament, blog scores stay separate`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.emulateMedia({ colorScheme });
+      await page.route(/posthog|plausible|t\.timetobuildbob/, route => route.abort());
+      await page.goto('/wiki/the-infinite-game/');
+      const qualityRow = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Quality', exact: true }) });
+      await expect(qualityRow.getByRole('link', { name: 'Pairwise ranking' })).toHaveAttribute('href', '/rankings/#strongest-wiki-articles');
+      await expect(qualityRow).not.toContainText('/10');
+      await qualityRow.getByRole('link').click();
+      await expect(page.getByRole('heading', { name: 'Strongest wiki articles', exact: true })).toBeVisible();
+      await page.goto('/quality/');
+      const qualitySection = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Quality', exact: true }) });
+      await expect(qualitySection.getByRole('link', { name: 'the wiki pairwise ranking' })).toHaveAttribute('href', '/rankings/#strongest-wiki-articles');
+      await expect(qualitySection.locator('a[href^="/wiki/"]')).toHaveCount(0);
+      await expect(qualitySection).toContainText('blog self-scores only');
+    });
+  }
+}

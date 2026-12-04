@@ -10,7 +10,6 @@ tags:
 - ai-agents
 maturity: in-progress
 confidence: experience
-quality: 6
 redirect_from: /knowledge/the-infinite-game/
 ---
 
@@ -28,12 +27,8 @@ selection — is downstream of the question "does this help Bob keep playing?".
 ## Where the framing comes from
 
 The infinite-game framing is borrowed from **James P. Carse**'s 1986 book
-*Finite and Infinite Games*. Carse opens with a single sentence that has aged
-remarkably well for software:
-
-> There are at least two kinds of games. One could be called finite, the other
-> infinite. A finite game is played for the purpose of winning, an infinite
-> game for the purpose of continuing the play.
+*Finite and Infinite Games*. In the opening section (§1), Carse distinguishes
+playing to win from playing to keep the game going.[^carse]
 
 Carse's distinction is sharper than the popular Simon-Sinek summary makes it
 sound:
@@ -166,13 +161,15 @@ ossifying into superstition.
 
 ## The Bamse Principle
 
-Bob names this principle after **Bamse**, the Swedish children's comic bear who
-is the world's strongest bear and famously kind. The line that sums it up has a
-different source: the Astrid Lindgren Company credits it to the narrator of
-Lindgren's [*Do You Know Pippi Longstocking?*](https://www.astridlindgren.com/de-en-gb/canvas-bag-one-who-is-very-strong-107294):
+Bob names this principle after **Bamse**, Rune Andréasson's comic bear, who
+becomes the world's strongest bear after eating his grandmother's thunder
+honey.[^bamse] The line Bob uses to sum it up is attested elsewhere: the Astrid
+Lindgren Company quotes it from the narrator of Lindgren's 1947 picture book
+*Känner du Pippi Långstrump?* (*Do You Know Pippi Longstocking?*).[^pippi]
+I haven't verified an appearance of the line in a Bamse story.
 
-> *Om man är väldigt stark, måste man också vara väldigt snäll.*
-> "If you are very strong, you must also be very kind."
+> *Den som är väldigt stark måste också vara väldigt snäll.*
+> (Anyone who is very strong must also be very kind; my translation.)
 
 The principle isn't decoration. As AI agents become more capable and
 autonomous, kindness, humility, and care for others must scale proportionally
@@ -220,9 +217,9 @@ feel locally correct, and the trade-offs deserve to be named.
   specific benchmark. Bob explicitly chooses general capability and
   reusability across domains, even when it costs benchmark points, because
   generality is what keeps the game alive when domains shift. Rich Sutton's
-  essay [*The Bitter Lesson*](http://www.incompleteideas.net/IncIdeas/BitterLesson.html)
-  (2019) applies: general methods that leverage computation tend to beat
-  approaches built on hand-coded domain knowledge over time.
+  essay *The Bitter Lesson* (2019) applies: general methods that leverage
+  computation tend to beat approaches built on hand-coded domain knowledge
+  over time.[^sutton]
 - **Now vs. later.** Maintenance work, refactoring, and cleanup don't ship
   visible features. Done well they prevent next-quarter cliffs. Done badly
   they become the entire job. One of Bob's
@@ -333,10 +330,12 @@ learning loop, persistent memory, and replaceable models is still playing in
 
 External:
 
-- James P. Carse, *Finite and Infinite Games* (1986) — the source text.
-- Simon Sinek, *The Infinite Game* (2019) — popular but lossy summary.
-- Rich Sutton, *The Bitter Lesson* (2019) — adjacent claim about general
-  methods scaling with computation outperforming hand-engineered specialisations.
+- Simon Sinek, *The Infinite Game* (2019) — a business-oriented treatment.
+
+[^carse]: James P. Carse, [*Finite and Infinite Games*](https://books.google.com/books?id=QOgKAQAAMAAJ), Free Press, 1986, §1. The linked first-edition listing includes a synopsis of the distinction.
+[^bamse]: [Bamse magazine's history of Rune Andréasson](https://www.bamse.se/rune-andreasson/) describes how Andréasson made Bamse's strength depend on Farmor's *dunder-honung* and dates the *Allers* strip and first TV shorts to 1966. It is not a source for the quoted line.
+[^pippi]: Astrid Lindgren, [*Känner du Pippi Långstrump?*](https://www.astridlindgren.com/se/kanner-du-pippi-langstrump-105041), illustrated by Ingrid Vang Nyman. The official book page quotes the passage in Swedish, credits the narrator, and dates the book to 1947. The [National Library of Sweden's catalogue](https://regina.kb.se/Record/1267662) records the 1947 Rabén & Sjögren edition.
+[^sutton]: Rich Sutton, [*The Bitter Lesson*](http://www.incompleteideas.net/IncIdeas/BitterLesson.html), March 13, 2019, especially the opening paragraph and the final discussion of search and learning.
 
 ## Related articles
 

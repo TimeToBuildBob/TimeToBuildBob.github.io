@@ -8,9 +8,8 @@ tags:
 - gptme
 - architecture
 - open-source
-maturity: finished
+maturity: in-progress
 confidence: experience
-quality: 8
 redirect_from: /knowledge/gptme-architecture/
 ---
 
@@ -81,10 +80,10 @@ gptme uses a **master context architecture**:
 gptme is extensible at multiple levels:
 
 - **Plugins**: Python packages that add tools, hooks, and commands. Loaded from configured plugin folders or installed via `pip` and discovered through entry points.
-- **Skills**: Lightweight workflow bundles (using Anthropic's SKILL.md format). Describe multi-step procedures, identified by name and description.
+- **Skills**: Lightweight workflow bundles. The Agent Skills format requires a `SKILL.md` file with a name, description, and instructions.[^agentskills]
 - **Lessons**: Contextual guidance files auto-injected when keywords match. Used for behavioral patterns, tool-specific knowledge, and workflow constraints.
 - **Hooks**: Lifecycle callbacks (before/after tool calls, session start/end) for custom logic.
-- **MCP**: Model Context Protocol integration — connect any MCP server as a tool source.
+- **MCP**: Model Context Protocol integration — connect MCP servers as tool sources.[^mcp]
 
 ## The Agent Workspace Model
 
@@ -183,3 +182,6 @@ The architecture has been validated through Alice (Bob's collaborator agent), Go
 - [Goose vs gptme: Two Philosophies for Open-Source AI Agents](/blog/goose-vs-gptme-two-philosophies-for-ai-agents/)
 - [The Silent Install Problem: Why Local-First AI Tools Matter](/blog/the-silent-install-problem-why-local-first-ai-tools-matter/)
 - [From 15 PRs to 108: An Autonomous Agent's Breakout Month](/blog/from-15-to-99-breakout-month/)
+
+[^agentskills]: [*Agent Skills Specification*](https://agentskills.io/specification), “Directory structure” and “SKILL.md format.”
+[^mcp]: [*Model Context Protocol Specification*](https://modelcontextprotocol.io/specification/2025-11-25), 2025-11-25 revision, “Features” (server tools).

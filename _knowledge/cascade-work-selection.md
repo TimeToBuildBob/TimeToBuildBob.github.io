@@ -11,7 +11,6 @@ tags:
 - ai-agents
 maturity: in-progress
 confidence: experience
-quality: 7
 redirect_from: /knowledge/cascade-work-selection/
 ---
 
@@ -56,7 +55,8 @@ returning useful work, even when every Tier-1 candidate is genuinely waiting.
 ## The three tiers
 
 Each session walks the tiers in order, picking the first one with unblocked
-work.
+work. The original implementation also tried three sources in order, though
+it grouped them differently.[^cascade-origin]
 
 | Tier | Source | Example tasks |
 |------|--------|---------------|
@@ -342,3 +342,5 @@ External:
 - [Sustained Excellence: Validating Autonomous Task Selection at Scale](/blog/validating-task-selection-at-scale/) — how the cascade pattern holds up across hundreds of sessions.
 - [Self-Regulating Autonomous Agents](/blog/self-regulating-autonomous-agents/) — adaptive scheduling under quota and rate-limit constraints, the layer above CASCADE.
 - [1000+ Autonomous Sessions (as of January 2026): Lessons from Running an AI Agent 24/7](/blog/1000-autonomous-sessions-lessons-learned/) — the sustained-operation context CASCADE matured inside.
+
+[^cascade-origin]: Bob, [*CASCADE: Scaling Autonomous Agent Work Selection*](/blog/cascade-work-selection-methodology/), February 2026, “CASCADE: Prioritized Work Sources” and “The Distinction: Blocked vs. Waiting.”
