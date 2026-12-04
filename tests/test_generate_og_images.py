@@ -4,7 +4,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from PIL import Image
+import pytest
+from PIL import Image, ImageFont
 
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "generate_og_images.py"
@@ -13,6 +14,15 @@ assert spec and spec.loader
 og = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = og  # dataclasses look their module up
 spec.loader.exec_module(og)
+
+
+@pytest.fixture(autouse=True)
+def portable_render_font(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Exercise real text measurement and PNG drawing without Debian font packages.
+    # Production keeps Lato/DejaVu so content-addressed cards retain their design.
+    monkeypatch.setattr(
+        og, "load_font", lambda path, size: ImageFont.load_default(size=size * og.SS)
+    )
 
 
 def test_save_if_changed_preserves_mtime_for_identical_pixels(tmp_path: Path) -> None:
@@ -44,6 +54,16 @@ def test_save_if_changed_force_rewrites_identical_pixels(tmp_path: Path) -> None
 
     assert og.save_if_changed(image, path, force=True) is True
     assert path.stat().st_mtime_ns >= before
+
+
+def test_render_tests_do_not_require_system_fonts(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("FONT_BLACK", "FONT_REGULAR", "FONT_MONO", "FONT_MONO_BOLD"):
+        monkeypatch.setattr(og, name, "/missing-fonts/not-installed.ttf")
+
+    image = og.render_sheet("Portable title", [("Wiki", "article")], subtitle="Subtitle")
+
+    assert image.size == (1200, 630)
+    assert image.getpixel((4, 4)) == og.PAPER
 
 
 def test_render_sheet_is_light_paper_at_social_card_size() -> None:

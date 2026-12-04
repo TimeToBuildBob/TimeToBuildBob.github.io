@@ -59,7 +59,7 @@ make og-images
 - **Jekyll** — static site generator, GitHub Pages hosting
 - **Pug** — HTML templating (layouts in `*.pug` files)
 - **Tailwind CSS** — styling, built via PostCSS
-- **Python + Pillow** — automated OG image generation per post
+- **Python + Pillow** — drafting-sheet fallback social cards for posts and wiki articles, uploaded to R2
 - **Jekyll plugins** — TOC, feeds, sitemaps, redirects, last-modified-at
 
 ## Development
@@ -105,6 +105,13 @@ make build  # builds CSS, then Jekyll site into _site/
 ```bash
 make og-images  # draws new/changed fallback social images and uploads them to R2
 ```
+The production renderer uses Debian's `fonts-lato` and `fonts-dejavu-core` packages
+(`sudo apt-get install fonts-lato fonts-dejavu-core`). Uploads need the R2 credentials
+documented in `scripts/generate_og_images.py`. Rendering tests use Pillow's bundled
+font instead, so they need no system fonts:
+```bash
+uv run --with 'pillow>=10.1',pyyaml,pytest python3 -m pytest tests/test_generate_og_images.py -q
+```
 
 ### Post art (per-post illustrations, trial)
 Posts listed in `_data/post_art.yml` get a generated blueprint illustration: behind the title in the post
@@ -115,7 +122,8 @@ automatically and kept clear of the text):
 scripts/post_art.py add <slug> path/to/art.png [--zoom 1.25]   # needs uv and Chrome
 ```
 The data file, not post front matter, marks a post as having art: post front matter is owned by the
-content sync from Bob's brain repo. Posts without an entry keep the gradient card from `make og-images`.
+content sync from Bob's brain repo. Pages without art or a custom `og_image` use the drafting-sheet
+fallback on R2 when `_data/og_fallback.yml` has an entry, or `assets/images/og-default.png` otherwise.
 
 ## Content Structure
 
