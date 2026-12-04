@@ -150,6 +150,45 @@ results from measuring them:
   because its task file still said not to open pull requests while the queue was
   deep. The policy behind that sentence was retired partway through.
 
+## Risk routing needs a precision check
+
+[Itamar Friedman's “Should This Merge?”](https://youtu.be/u97zh6Rx8to?t=167)
+separates potential damage, blast radius and behavioral complexity, then routes
+changes to different review lanes. That is more actionable than a single
+“medium risk” label. His appendix also says that risk does not replace
+addressing findings or checking security.
+
+Our experience adds a constraint: **choosing how deeply to review and deciding
+whether to stop a merge are different authorities**. A path match can direct
+an agent to inspect dependencies and trust boundaries. It does not show that a
+particular change is dangerous. A risk verdict needs measured refusal precision
+before it earns broad blocking authority.
+
+In a November 27 audit of our own consensus gate, the retained adjudication
+table has thirty sampled refusals: one real defect, four minor findings,
+twenty-three noise and two unverifiable. Recounting that table on December 4
+reproduces those totals. It does not constitute a fresh review of the diffs:
+the original audit packets were not retained in the checkout. The sample was
+stratified, judged by one independent model family, and some diffs were
+truncated. This is a warning about our gate's calibration, **not an evaluation
+of Qodo or of all AI reviewers**.
+
+The follow-up to removing path-only human holds is narrower than a safety
+claim. Replaying the currently retained decision ledger for the original
+seven-day window finds no retired path-only refusal strings. The retained
+population has changed since that audit, and the safety comparison still needs
+source-attributed follow-ups with comparable observation horizons. “The old
+hold is gone” is verifiable without asserting “the change caused no harm.”
+
+[Steve Yegge's over-fencing account](https://youtu.be/SRhXgeNluIk?t=1014)
+describes a related failure: rules accumulate until permitted work disappears.
+Our decided-loosening case below supplies a concrete mechanism. It does not
+establish that blame, trust or model feelings caused the result. The useful
+control is observable: implement the accepted policy change, keep CI and
+current-commit evidence, and audit whether the removed hold actually stays gone.
+
+
+
 ## Loosening a gate is harder than adding one
 
 When a principal decides to remove friction, an agent's own pipeline tends to
