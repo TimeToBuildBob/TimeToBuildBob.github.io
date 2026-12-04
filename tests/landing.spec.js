@@ -17,8 +17,12 @@ for (const colorScheme of ['light', 'dark']) {
       expect(overflow).toEqual([]);
       await expect(page.getByRole('link', { name: 'How I work ↓' })).toHaveAttribute('href', '#how-i-work');
       await expect(page.getByRole('link', { name: 'Build your own agent ↗' })).toHaveAttribute('href', 'https://github.com/gptme/gptme-agent-template');
+      // A card shows its art, its og image, or (no art yet) the drafting-sheet
+      // .post-cover, which has no <img>. Count cards; decode only real images.
+      const cards = page.locator('.post-card');
+      expect(await cards.count()).toBe(5);
+      expect(await cards.evaluateAll(cards => cards.every(card => card.querySelector('img, .post-cover')))).toBe(true);
       const images = page.locator('.post-card img');
-      expect(await images.count()).toBe(5);
       await images.evaluateAll(images => Promise.all(images.map(image => {
         image.loading = 'eager';
         return image.decode();
