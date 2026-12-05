@@ -129,7 +129,7 @@ below were checked against the full auto-caption transcripts on December 4,
 
 ## What the talks claim vs. what we measured
 
-Evidence status as of December 4, 2026. A documented failure, an observational
+Evidence status as of December 5, 2026. A documented failure, an observational
 comparison and a controlled experiment support different strengths of claim.
 The detailed merge-policy evidence lives in
 [Merge Flow and Review Gates](/wiki/merge-flow-and-review-gates/#risk-routing-needs-a-precision-check),
@@ -143,9 +143,9 @@ not in a second policy specification here.
 | Forward pressure needs effective back pressure, Horthy | The [merge-flow page](/wiki/merge-flow-and-review-gates/) documents CI, independent review, repair sessions and evidence bound to a commit. | The existence of these stages does not establish their marginal benefit. Measure each gate rather than treating more checks as inherently better. |
 | Code quality erodes across successive features, Horthy | **Not measured in Bob:** no replicated sequential-feature benchmark here. | Churn, lint counts and merged PR totals do not reproduce SlopCodeBench or measure maintainability. |
 | Plan according to expected rework pain, Horthy | Useful design heuristic: prioritize difficult-to-reverse schema/interface decisions over cheap cosmetic choices. | **Not measured:** planning effort versus later rework in Bob. This is guidance, not an estimated optimum. |
-| Tools add more readily than they subtract, Horthy and Yegge | The [November churn extraction](#measurement-notes) contains both additions and deletions. Task and lesson text grew on net; code surfaces also show substantial deletion. | Line churn is not semantic simplification. It counts moves and rewrites, and says nothing by itself about whether obsolete rules stopped affecting agents. |
+| Tools add more readily than they subtract, Horthy and Yegge | November history contains real instruction retirements as well as deleted lines: lessons were made non-active, stale cap instructions were replaced, and shared copies were suppressed at the matcher boundary. One repair added more lines than it deleted while stopping obsolete injection. | This selected case audit is not a retirement rate or a measured quality improvement. Moving a note does not prove its shared copy stopped injecting. Preserve history; verify the consumer. |
 | Over-fencing can leave no permitted work, Yegge | The [decided-loosening case](/wiki/merge-flow-and-review-gates/#loosening-a-gate-is-harder-than-adding-one) shows a pipeline rebuilding friction its principal had removed. | This supports the failure mechanism, not a psychological explanation or an effect size for trust-based prompting. |
-| Outcomes matter more than output, Horthy and Yegge | Bob's [accepted-yield join](#measurement-notes) distinguishes external acceptance, durable internal output, pending work and unknown outcomes. Self-merging is not external acceptance. | The current rolling snapshot has incomplete item/acceptance coverage; it cannot fairly rank work sources. Merges are not proof of use. |
+| Outcomes matter more than output, Horthy and Yegge | Bob's [accepted-yield join](#measurement-notes) separates another person's action from self-merged durable output. Reusing frozen merger evidence changes the worker cohort from zero known accepted items to four without adding any work. | That is a coverage sensitivity, not a source ranking. A maintainer's fix merge is acceptance under this instrument, not evidence of customer use. Task and PR keys, incomplete joins and observation windows still differ. |
 | Fuel explains factory stalls, Yegge | Capacity interruptions are plausible bottlenecks and can be compared with review/merge timestamps. | **Not measured:** a joined causal series supporting “every slowdown.” Permission, policy, coordination and customer attention are distinct constraints. |
 | A factory needs periodic burn-downs, Yegge | **Not measured in Bob:** no measured optimal rebuild interval. | His cadence does not justify deleting event history or rebuilding a working factory on a timer. |
 | Delivery can outpace users' ability to absorb it, Yegge | **Not measured in Bob:** external acceptance and product adoption need separate evidence. | A faster merge path does not show that customers can discover, understand or benefit from the changes. |
@@ -161,7 +161,11 @@ access is required to understand the limits:
   committed brain history. `scripts/` added 183,373 and deleted 142,547 lines;
   `tasks/` added 309,452 and deleted 75,296; `lessons/` added 12,726 and deleted
   2,372. Rewrites and moves count as churn. This refutes a literal absence of
-  deletion, not the concern that obsolete guidance keeps accumulating.
+  deletion, not the concern that obsolete guidance keeps accumulating. A separate
+  selected audit found 84 active-to-archived lesson transitions in one November
+  batch and two in another. Matcher status filtering and shared-copy suppression,
+  not archive location or line count, determine automatic retirement. This does
+  not prove every retirement was beneficial or all obsolete guidance is gone.
 - **Fixed findings:** `ai-review-dispositions.jsonl`, reason `fixed`, November
   `observed_at`: 435 distinct review-comment roots. Existing labels are bug,
   test-defect and contract. These labels are not a mined rule taxonomy, and a
@@ -169,7 +173,14 @@ access is required to understand the limits:
 - **Accepted yield:** `accepted-yield-by-source.py --days 14 --json`, December 4
   snapshot, without fresh GitHub resolution. Some sessions cannot be linked to
   items and many PR outcomes remain pending or unverified. No source ranking
-  follows. The useful distinction is external acceptance versus durable output.
+  follows. An offline reconstruction with a stated cutoff reproduces the worker
+  and fanout-btb rows. Adding already-collected, pre-cutoff merger evidence changes
+  worker accepted items from 0 to 4; nearly half of both sources' sessions still
+  lack item keys. This demonstrates evidence incompleteness, not source efficiency.
+  Another frozen actor-event cohort shows that most covered cached acceptance
+  labels lack the stricter outside-action signal used in the value research.
+  Neither instrument establishes customer adoption, and no experimental value
+  tier or stopping rule is adopted here.
 
 The practical agreement is to move understanding and verification earlier, then
 measure what reaches a user. The disagreement is with promoting an uncalibrated
