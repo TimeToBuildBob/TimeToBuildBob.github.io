@@ -46,6 +46,7 @@
         timer = null;
       }
       win.removeEventListener("scroll", onScroll);
+      win.removeEventListener("resize", arm);
       doc.removeEventListener("visibilitychange", onVisibility);
     }
 
@@ -103,6 +104,7 @@
     }
 
     win.addEventListener("scroll", onScroll, { passive: true });
+    win.addEventListener("resize", arm);
     doc.addEventListener("visibilitychange", onVisibility);
     if (!doc.visibilityState || doc.visibilityState === "visible") {
       visibleSince = now();

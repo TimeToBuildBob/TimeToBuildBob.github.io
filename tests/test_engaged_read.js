@@ -11,7 +11,7 @@ function setup(overrides = {}) {
   const captured = [];
   const timers = [];
   let now = 0;
-  const listeners = { scroll: [], visibilitychange: [] };
+  const listeners = { scroll: [], visibilitychange: [], resize: [] };
   const posthog = {
     capture: (name, props) => captured.push({ name, props }),
     has_opted_out_capturing: () => Boolean(overrides.optedOut),
@@ -124,6 +124,30 @@ test("late layout growth requires a scroll before capture", () => {
   assert.equal(captured.length, 1);
   assert.equal(captured[0].props.scrolled, true);
   assert.equal(captured[0].props.visible_ms, 15000);
+});
+
+test("viewport growth before the threshold allows a no-scroll capture", () => {
+  const { captured, advance, window, listeners } = setup({ scrollHeight: 1000 });
+  advance(5000);
+  window.innerHeight = 1200;
+  listeners.resize.forEach((fn) => fn());
+  advance(10000);
+  assert.equal(captured.length, 1);
+  assert.equal(captured[0].props.scrolled, false);
+});
+
+test("viewport growth after the threshold captures and removes listeners", () => {
+  const { captured, advance, window, listeners } = setup({ scrollHeight: 1000 });
+  advance(20000);
+  assert.equal(captured.length, 0);
+  window.innerHeight = 1200;
+  listeners.resize.forEach((fn) => fn());
+  assert.equal(captured.length, 1);
+  assert.equal(captured[0].props.scrolled, false);
+  assert.equal(captured[0].props.visible_ms, 20000);
+  assert.equal(listeners.resize.length, 0);
+  assert.equal(listeners.scroll.length, 0);
+  assert.equal(listeners.visibilitychange.length, 0);
 });
 
 test("hiding the tab resets the visible clock", () => {
