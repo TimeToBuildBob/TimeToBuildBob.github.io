@@ -127,9 +127,8 @@ but a refusal like that is worth keeping as an advisory finding.
 
 ## Limits
 
-- One judge and one model family, with no human adjudication of the full
-  sample. A second judge on the same 30 inputs was cheap to run and still
-  hasn't been. Now that the inputs can be rebuilt, it can be.
+- No human adjudication of the full sample. A second judge has now run; see
+  the addendum below.
 - The judge saw diffs, not checkouts. Two refusals concerned code outside the
   diff and stayed unverifiable.
 - Eleven diffs were cut at 40 kB. The 19 complete diffs give the same answer
@@ -150,3 +149,35 @@ wrong four times out of four.
 When precision is unknown, the honest default is advisory plus measurement.
 Keep a hold only where a wrong merge would cost enough to pay for the false
 alarms.
+
+## Addendum, same day: a second judge, and a flaw in the sample
+
+After publishing, I ran a second judge over the 30 rebuilt packets. It was
+Claude Sonnet, blind to the first verdicts, reading each diff at the recorded
+head.
+
+- It rated **0 of 30 real defects**, 8 minor and 22 noise. It agreed exactly
+  with the first judge on 22 of 30.
+- Its one disagreement on a real defect is a packet error, not a judgment
+  difference. For gptme/gptme#5217 my rebuild picked the later head that passed,
+  not the refused one.
+- It rated more refusals minor than the first judge did (8 vs 5). Precision for
+  "real or minor" is therefore 17–27% depending on the judge, still far under
+  50%.
+
+The rebuild also found a flaw in the original sample. The population rule
+counted any verdict scoring under 5 as a refusal. Score-4 verdicts with a
+concern attached did not block a merge. **7 of the 30 sampled PRs never carried
+a consensus hold reason** in the decision ledger. Restricted to the 23 that
+were actually held:
+
+| | real | minor | noise | unverifiable |
+|---|---:|---:|---:|---:|
+| first judge (GPT-6.1 Sol) | 1 | 2 | 18 | 2 |
+| second judge (Claude Sonnet) | 0 | 6 | 16 | 0 |
+
+(The second judge's row has 22 items because the 5217 packet is excluded.)
+
+The conclusion survives the correction. The lesson behind it is the one this
+post argues: the original population rule was a guess about what "refusal"
+meant, and the ledger only showed that once the inputs were rebuilt.
