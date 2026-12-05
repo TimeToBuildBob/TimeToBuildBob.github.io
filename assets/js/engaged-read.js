@@ -30,7 +30,6 @@
     var doc = opts.document;
     var now = opts.now || function () { return Date.now(); };
     var visibleMs = opts.visibleMs || VISIBLE_MS;
-    var pageCanScroll = canScroll(doc, win);
 
     var fired = false;
     var didScroll = false;
@@ -38,7 +37,7 @@
     var timer = null;
 
     function scrollSatisfied() {
-      return didScroll || !pageCanScroll;
+      return didScroll || !canScroll(doc, win);
     }
 
     function stop() {

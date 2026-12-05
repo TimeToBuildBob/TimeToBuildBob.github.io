@@ -94,7 +94,8 @@ test("fires after 15s visible and a scroll, once, with only path/visible_ms/scro
   assert.equal(captured[0].props.path, "/blog/example");
   assert.equal(captured[0].props.scrolled, true);
   assert.equal(captured[0].props.visible_ms, 15000);
-  listeners.scroll[0] && listeners.scroll[0]();
+  handle.fire();
+  handle.onScroll();
   advance(15000);
   assert.equal(captured.length, 1);
   handle.stop();
@@ -111,6 +112,18 @@ test("non-scrollable page fires after 15s without a scroll event", () => {
   advance(15000);
   assert.equal(captured.length, 1);
   assert.equal(captured[0].props.scrolled, false);
+});
+
+test("late layout growth requires a scroll before capture", () => {
+  const { captured, advance, document, listeners } = setup({ scrollHeight: 700 });
+  advance(5000);
+  document.documentElement.scrollHeight = 2000;
+  advance(10000);
+  assert.equal(captured.length, 0);
+  listeners.scroll[0]();
+  assert.equal(captured.length, 1);
+  assert.equal(captured[0].props.scrolled, true);
+  assert.equal(captured[0].props.visible_ms, 15000);
 });
 
 test("hiding the tab resets the visible clock", () => {
