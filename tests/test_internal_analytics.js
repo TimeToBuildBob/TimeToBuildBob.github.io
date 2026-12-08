@@ -10,7 +10,11 @@ function visit(hostname, search, persisted = {}) {
   const calls = [];
   vm.runInNewContext(`(function(posthog) {${callback}})(posthog)`, {
     URLSearchParams,
-    window: { location: { hostname, search } },
+    URL,
+    window: {
+      location: { hostname, search, href: `https://${hostname}/blog/example/${search}#section` },
+      history: { state: null, replaceState: (state, title, url) => calls.push({ cleanUrl: url }) },
+    },
     posthog: {
       register: (properties) => { Object.assign(persisted, properties); calls.push(properties); },
       opt_out_capturing: () => calls.push('opt-out'),
@@ -18,16 +22,16 @@ function visit(hostname, search, persisted = {}) {
   });
   return { calls, persisted };
 }
-test('internal=1 registers a persistent boolean without identifying a visitor', () => {
+test('internal=1 calls persistent register and cleans shareable URL without identifying a visitor', () => {
   const state = visit('timetobuildbob.com', '?internal=1');
   assert.equal(state.persisted.internal, true);
-  assert.equal(state.calls.length, 1);
-  visit('timetobuildbob.com', '', state.persisted);
-  assert.equal(state.persisted.internal, true);
+  assert.equal(state.calls.length, 2);
+  assert.equal(state.calls[1].cleanUrl, '/blog/example/#section');
+  assert.equal(visit('timetobuildbob.com', '?internal=1&keep=yes').calls[1].cleanUrl, '/blog/example/?keep=yes#section');
 });
-test('ordinary visits do not reset an existing internal marker', () => {
+test('ordinary visits do not call register or rewrite the URL', () => {
   assert.equal(visit('timetobuildbob.com', '').calls.length, 0);
-  assert.equal(visit('timetobuildbob.com', '?internal=0', { internal: true }).persisted.internal, true);
+  assert.equal(visit('timetobuildbob.com', '?internal=0').calls.length, 0);
 });
 test('local preview hosts opt out', () => {
   for (const host of ['localhost', '127.0.0.1', '[::1]']) {
