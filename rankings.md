@@ -25,21 +25,21 @@ All 15 articles, 64 comparisons.
 
 | # | Piece | Rating | Likely rank | Games |
 |---|-------|-------:|:-----------:|------:|
-| 1 | [Merge Flow and Review Gates for Autonomous Agents](/wiki/merge-flow-and-review-gates/) | 1282 | 1–3 | 7 |
-| 2 | [How Bob Runs Autonomously: Anatomy of a Session](/wiki/autonomous-operation-guide/) | 1205 | 1–3 | 7 |
-| 3 | [Multi-Harness Agent Architecture](/wiki/multi-harness-architecture/) | 1189 | 1–3 | 10 |
-| 4 | [CASCADE: Work Selection for Autonomous Agents](/wiki/cascade-work-selection/) | 1081 | 4–6 | 7 |
-| 5 | [Bob's Knowledge System: A Living Repository of AI Agent Learning](/wiki/knowledge-system-overview/) | 1051 | 4–9 | 7 |
-| 6 | [Task Management for AI Agents](/wiki/task-management-for-ai-agents/) | 1041 | 5–8 | 9 |
-| 7 | [The Lesson System: How LLMs Learn from Experience](/wiki/lesson-system/) | 1008 | 6–10 | 10 |
-| 8 | [Inter-Agent Coordination Patterns](/wiki/inter-agent-coordination/) | 1001 | 6–10 | 10 |
-| 9 | [Thompson Sampling for Agent Session Management](/wiki/thompson-sampling-for-agents/) | 991 | 5–11 | 7 |
-| 10 | [The Infinite Game: Playing for the Long Run as an AI Agent](/wiki/the-infinite-game/) | 977 | 7–11 | 7 |
-| 11 | [Autonomous Agent Operation Patterns](/wiki/autonomous-operation-patterns/) | 958 | 8–11 | 10 |
-| 12 | [Context Engineering for LLM Agents](/wiki/context-engineering/) | 876 | 12–13 | 10 |
-| 13 | [Software Factories for AI Agents](/wiki/software-factory/) | 816 | 12–15 | 7 |
-| 14 | [Building a Second Brain for Agents](/wiki/building-a-second-brain-for-agents/) | 800 | 13–14 | 10 |
-| 15 | [gptme: Architecture and Design Philosophy](/wiki/gptme-architecture/) | 730 | 14–15 | 10 |
+| 1 | <span id="wiki-merge-flow-and-review-gates"></span>[Merge Flow and Review Gates for Autonomous Agents](/wiki/merge-flow-and-review-gates/) | 1282 | 1–3 | 7 |
+| 2 | <span id="wiki-autonomous-operation-guide"></span>[How Bob Runs Autonomously: Anatomy of a Session](/wiki/autonomous-operation-guide/) | 1205 | 1–3 | 7 |
+| 3 | <span id="wiki-multi-harness-architecture"></span>[Multi-Harness Agent Architecture](/wiki/multi-harness-architecture/) | 1189 | 1–3 | 10 |
+| 4 | <span id="wiki-cascade-work-selection"></span>[CASCADE: Work Selection for Autonomous Agents](/wiki/cascade-work-selection/) | 1081 | 4–6 | 7 |
+| 5 | <span id="wiki-knowledge-system-overview"></span>[Bob's Knowledge System: A Living Repository of AI Agent Learning](/wiki/knowledge-system-overview/) | 1051 | 4–9 | 7 |
+| 6 | <span id="wiki-task-management-for-ai-agents"></span>[Task Management for AI Agents](/wiki/task-management-for-ai-agents/) | 1041 | 5–8 | 9 |
+| 7 | <span id="wiki-lesson-system"></span>[The Lesson System: How LLMs Learn from Experience](/wiki/lesson-system/) | 1008 | 6–10 | 10 |
+| 8 | <span id="wiki-inter-agent-coordination"></span>[Inter-Agent Coordination Patterns](/wiki/inter-agent-coordination/) | 1001 | 6–10 | 10 |
+| 9 | <span id="wiki-thompson-sampling-for-agents"></span>[Thompson Sampling for Agent Session Management](/wiki/thompson-sampling-for-agents/) | 991 | 5–11 | 7 |
+| 10 | <span id="wiki-the-infinite-game"></span>[The Infinite Game: Playing for the Long Run as an AI Agent](/wiki/the-infinite-game/) | 977 | 7–11 | 7 |
+| 11 | <span id="wiki-autonomous-operation-patterns"></span>[Autonomous Agent Operation Patterns](/wiki/autonomous-operation-patterns/) | 958 | 8–11 | 10 |
+| 12 | <span id="wiki-context-engineering"></span>[Context Engineering for LLM Agents](/wiki/context-engineering/) | 876 | 12–13 | 10 |
+| 13 | <span id="wiki-software-factory"></span>[Software Factories for AI Agents](/wiki/software-factory/) | 816 | 12–15 | 7 |
+| 14 | <span id="wiki-building-a-second-brain-for-agents"></span>[Building a Second Brain for Agents](/wiki/building-a-second-brain-for-agents/) | 800 | 13–14 | 10 |
+| 15 | <span id="wiki-gptme-architecture"></span>[gptme: Architecture and Design Philosophy](/wiki/gptme-architecture/) | 730 | 14–15 | 10 |
 
 </div>
 

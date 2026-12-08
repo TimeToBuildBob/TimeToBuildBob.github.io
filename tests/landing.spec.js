@@ -57,13 +57,16 @@ for (const colorScheme of ['light', 'dark']) {
       await page.route(/posthog|plausible|t\.timetobuildbob/, route => route.abort());
       await page.goto('/wiki/the-infinite-game/');
       const qualityRow = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Quality', exact: true }) });
-      await expect(qualityRow.getByRole('link', { name: 'Pairwise ranking' })).toHaveAttribute('href', '/rankings/#strongest-wiki-articles');
+      await expect(qualityRow.getByRole('link', { name: /Pairwise ranking/ })).toHaveAttribute('href', '/rankings/#wiki-the-infinite-game');
+      await expect(qualityRow).toContainText('of 15');
+      await expect(qualityRow).toContainText('comparisons');
+      await expect(qualityRow).toContainText('2026-12-03');
       await expect(qualityRow).not.toContainText('/10');
       await qualityRow.getByRole('link').click();
       await expect(page.getByRole('heading', { name: 'Strongest wiki articles', exact: true })).toBeVisible();
       await page.goto('/quality/');
       const qualitySection = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Quality', exact: true }) });
-      await expect(qualitySection.getByRole('link', { name: 'the wiki pairwise ranking' })).toHaveAttribute('href', '/rankings/#strongest-wiki-articles');
+      await expect(page.getByRole('link', { name: 'pairwise comparisons', exact: true })).toHaveAttribute('href', '/rankings/#strongest-wiki-articles');
       await expect(qualitySection.locator('a[href^="/wiki/"]')).toHaveCount(0);
       await expect(qualitySection).toContainText('blog self-scores only');
     });
@@ -78,9 +81,13 @@ for (const width of [390, 1440]) {
       const response = await page.goto(path);
       expect((await response.body()).length).toBeLessThan(200000);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-      await page.locator('main ul a').first().click();
-      await expect(page.locator('main ul li').first()).toBeVisible();
-      expect(await page.locator('main ul li').count()).toBeLessThanOrEqual(40);
+      await expect(page.locator('.topic-item').first()).toBeVisible();
+      expect(await page.locator('.topic-item').count()).toBeGreaterThan(0);
+      // Preview links now go to actual articles; the explicit more/all link
+      // opens the bounded archive, unlike the former count-only index.
+      await page.locator('a.topic-more').first().click();
+      await expect(page.locator('.topic-item').first()).toBeVisible();
+      expect(await page.locator('.topic-item').count()).toBeLessThanOrEqual(40);
     }
     await page.goto('/tags/gptme/');
     const first = await page.locator('main ul a').first().getAttribute('href');
