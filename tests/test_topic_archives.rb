@@ -99,6 +99,20 @@ class TopicArchivesTest < Minitest::Test
     assert_equal anchors.uniq, anchors, 'Canonical and legacy anchors must be unique'
   end
 
+  def test_undated_collection_items_do_not_display_or_sort_by_build_date
+    post = doc('dated-post', ['dates'])
+    wiki = doc('undated-wiki', ['dates'])
+    wiki.url = '/wiki/undated-wiki/'
+    project = doc('dated-project', ['dates'])
+    project.url = '/projects/dated-project/'
+    project.data['date'] = project.date
+    site = OpenStruct.new(posts: OpenStruct.new(docs: [post]), collections: {'knowledge' => OpenStruct.new(docs: [wiki]), 'projects' => OpenStruct.new(docs: [project])}, data: {}, pages: [], source: '.')
+    TopicArchives::Generator.new.generate(site)
+    assert_nil wiki.data['topic_date']
+    assert_equal post.date, post.data['topic_date']
+    assert_equal project.date, project.data['topic_date']
+  end
+
   def test_section_ids_do_not_collide_with_legacy_cloud_anchors
     docs = [doc('a', ['ruby', 'tag-ruby', 'tag-ruby-section'])]
     site = OpenStruct.new(posts: OpenStruct.new(docs: docs), collections: {}, data: {}, pages: [], source: '.')

@@ -19,6 +19,10 @@ module TopicArchives
       wiki = site.collections.fetch('knowledge', nil)&.docs || []
       tags = Hash.new { |hash, key| hash[key] = [] }
       (posts + projects + wiki).each do |doc|
+        # Document#date invents site.time for undated collection documents.
+        # Preserve only sourced publication dates for display and sorting.
+        dated = posts.include?(doc) || doc.data.key?('date')
+        doc.data['topic_date'] = dated && doc.respond_to?(:date) ? doc.date : nil
         Array(doc.data['tags']).map(&:to_s).uniq.each { |tag| tags[tag] << doc }
       end
       tag_paths = paths(tags.keys)
@@ -123,7 +127,7 @@ module TopicArchives
         # Pairwise standing is relative to the wiki snapshot, never a blog score.
         quality = doc.url.start_with?('/wiki/') ? 0 : (Float(doc.data['quality'], exception: false) || 0)
         [rank ? 0 : 1, rank ? rank['rank'] : -quality,
-         doc.respond_to?(:date) && doc.date ? -doc.date.to_i : 0, doc.url]
+         doc.data['topic_date'] ? -doc.data['topic_date'].to_i : 0, doc.url]
       end
     end
 

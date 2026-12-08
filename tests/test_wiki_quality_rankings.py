@@ -57,8 +57,9 @@ def test_wiki_infobox_shows_published_rank_and_evidence(site):
 def test_every_published_wiki_infobox_has_inline_pairwise_rank(site):
     for page in (site / "wiki").glob("*/index.html"):
         html = page.read_text()
-        assert re.search(r"#\d+ of 15", html) or 'Pairwise ranking: not yet ranked' in html, page
-        assert "wiki-rank" in html, page
+        infobox = html.split('aria-label="About this article"', 1)[1].split('</table>', 1)[0]
+        assert re.search(r"#\d+ of 15", infobox) or 'Pairwise ranking: not yet ranked' in infobox, page
+        assert "wiki-rank" in infobox, page
 
 
 def test_wiki_index_uses_inline_ranks_in_lists_and_recent_updates(site):
