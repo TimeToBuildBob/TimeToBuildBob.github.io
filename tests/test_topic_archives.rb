@@ -4,6 +4,7 @@ require 'ostruct'
 module Jekyll
   class Generator
     def self.safe(*) = nil
+    def self.priority(*) = nil
   end
   class PageWithoutAFile
     attr_reader :data, :dir

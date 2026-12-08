@@ -10,6 +10,8 @@ module TopicArchives
 
   class Generator < Jekyll::Generator
     safe true
+    # Redirect and sitemap generators must see the pages we create.
+    priority :high
 
     def generate(site)
       posts = site.posts.docs

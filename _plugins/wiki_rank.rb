@@ -8,7 +8,7 @@ module WikiRank
 
   class Generator < Jekyll::Generator
     safe true
-    priority :high
+    priority :highest
 
     def generate(site)
       path = File.join(site.source, 'rankings.md')

@@ -50,6 +50,7 @@ class TopicPagesTest(unittest.TestCase):
             return cache[path]
         for page in pages:
             self.assertLess(page.stat().st_size, 200_000, page)
+            self.assertGreater(page.stat().st_size, 100, 'Empty generated pages are not redirects')
             parsed = parsed_page(page)
             self.assertFalse(parsed.duplicate_ids, (page, parsed.duplicate_ids))
             for href in parsed.links:
