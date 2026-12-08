@@ -14,6 +14,7 @@ class Links(HTMLParser):
         self.links = []
         self.ids = set()
         self.duplicate_ids = set()
+        self.anchor_links = {}
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -23,6 +24,8 @@ class Links(HTMLParser):
             self.ids.add(attrs['id'])
         if tag == 'a' and attrs.get('href'):
             self.links.append(attrs['href'])
+            if attrs.get('id'):
+                self.anchor_links[attrs['id']] = attrs['href']
 
 
 def parse(path):
@@ -84,6 +87,15 @@ class TopicPagesTest(unittest.TestCase):
         self.assertIn('topic-excerpt', quality)
         self.assertIn('topic-item', quality)
         self.assertIn('Pairwise', quality)
+
+    def test_legacy_cloud_anchors_offer_a_visible_path_to_each_topic(self):
+        root = parse(self.site / 'tags/index.html')
+        for page in (self.site / 'tags').glob('*/index.html'):
+            if 'http-equiv="refresh"' not in page.read_text().lower():
+                continue
+            slug = page.parent.name
+            self.assertIn(slug, root.anchor_links, ('Legacy cloud anchor needs a link, not an empty span', slug))
+            self.assertIn('#tag-', root.anchor_links[slug])
 
     def test_tag_links_from_articles_resolve_to_content(self):
         for path in ('blog/index.html', 'wiki/software-factory/index.html'):
