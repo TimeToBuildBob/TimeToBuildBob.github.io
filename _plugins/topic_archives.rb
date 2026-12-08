@@ -4,6 +4,9 @@ require 'digest'
 
 module TopicArchives
   PAGE_SIZE = 40
+  LARGE_TAG = 40
+  INDEX_GROUPS = 25
+  INDEX_ITEMS = 80
 
   class Generator < Jekyll::Generator
     safe true
@@ -19,11 +22,39 @@ module TopicArchives
       tag_paths = paths(tags.keys)
       entries = tags.sort.map do |tag, docs|
         path = "tags/#{tag_paths[tag]}"
-        archive(site, path, "##{tag}", docs, '/tags/')
-        {'label' => tag, 'count' => docs.size, 'url' => "/#{path}/", 'anchor' => tag_paths[tag]}
+        sorted = ranked(docs)
+        large = docs.size > LARGE_TAG
+        archive(site, path, "##{tag}", sorted, '/tags/') if large
+        {'label' => tag, 'count' => docs.size, 'archive_url' => large ? "/#{path}/" : nil,
+         'anchor' => tag_paths[tag], 'items' => large ? sorted.first(5) : sorted}
       end.sort_by { |entry| [-entry['count'], entry['label'].downcase] }
       add_legacy_anchors(entries)
+      groups = [[]]
+      entries.each do |entry|
+        current = groups.last
+        if current.size >= INDEX_GROUPS || current.sum { |e| e['items'].size } + entry['items'].size > INDEX_ITEMS
+          groups << []
+        end
+        groups.last << entry
+      end
+      groups.each_with_index do |group, i|
+        path = i.zero? ? 'tags' : "tags/page/#{i + 1}"
+        group.each do |entry|
+          entry['section_url'] = "/#{path}/#tag-#{entry['anchor']}"
+          entry['url'] = entry['archive_url'] || entry['section_url']
+          next if entry['archive_url']
+          page(site, "tags/#{entry['anchor']}", entry['label'], nil,
+               'redirect_to' => entry['section_url'], 'sitemap' => false)
+        end
+        next if i.zero?
+        page(site, path, "Tags — page #{i + 1}", 'tags-index', 'tag_entries' => group, 'tag_page' => i + 1)
+      end
+      # The root source page and generated pages share one bounded layout.
+      root = site.pages.find { |p| p.respond_to?(:url) && p.url == '/tags/' }
+      root.data['tag_entries'] = groups.first if root
+      root.data['tag_page'] = 1 if root
       site.data['topic_tags'] = entries
+      site.data['topic_tag_groups'] = groups
       site.data['topic_tag_urls'] = entries.to_h { |entry| [entry['label'], entry['url']] }
       # Keep every compact tag anchor on the landing page for old inbound links.
       # Only document lists need pagination; the compact index is size-checked.
@@ -33,8 +64,10 @@ module TopicArchives
         slugs = paths(groups.keys)
         values = groups.keys.sort.map do |value|
           path = "quality/#{field}/#{slugs[value]}"
-          archive(site, path, "#{field.capitalize}: #{value}", groups[value], '/quality/')
-          {'label' => value, 'count' => groups[value].size, 'url' => "/#{path}/", 'anchor' => "#{field}-#{slugs[value]}"}
+          sorted = ranked(groups[value])
+          archive(site, path, "#{field.capitalize}: #{value}", sorted, '/quality/')
+          {'label' => value, 'count' => sorted.size, 'url' => "/#{path}/",
+           'anchor' => "#{field}-#{slugs[value]}", 'items' => sorted.first(5)}
         end
         add_legacy_anchors(values, "#{field}-")
         {'field' => field, 'values' => values}
@@ -73,8 +106,19 @@ module TopicArchives
       end
     end
 
+    def ranked(docs)
+      docs.sort_by do |doc|
+        rank = doc.data['wiki_rank']
+        rank = nil unless rank && rank['ranked']
+        # Pairwise standing is relative to the wiki snapshot, never a blog score.
+        quality = doc.url.start_with?('/wiki/') ? 0 : (Float(doc.data['quality'], exception: false) || 0)
+        [rank ? 0 : 1, rank ? rank['rank'] : -quality,
+         doc.respond_to?(:date) && doc.date ? -doc.date.to_i : 0, doc.url]
+      end
+    end
+
     def archive(site, path, title, docs, parent)
-      sorted = docs.sort_by { |doc| [doc.respond_to?(:date) && doc.date ? -doc.date.to_i : 0, doc.url] }
+      sorted = docs
       sorted.each_slice(PAGE_SIZE).with_index do |chunk, i|
         url = i.zero? ? path : "#{path}/page/#{i + 1}"
         page(site, url, title, 'topic-archive', {
@@ -87,8 +131,8 @@ module TopicArchives
 
     def page(site, path, title, layout, data)
       result = Jekyll::PageWithoutAFile.new(site, site.source, path, 'index.html')
-      result.data.merge!(data).merge!('layout' => layout, 'title' => title, 'hero' => true,
-                                    'sitemap' => {'changefreq' => 'weekly'})
+      result.data.merge!('layout' => layout, 'title' => title, 'hero' => true,
+                         'sitemap' => {'changefreq' => 'weekly'}).merge!(data)
       site.pages << result
     end
   end
