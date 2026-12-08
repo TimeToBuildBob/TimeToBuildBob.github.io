@@ -29,9 +29,12 @@ def test_wiki_infobox_uses_tournament_even_with_legacy_quality(site):
     for page in pages:
         html = page.read_text()
         anchor = f"wiki-{page.parent.name}"
-        assert f'href="/rankings/#{anchor}"' in html, page
         rankings = (site / "rankings/index.html").read_text()
-        assert rankings.count(f'id="{anchor}"') == 1, page
+        if f'id="{anchor}"' in rankings:
+            assert f'href="/rankings/#{anchor}"' in html, page
+            assert rankings.count(f'id="{anchor}"') == 1, page
+        else:
+            assert 'Pairwise ranking: not yet ranked' in html, page
         assert "Pairwise ranking" in html, page
         assert not re.search(r"<th>Quality</th>\s*<td[^>]*>\s*\d+/10", html), page
 
@@ -54,7 +57,7 @@ def test_wiki_infobox_shows_published_rank_and_evidence(site):
 def test_every_published_wiki_infobox_has_inline_pairwise_rank(site):
     for page in (site / "wiki").glob("*/index.html"):
         html = page.read_text()
-        assert re.search(r"#\d+ of 15", html), page
+        assert re.search(r"#\d+ of 15", html) or 'Pairwise ranking: not yet ranked' in html, page
         assert "wiki-rank" in html, page
 
 

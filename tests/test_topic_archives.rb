@@ -50,7 +50,7 @@ class TopicArchivesTest < Minitest::Test
     rare = site.data['topic_tags'].find { |e| e['label'] == 'rare' }
     assert_match %r{\A/tags/(?:page/\d+/)?#tag-rare\z}, rare['url']
     redirect = site.pages.find { |p| p.dir == 'tags/rare' }
-    assert_equal rare['url'], redirect.data['redirect_to']
+    assert_equal rare['url'], redirect.data['topic_redirect_url']
     assert_equal false, redirect.data['sitemap']
     quality = site.data['topic_quality'].first['values'].first
     assert_equal 5, quality['items'].size
@@ -97,6 +97,15 @@ class TopicArchivesTest < Minitest::Test
     assert site.pages.all? { |p| p.data['sitemap'].is_a?(Hash) || p.data['sitemap'] == false }
     anchors = site.data['topic_tags'].flat_map { |tag| [tag['anchor'], tag['legacy_anchor']].compact }
     assert_equal anchors.uniq, anchors, 'Canonical and legacy anchors must be unique'
+  end
+
+  def test_section_ids_do_not_collide_with_legacy_cloud_anchors
+    docs = [doc('a', ['ruby', 'tag-ruby', 'tag-ruby-section'])]
+    site = OpenStruct.new(posts: OpenStruct.new(docs: docs), collections: {}, data: {}, pages: [], source: '.')
+    TopicArchives::Generator.new.generate(site)
+    ids = site.data['topic_tags'].flat_map { |e| [e['anchor'], e['legacy_anchor'], e['section_anchor']].compact }
+    assert_equal ids.uniq, ids
+    assert site.data['topic_tags'].all? { |e| e['section_url'].end_with?("##{e['section_anchor']}") }
   end
 
   def test_literal_hash_shaped_tag_does_not_overwrite_an_archive

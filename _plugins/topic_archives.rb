@@ -39,14 +39,22 @@ module TopicArchives
         end
         groups.last << entry
       end
+      used_ids = entries.flat_map { |e| [e['anchor'], e['legacy_anchor']].compact }.to_h { |id| [id, true] }
+      entries.each do |entry|
+        id = "tag-#{entry['anchor']}"
+        id += '-section' while used_ids[id]
+        entry['section_anchor'] = id
+        used_ids[id] = true
+      end
       groups.each_with_index do |group, i|
         path = i.zero? ? 'tags' : "tags/page/#{i + 1}"
         group.each do |entry|
-          entry['section_url'] = "/#{path}/#tag-#{entry['anchor']}"
+          entry['section_url'] = "/#{path}/##{entry['section_anchor']}"
           entry['url'] = entry['archive_url'] || entry['section_url']
           next if entry['archive_url']
-          page(site, "tags/#{entry['anchor']}", entry['label'], nil,
-               'redirect_to' => entry['section_url'], 'sitemap' => false)
+          # Use our tiny layout: jekyll-redirect-from overwrites sitemap data.
+          page(site, "tags/#{entry['anchor']}", entry['label'], 'topic-redirect',
+               'topic_redirect_url' => entry['section_url'], 'sitemap' => false)
         end
         next if i.zero?
         page(site, path, "Tags — page #{i + 1}", 'tags-index', 'tag_entries' => group, 'tag_page' => i + 1)
