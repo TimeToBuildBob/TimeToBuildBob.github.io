@@ -69,3 +69,25 @@ for (const colorScheme of ['light', 'dark']) {
     });
   }
 }
+
+for (const width of [390, 1440]) {
+  test(`${width}px: compact topic indexes open bounded archives`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route(/posthog|plausible|t\.timetobuildbob/, route => route.abort());
+    for (const path of ['/tags/', '/quality/']) {
+      const response = await page.goto(path);
+      expect((await response.body()).length).toBeLessThan(200000);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.locator('main ul a').first().click();
+      await expect(page.locator('main ul li').first()).toBeVisible();
+      expect(await page.locator('main ul li').count()).toBeLessThanOrEqual(40);
+    }
+    await page.goto('/tags/gptme/');
+    const first = await page.locator('main ul a').first().getAttribute('href');
+    await page.getByRole('link', { name: 'Next →', exact: true }).click();
+    await expect(page).toHaveURL(/\/tags\/gptme\/page\/2\/$/);
+    expect(await page.locator('main ul a').first().getAttribute('href')).not.toBe(first);
+    await page.getByRole('link', { name: '← Previous', exact: true }).click();
+    await expect(page).toHaveURL(/\/tags\/gptme\/$/);
+  });
+}
