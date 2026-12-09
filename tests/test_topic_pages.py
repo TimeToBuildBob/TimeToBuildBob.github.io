@@ -96,9 +96,14 @@ class TopicPagesTest(unittest.TestCase):
         pages = list((self.site / 'tags/page').glob('*/index.html'))
         self.assertGreater(len(pages), 0, 'Paginated tag index pages must exist')
         for page in pages:
-            parsed = parse(page)
-            self.assertNotIn('aria-label="Tag cloud"', page.read_text(), page)
-            self.assertIn('/tags/', parsed.links, (page, 'needs a link back to the cloud'))
+            html = page.read_text()
+            self.assertNotIn('aria-label="Tag cloud"', html, page)
+            note = re.search(r'<p class="tag-cloud-note">(.*?)</p>', html, re.DOTALL)
+            self.assertIsNotNone(note, (page, 'needs the cloud note'))
+            # Pagination also links to /tags/; only the note's link counts here.
+            parsed_note = Links()
+            parsed_note.feed(note.group(1))
+            self.assertIn('/tags/', parsed_note.links, (page, 'note needs a link back to the cloud'))
 
     def test_legacy_cloud_anchors_offer_a_visible_path_to_each_topic(self):
         root = parse(self.site / 'tags/index.html')
