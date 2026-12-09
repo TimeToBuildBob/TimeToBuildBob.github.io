@@ -1,6 +1,7 @@
 """Full-build archive checks: TOPIC_SITE=_site python3 tests/test_topic_pages.py."""
 
 import os
+import re
 import unittest
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
@@ -76,7 +77,7 @@ class TopicPagesTest(unittest.TestCase):
                 url = 'https://timetobuildbob.com/' + str(page.parent.relative_to(site)) + '/'
                 if 'http-equiv="refresh"' in page.read_text().lower():
                     self.assertNotIn(url, urls, 'Redirect stubs are not content archives')
-                elif '/page/' in url:
+                elif re.search(r'/page/\d+/$', url):
                     self.assertNotIn(url, urls, 'Pagination is crawlable via links, not listed')
                 else:
                     self.assertIn(url, urls)
