@@ -17,6 +17,7 @@ module BlogArchive
           "title" => "Blog archive: #{Time.parse("#{m}-01").strftime("%B %Y")}",
           "description" => "All posts from #{Time.parse("#{m}-01").strftime("%B %Y")}",
           "hero" => true,
+          "sitemap" => { "changefreq" => "monthly", "lastmod" => posts.map(&:date).max },
           "month_posts" => posts.sort_by(&:date).reverse
         )
         site.pages << page

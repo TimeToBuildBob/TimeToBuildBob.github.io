@@ -136,6 +136,7 @@ module TopicArchives
       sorted.each_slice(PAGE_SIZE).with_index do |chunk, i|
         url = i.zero? ? path : "#{path}/page/#{i + 1}"
         page(site, url, title, 'topic-archive', {
+          'sitemap' => i.zero? ? sitemap_entry(docs) : false,
           'archive_items' => chunk, 'archive_count' => docs.size, 'parent_url' => parent,
           'previous_url' => i.zero? ? nil : (i == 1 ? "/#{path}/" : "/#{path}/page/#{i}/"),
           'next_url' => (i + 1) * PAGE_SIZE < sorted.size ? "/#{path}/page/#{i + 2}/" : nil
@@ -146,8 +147,18 @@ module TopicArchives
     def page(site, path, title, layout, data)
       result = Jekyll::PageWithoutAFile.new(site, site.source, path, 'index.html')
       result.data.merge!('layout' => layout, 'title' => title, 'hero' => true,
-                         'sitemap' => {'changefreq' => 'weekly'}).merge!(data)
+                         # Pagination and redirect stubs stay out of the sitemap.
+                         'sitemap' => false).merge!(data)
       site.pages << result
+    end
+
+    # Archive page 1 is listed with a real lastmod: empty <lastmod>/<priority>
+    # values were 612 Search Console errors (SuperuserLabs/bob-orbit#5).
+    def sitemap_entry(docs)
+      latest = docs.map { |doc| doc.data['topic_date'] }.compact.max
+      entry = {'changefreq' => 'weekly'}
+      entry['lastmod'] = latest if latest
+      entry
     end
   end
 end

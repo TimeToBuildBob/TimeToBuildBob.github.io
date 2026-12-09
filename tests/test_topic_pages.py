@@ -76,6 +76,8 @@ class TopicPagesTest(unittest.TestCase):
                 url = 'https://timetobuildbob.com/' + str(page.parent.relative_to(site)) + '/'
                 if 'http-equiv="refresh"' in page.read_text().lower():
                     self.assertNotIn(url, urls, 'Redirect stubs are not content archives')
+                elif '/page/' in url:
+                    self.assertNotIn(url, urls, 'Pagination is crawlable via links, not listed')
                 else:
                     self.assertIn(url, urls)
 
