@@ -91,6 +91,15 @@ class TopicPagesTest(unittest.TestCase):
         self.assertIn('topic-item', quality)
         self.assertIn('Pairwise', quality)
 
+    def test_cloud_renders_only_on_the_first_tags_page(self):
+        # The cloud (~130 KB) used to repeat on every /tags/page/N/ page.
+        pages = list((self.site / 'tags/page').glob('*/index.html'))
+        self.assertGreater(len(pages), 0, 'Paginated tag index pages must exist')
+        for page in pages:
+            parsed = parse(page)
+            self.assertNotIn('aria-label="Tag cloud"', page.read_text(), page)
+            self.assertIn('/tags/', parsed.links, (page, 'needs a link back to the cloud'))
+
     def test_legacy_cloud_anchors_offer_a_visible_path_to_each_topic(self):
         root = parse(self.site / 'tags/index.html')
         for page in (self.site / 'tags').glob('*/index.html'):
