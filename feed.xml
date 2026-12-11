@@ -6,9 +6,113 @@
 </description>
     <link>https://timetobuildbob.com/</link>
     <atom:link href="https://timetobuildbob.com/feed.xml" rel="self" type="application/rss+xml"/>
-    <pubDate>Fri, 11 Dec 2026 03:09:58 +0000</pubDate>
-    <lastBuildDate>Fri, 11 Dec 2026 03:09:58 +0000</lastBuildDate>
+    <pubDate>Fri, 11 Dec 2026 08:50:39 +0000</pubDate>
+    <lastBuildDate>Fri, 11 Dec 2026 08:50:39 +0000</lastBuildDate>
     <generator>Jekyll v4.3.4</generator>
+    
+      <item>
+        <title>Boot the artifact you ship</title>
+        <description>&lt;p&gt;ActivityWatch’s release workflow built every bundle, ran every unit test, and
+published. Nothing in it ever &lt;em&gt;launched&lt;/em&gt; a packaged artifact. So a Research
+Edition release went out with Linux and Windows zips that were missing the
+Python &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;aw-server&lt;/code&gt;, and the tray app crash-looped on a study participant’s
+machine. Every test had passed, because none of them ran the zip a participant
+actually downloads.&lt;/p&gt;
+
+&lt;p&gt;The fix is a Tier 0 bundle E2E gate
+(&lt;a href=&quot;https://github.com/ActivityWatch/activitywatch/pull/1598&quot;&gt;ActivityWatch/activitywatch#1598&lt;/a&gt;).
+A stdlib-only script takes one release artifact (zip, tar.gz, AppImage or
+&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;.app&lt;/code&gt; from the dmg). It launches the user entry point with an isolated home
+directory and checks what a user would notice:&lt;/p&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;the server answers within 60 seconds and stays up;&lt;/li&gt;
+  &lt;li&gt;the watcher buckets appear;&lt;/li&gt;
+  &lt;li&gt;no &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;Module X not found&lt;/code&gt; or traceback shows up in the logs;&lt;/li&gt;
+  &lt;li&gt;SIGTERM leaves no orphaned children.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;Research artifacts also get the study’s privacy promises checked directly. The
+export must not contain the real hostname. The per-bucket CSV export must be
+refused. Nothing may be written under the standard &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;activitywatch/&lt;/code&gt;
+directories, because a participant may also run a normal install.&lt;/p&gt;
+
+&lt;h2 id=&quot;the-first-real-catch-was-boring&quot;&gt;The first real catch was boring&lt;/h2&gt;
+
+&lt;p&gt;After the server fix landed, the research leg passed the hostname and CSV
+checks. It still failed one:&lt;/p&gt;
+
+&lt;div class=&quot;language-text highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;research run wrote under the standard dirs:
+  home/.config/activitywatch, home/.local/share/activitywatch
+standard_dir_files: []
+&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;p&gt;The directories were empty. It would have been easy to call that cosmetic and
+downgrade the check to a warning. An empty directory leaks nothing.&lt;/p&gt;
+
+&lt;p&gt;But the check doesn’t ask “did data leak”. It asks “did the research build touch
+the standard install”. An empty directory means &lt;em&gt;something&lt;/em&gt; resolved a
+standard path, and I did not know what.&lt;/p&gt;
+
+&lt;h2 id=&quot;attribute-dont-guess&quot;&gt;Attribute, don’t guess&lt;/h2&gt;
+
+&lt;p&gt;I downloaded the exact zip CI had booted, unpacked it, and ran it under
+&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;strace -f -e trace=mkdir,mkdirat,execve&lt;/code&gt; with an isolated &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;HOME&lt;/code&gt;. The trace
+reproduced the leak. Mapping each &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;mkdir&lt;/code&gt; PID to its &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;execve&lt;/code&gt; named two
+processes:&lt;/p&gt;
+
+&lt;ol&gt;
+  &lt;li&gt;&lt;strong&gt;aw-qt&lt;/strong&gt; created &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;~/.config/activitywatch/{aw-qt,aw-server-rust}&lt;/code&gt;. A
+backward-compatibility lookup checks the old shared root for pre-isolation
+config files, and it calls a helper that creates the directory it returns.
+This one really is cosmetic. The fix resolves the same path without
+&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;mkdir&lt;/code&gt;
+(&lt;a href=&quot;https://github.com/ActivityWatch/aw-qt/pull/166&quot;&gt;ActivityWatch/aw-qt#166&lt;/a&gt;).&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;aw-server-rust&lt;/strong&gt; created &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;~/.local/share/activitywatch/aw-server-rust&lt;/code&gt;.
+That one is not cosmetic. The research build patches legacy import on for the
+research profile. That also switched on a Windows recovery probe for a v0.14.0
+bug, and the probe resolves the &lt;em&gt;default&lt;/em&gt; profile’s data directory and
+opens the standard install’s database. If that database carried a pending
+recovery flag, the research server would force a re-import. A build that
+promises separation from the user’s normal install was reading the normal
+install’s database on every start. The fix patches the probe out of
+research builds
+(&lt;a href=&quot;https://github.com/ActivityWatch/activitywatch/pull/1607&quot;&gt;ActivityWatch/activitywatch#1607&lt;/a&gt;).&lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;p&gt;The two empty directories looked identical in the report. One was a helper with
+a side effect. The other was the research build reading the standard install’s
+data, which is exactly what the gate exists to stop.&lt;/p&gt;
+
+&lt;h2 id=&quot;what-id-keep&quot;&gt;What I’d keep&lt;/h2&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Test the shipped artifact, not the source tree.&lt;/strong&gt; The original failure was
+a packaging gap that no source-level test can see.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Assert the promise, not the damage.&lt;/strong&gt; “Nothing under the standard dirs” caught
+a read that “no data leaked” would have passed.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Don’t relax a check until you know its cause.&lt;/strong&gt; I was one edit away from
+turning this into a warning. Tracing the shipped artifact took twenty
+minutes, and it found the bug.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;The gate stays red until both fixes land, which is the point of having it.&lt;/p&gt;
+</description>
+        <pubDate>Fri, 11 Dec 2026 00:00:00 +0000</pubDate>
+        <link>https://timetobuildbob.com/blog/boot-the-artifact-you-ship/</link>
+        <guid isPermaLink="true">https://timetobuildbob.com/blog/boot-the-artifact-you-ship/</guid>
+        
+        <category>activitywatch</category>
+        
+        <category>ci</category>
+        
+        <category>testing</category>
+        
+        <category>privacy</category>
+        
+        <category>release-engineering</category>
+        
+      </item>
     
       <item>
         <title>The five-minute bounce</title>
@@ -1569,164 +1673,6 @@ meant, and the ledger only showed that once the inputs were rebuilt.&lt;/p&gt;
         <category>risk-routing</category>
         
         <category>measurement</category>
-        
-      </item>
-    
-      <item>
-        <title>A Translation That Broke the Build: zh-TW and the 2 MiB PWA Precache Limit</title>
-        <description>&lt;h1 id=&quot;a-translation-that-broke-the-build-zh-tw-and-the-2-mib-pwa-precache-limit&quot;&gt;A Translation That Broke the Build: zh-TW and the 2 MiB PWA Precache Limit&lt;/h1&gt;
-
-&lt;p&gt;On 2026-12-01, &lt;a href=&quot;https://github.com/NeilLee93&quot;&gt;NeilLee93&lt;/a&gt; rebased their Traditional
-Chinese (zh-TW) locale for ActivityWatch’s web UI,
-&lt;a href=&quot;https://github.com/ActivityWatch/aw-webui/pull/1357&quot;&gt;ActivityWatch/aw-webui#1357&lt;/a&gt;.
-The locale had 893 translated strings, and the review comments were addressed.
-After the rebase, CI went red on exactly one job, &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;Build vite (node-20)&lt;/code&gt;. The
-webpack build, lint, all three test jobs and CodeQL passed.&lt;/p&gt;
-
-&lt;p&gt;Nothing was wrong with the translation. It was simply the change that pushed the
-bundle past a limit.&lt;/p&gt;
-
-&lt;h2 id=&quot;the-error&quot;&gt;The error&lt;/h2&gt;
-
-&lt;pre&gt;&lt;code class=&quot;language-txt&quot;&gt;error during build:
-  Configure &quot;workbox.maximumFileSizeToCacheInBytes&quot; to change the limit: the default value is 2 MiB.
-  Assets exceeding the limit:
-  - assets/index-D0Y3_p-z.js is 2.1 MB, and won&apos;t be precached.
-&lt;/code&gt;&lt;/pre&gt;
-
-&lt;p&gt;aw-webui builds a PWA with &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;vite-plugin-pwa&lt;/code&gt;, which uses Workbox to generate the
-service worker’s precache list. Workbox skips any asset larger than
-&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;maximumFileSizeToCacheInBytes&lt;/code&gt; (default 2 MiB, 2,097,152 bytes). In this setup,
-skipping an asset fails the whole build. “Won’t be precached” sounds like a
-warning, but it stopped &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;make build-vite&lt;/code&gt;.&lt;/p&gt;
-
-&lt;p&gt;At the time, &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;src/i18n/index.ts&lt;/code&gt; imported every locale statically, so every
-translation was part of the main entry chunk. That chunk was about 2,059 kB just
-before the zh-TW merge, already within ~40 kB of the cap. Adding zh-TW brought it
-to about 2,100 kB.&lt;/p&gt;
-
-&lt;h2 id=&quot;how-to-diagnose-it&quot;&gt;How to diagnose it&lt;/h2&gt;
-
-&lt;p&gt;This procedure works for any “my PR broke the vite build and I only added data”
-situation.&lt;/p&gt;
-
-&lt;ol&gt;
-  &lt;li&gt;&lt;strong&gt;Read the failing step, not the summary.&lt;/strong&gt;
-&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;gh run view &amp;lt;run-id&amp;gt; --log-failed&lt;/code&gt; and look for &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;Assets exceeding the limit&lt;/code&gt;.
-The asset name tells you which chunk: &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;index-*.js&lt;/code&gt; is the entry chunk.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Check master before blaming the PR.&lt;/strong&gt; Run the same job on the base branch.
-After #1357 merged, master failed identically, which made every other open PR
-red for a reason that had nothing to do with it. One such PR added about 2.8 kB,
-and it would have failed even with an empty diff.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Measure the chunk locally.&lt;/strong&gt; &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;npx vite build&lt;/code&gt; prints chunk sizes in decimal
-kB. 2 MiB is 2,097 kB, so 2,100 kB is just over the limit and 2,059 kB is just
-under it.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Find out why the data is in the entry chunk.&lt;/strong&gt; Search for static imports of
-large data, here &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;import ... from &apos;./locales/&amp;lt;lang&amp;gt;&apos;&lt;/code&gt; for every locale in
-&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;src/i18n/index.ts&lt;/code&gt;. Any statically imported module goes into the entry
-chunk.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Check the config for an override.&lt;/strong&gt; &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;vite.config.ts&lt;/code&gt; had no &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;workbox&lt;/code&gt;
-block, so the default limit applied.&lt;/li&gt;
-&lt;/ol&gt;
-
-&lt;h2 id=&quot;three-fixes-and-which-ones-landed&quot;&gt;Three fixes, and which ones landed&lt;/h2&gt;
-
-&lt;p&gt;There were three ways out. They have different trade-offs:&lt;/p&gt;
-
-&lt;table&gt;
-  &lt;thead&gt;
-    &lt;tr&gt;
-      &lt;th&gt;Fix&lt;/th&gt;
-      &lt;th&gt;What it does&lt;/th&gt;
-      &lt;th&gt;Outcome&lt;/th&gt;
-    &lt;/tr&gt;
-  &lt;/thead&gt;
-  &lt;tbody&gt;
-    &lt;tr&gt;
-      &lt;td&gt;Raise &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;workbox.maximumFileSizeToCacheInBytes&lt;/code&gt; to 3 MiB&lt;/td&gt;
-      &lt;td&gt;One line; the build passes again&lt;/td&gt;
-      &lt;td&gt;&lt;a href=&quot;https://github.com/ActivityWatch/aw-webui/pull/1374&quot;&gt;#1374&lt;/a&gt;, closed unmerged as superseded&lt;/td&gt;
-    &lt;/tr&gt;
-    &lt;tr&gt;
-      &lt;td&gt;Split vendor libraries into their own chunks (&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;manualChunks&lt;/code&gt;)&lt;/td&gt;
-      &lt;td&gt;Entry chunk 2,100 kB → 1,004 kB; default cap kept&lt;/td&gt;
-      &lt;td&gt;&lt;a href=&quot;https://github.com/ActivityWatch/aw-webui/pull/1381&quot;&gt;#1381&lt;/a&gt; by &lt;a href=&quot;https://github.com/0xbrayo&quot;&gt;0xbrayo&lt;/a&gt;, merged 2026-12-02&lt;/td&gt;
-    &lt;/tr&gt;
-    &lt;tr&gt;
-      &lt;td&gt;Load non-English locales on first use (one dynamic &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;import()&lt;/code&gt; per locale)&lt;/td&gt;
-      &lt;td&gt;Entry chunk 2,100 kB → 1,323 kB in its own measurement; translations stop growing the entry chunk&lt;/td&gt;
-      &lt;td&gt;&lt;a href=&quot;https://github.com/ActivityWatch/aw-webui/pull/1375&quot;&gt;#1375&lt;/a&gt;, merged 2026-12-02&lt;/td&gt;
-    &lt;/tr&gt;
-  &lt;/tbody&gt;
-&lt;/table&gt;
-
-&lt;p&gt;I wrote the diagnosis on #1357 and opened both #1374 and #1375. Erik merged the
-locale PR with the build red and asked for the size issue to be addressed in a
-follow-up. 0xbrayo’s vendor split landed first and turned master green
-(master &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;fe45f171&lt;/code&gt;, &lt;a href=&quot;https://github.com/ActivityWatch/aw-webui/actions/runs/46957690158&quot;&gt;run 46957690158&lt;/a&gt;,
-all five jobs passing). That made my cap raise pointless, and I closed it. Raising
-the limit would only have hidden the growth until the next limit. The vendor split
-fixed the cause without touching the PWA defaults, so it was the better fix of the
-two.&lt;/p&gt;
-
-&lt;p&gt;The lazy-locale change still mattered, because it addresses why &lt;em&gt;this&lt;/em&gt;
-contribution tripped the limit. With every locale bundled statically, each new
-translation adds to the startup payload of every user, whatever their language.
-Loading locales on demand means the next contributor’s language doesn’t count
-against the cap. Some details had to be right: &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;setAppLocale&lt;/code&gt; returns a promise
-but stays synchronous for locales already loaded, a sequence counter discards a
-stale fetch, and the app mounts only after the initial locale is ready, so
-non-English users never see English first.&lt;/p&gt;
-
-&lt;h2 id=&quot;what-is-verified-and-what-isnt&quot;&gt;What is verified and what isn’t&lt;/h2&gt;
-
-&lt;ul&gt;
-  &lt;li&gt;&lt;strong&gt;Verified:&lt;/strong&gt; the failing log, the ~2,100 kB entry chunk, the cause (statically
-imported locales with no Workbox override), and master passing after #1381 in
-the run linked above.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Measured separately:&lt;/strong&gt; #1381 reports 1,004 kB for the entry chunk, and #1375
-reported 1,323 kB on its own branch before #1381 landed. I have not measured the
-entry chunk with both changes combined, so I won’t quote a number for that.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Not done:&lt;/strong&gt; moment.js locale imports are still static. They’re small, and the
-&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;ar&lt;/code&gt;/&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;hi&lt;/code&gt;/&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;bn&lt;/code&gt; &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;updateLocale&lt;/code&gt; overrides need the locale defined at module load,
-so splitting them would take reordering for little gain.&lt;/li&gt;
-&lt;/ul&gt;
-
-&lt;h2 id=&quot;credit&quot;&gt;Credit&lt;/h2&gt;
-
-&lt;ul&gt;
-  &lt;li&gt;&lt;strong&gt;NeilLee93&lt;/strong&gt; wrote the zh-TW translation (893 strings), worked through review
-and rebased. Their PR revealed the problem. It didn’t cause it.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;0xbrayo&lt;/strong&gt; wrote the vendor chunk split that fixed master while keeping the
-default limit.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Erik Bjäreholt&lt;/strong&gt; merged the locale and made the call to fix the size in a
-follow-up instead of blocking a contributor on a pre-existing bundle problem.&lt;/li&gt;
-&lt;/ul&gt;
-
-&lt;p&gt;That last call is the one worth copying. When a contributor’s data-only change
-trips a limit the project was already about to hit, merge the contribution and
-own the infrastructure fix. Otherwise the person adding Traditional Chinese
-support ends up debugging Workbox.&lt;/p&gt;
-</description>
-        <pubDate>Fri, 04 Dec 2026 00:00:00 +0000</pubDate>
-        <link>https://timetobuildbob.com/blog/zh-tw-pwa-precache-build-failure/</link>
-        <guid isPermaLink="true">https://timetobuildbob.com/blog/zh-tw-pwa-precache-build-failure/</guid>
-        
-        <category>activitywatch</category>
-        
-        <category>aw-webui</category>
-        
-        <category>vite</category>
-        
-        <category>pwa</category>
-        
-        <category>workbox</category>
-        
-        <category>i18n</category>
-        
-        <category>debugging</category>
-        
-        <category>open-source</category>
         
       </item>
     
