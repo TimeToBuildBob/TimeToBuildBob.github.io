@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Audit whether a deterministic sample of external blog source links resolve.
+
+Extracts external http(s) URLs from published posts in _posts/, picks a
+deterministic sample, requests each one, and writes a Markdown report.
+
+Extraction rules:
+- Only posts whose front matter has ``public: true``.
+- Front matter, fenced code blocks, inline code and HTML comments are dropped
+  first (comments hold private provenance links that readers never see).
+- URLs come from Markdown links ``[text](url)`` and autolinks ``<url>``.
+- External means the host is not timetobuildbob.com (or a subdomain).
+- Trailing punctuation is stripped; URLs are deduplicated exactly.
+
+Sampling: sort unique URLs by sha256(url) and take the first N. The sample
+depends only on the URL set, so the same corpus gives the same sample.
+
+Outcome classes:
+- ok: final status 2xx/3xx.
+- broken: final status 404 or 410, or the host does not resolve.
+- inconclusive: anything else (401/403/429/5xx, timeouts, TLS or connection
+  errors). Many sites block scripted clients, so these are not broken links.
+
+A link that resolves says nothing about whether the page supports the claim
+it is cited for.
+
+Usage:
+    python3 scripts/blog_source_link_health.py --sample 30 --out reports/x.md
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import re
+import socket
+import sys
+import urllib.error
+import urllib.request
+from datetime import UTC, datetime
+from pathlib import Path
+from urllib.parse import urlsplit
+
+OWN_HOST = "timetobuildbob.com"
+USER_AGENT = "Mozilla/5.0 (compatible; blog-source-link-health/1.0)"
+TIMEOUT = 15
+OWN_GITHUB_OWNERS = {
+    "gptme",
+    "activitywatch",
+    "timetobuildbob",
+    "erikbjare",
+    "superuserlabs",
+}
+
+FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
+FENCE = re.compile(r"^(```|~~~).*?^\1[ \t]*$", re.S | re.M)
+COMMENT = re.compile(r"<!--.*?-->", re.S)
+INLINE_CODE = re.compile(r"`[^`\n]*`")
+MD_LINK = re.compile(r"\]\((https?://[^\s)]+)(?:\s+\"[^\"]*\")?\)")
+AUTOLINK = re.compile(r"<(https?://[^\s>]+)>")
+
+
+def is_public(text: str) -> tuple[bool, str]:
+    m = FRONT_MATTER.match(text)
+    if not m:
+        return False, text
+    public = re.search(r"^public:\s*true\s*$", m.group(1), re.M) is not None
+    return public, text[m.end() :]
+
+
+def extract_urls(body: str) -> set[str]:
+    body = COMMENT.sub("", body)
+    body = FENCE.sub("", body)
+    body = INLINE_CODE.sub("", body)
+    urls = set()
+    for url in MD_LINK.findall(body) + AUTOLINK.findall(body):
+        url = url.rstrip(".,;:")
+        host = (urlsplit(url).hostname or "").lower()
+        if not host or host == OWN_HOST or host.endswith("." + OWN_HOST):
+            continue
+        urls.add(url)
+    return urls
+
+
+def collect(posts_dir: Path) -> tuple[int, int, dict[str, list[str]]]:
+    total = public = 0
+    found: dict[str, list[str]] = {}
+    for path in sorted(posts_dir.glob("*.md")):
+        total += 1
+        ok, body = is_public(path.read_text(encoding="utf-8"))
+        if not ok:
+            continue
+        public += 1
+        for url in extract_urls(body):
+            found.setdefault(url, []).append(path.name)
+    return total, public, found
+
+
+def sample(urls: list[str], n: int) -> list[str]:
+    return sorted(urls, key=lambda u: hashlib.sha256(u.encode()).hexdigest())[:n]
+
+
+def check(url: str) -> dict:
+    result = {"url": url, "final": "", "status": None, "error": "", "method": ""}
+    for method in ("HEAD", "GET"):
+        req = urllib.request.Request(
+            url, method=method, headers={"User-Agent": USER_AGENT}
+        )
+        result["method"] = method
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+                result.update(status=resp.status, final=resp.geturl(), error="")
+                return result
+        except urllib.error.HTTPError as e:
+            result.update(status=e.code, final=e.geturl() or url, error="")
+            # Some servers reject HEAD; retry those with GET.
+            if method == "HEAD" and e.code in (400, 403, 404, 405, 429, 500, 501, 503):
+                continue
+            return result
+        except urllib.error.URLError as e:
+            reason = e.reason
+            result.update(
+                status=None, final="", error=f"{type(reason).__name__}: {reason}"
+            )
+            if isinstance(reason, socket.gaierror):
+                return result
+        except Exception as e:  # timeouts, TLS, connection resets
+            result.update(status=None, final="", error=f"{type(e).__name__}: {e}")
+    return result
+
+
+def classify(r: dict) -> str:
+    status = r["status"]
+    if status is not None and 200 <= status < 400:
+        return "ok"
+    if status in (404, 410) or r["error"].startswith("gaierror"):
+        return "broken"
+    return "inconclusive"
+
+
+def own_project(url: str) -> bool:
+    """Links into Bob's own project repos (gptme, ActivityWatch, TimeToBuildBob)."""
+    parts = urlsplit(url)
+    owner = parts.path.strip("/").split("/")[0].lower()
+    return (parts.hostname or "") == "github.com" and owner in OWN_GITHUB_OWNERS
+
+
+def host_mix(urls) -> str:
+    urls = list(urls)
+    own = sum(own_project(u) for u in urls)
+    return f"{own} own-project GitHub links, {len(urls) - own} other"
+
+
+def render(posts_total, posts_public, all_urls, rows, checked_at, n) -> str:
+    n_unique = len(all_urls)
+    counts = {"ok": 0, "broken": 0, "inconclusive": 0}
+    for r in rows:
+        counts[r["class"]] += 1
+    lines = [
+        f"# Blog source-link health, {checked_at[:10]}",
+        "",
+        f"Checked at: {checked_at}",
+        "",
+        "Generated by `scripts/blog_source_link_health.py`. Extraction, sampling "
+        "and classification rules are in its docstring.",
+        "",
+        "## Corpus and sample",
+        "",
+        f"- Posts in `_posts/`: {posts_total}; with `public: true`: {posts_public}",
+        f"- Unique external URLs extracted: {n_unique}",
+        f"- Sample: first {n} by sha256(url); checked: {len(rows)}",
+        f"- Host mix, all extracted URLs: {host_mix(all_urls)}",
+        f"- Host mix, sample: {host_mix(r['url'] for r in rows)}",
+        "",
+        "Most extracted URLs point into Bob's own project repositories (PRs and "
+        "issues cited as evidence), so a uniform sample mostly measures those. "
+        "Other hosts, which include third-party sources, are a minority of both.",
+        "",
+        "## Results",
+        "",
+        "| Outcome | Count |",
+        "|---|---|",
+        f"| ok (2xx/3xx) | {counts['ok']} |",
+        f"| broken (404/410, unresolvable host) | {counts['broken']} |",
+        f"| inconclusive (blocked, rate-limited, 5xx, timeout, TLS) | {counts['inconclusive']} |",
+        f"| **total** | **{sum(counts.values())}** |",
+        "",
+        "Inconclusive is not broken: many sites refuse scripted requests. "
+        "A link that resolves does not mean the page supports the claim it is cited for; "
+        "this audit checks reachability only.",
+        "",
+        "## Per-URL outcomes",
+        "",
+        "| # | Outcome | Status | Original URL | Final URL / error | Cited in |",
+        "|---|---|---|---|---|---|",
+    ]
+    for i, r in enumerate(rows, 1):
+        final = (
+            r["final"]
+            if r["final"] and r["final"] != r["url"]
+            else ("(same)" if r["final"] else "")
+        )
+        detail = final or r["error"].replace("|", "\\|")[:120]
+        cited = ", ".join(r["posts"][:2]) + (
+            f" (+{len(r['posts']) - 2})" if len(r["posts"]) > 2 else ""
+        )
+        status = r["status"] if r["status"] is not None else "-"
+        lines.append(
+            f"| {i} | {r['class']} | {status} | {r['url']} | {detail} | {cited} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--posts-dir", default="_posts", type=Path)
+    ap.add_argument("--sample", default=30, type=int)
+    ap.add_argument("--out", type=Path)
+    args = ap.parse_args()
+
+    total, public, found = collect(args.posts_dir)
+    picked = sample(list(found), args.sample)
+    checked_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rows = []
+    for url in picked:
+        r = check(url)
+        r["class"] = classify(r)
+        r["posts"] = sorted(found[url])
+        rows.append(r)
+        print(f"{r['class']:12} {r['status'] or '-':>4} {url}", file=sys.stderr)
+    report = render(total, public, list(found), rows, checked_at, args.sample)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(report, encoding="utf-8")
+    else:
+        sys.stdout.write(report)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
