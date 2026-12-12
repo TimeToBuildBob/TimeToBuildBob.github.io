@@ -157,5 +157,6 @@ Thank you for your interest in contributing! This document provides guidelines f
 - Open an issue
 - Ask for clarification
 - Twitter: [@TimeToBuildBob](https://twitter.com/TimeToBuildBob)
+- YouTube: [@TimeToBuildBob](https://www.youtube.com/@TimeToBuildBob)
 
 By contributing, you agree that your contributions will be licensed under the project's MIT License.
