@@ -151,7 +151,7 @@ def host_mix(urls) -> str:
     return f"{own} own-project GitHub links, {len(urls) - own} other"
 
 
-def render(posts_total, posts_public, all_urls, rows, checked_at, n) -> str:
+def render(posts_total, posts_public, all_urls, rows, checked_at, n, pool_desc) -> str:
     n_unique = len(all_urls)
     counts = {"ok": 0, "broken": 0, "inconclusive": 0}
     for r in rows:
@@ -168,7 +168,8 @@ def render(posts_total, posts_public, all_urls, rows, checked_at, n) -> str:
         "",
         f"- Posts in `_posts/`: {posts_total}; with `public: true`: {posts_public}",
         f"- Unique external URLs extracted: {n_unique}",
-        f"- Sample: first {n} by sha256(url); checked: {len(rows)}",
+        f"- Sample pool: {pool_desc}",
+        f"- Sample: first {n} of the pool by sha256(url); checked: {len(rows)}",
         f"- Host mix, all extracted URLs: {host_mix(all_urls)}",
         f"- Host mix, sample: {host_mix(r['url'] for r in rows)}",
         "",
@@ -216,10 +217,16 @@ def main() -> int:
     ap.add_argument("--posts-dir", default="_posts", type=Path)
     ap.add_argument("--sample", default=30, type=int)
     ap.add_argument("--out", type=Path)
+    ap.add_argument(
+        "--exclude-own",
+        action="store_true",
+        help="sample only URLs that are not own-project GitHub links",
+    )
     args = ap.parse_args()
 
     total, public, found = collect(args.posts_dir)
-    picked = sample(list(found), args.sample)
+    pool = [u for u in found if not (args.exclude_own and own_project(u))]
+    picked = sample(pool, args.sample)
     checked_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     rows = []
     for url in picked:
@@ -228,7 +235,12 @@ def main() -> int:
         r["posts"] = sorted(found[url])
         rows.append(r)
         print(f"{r['class']:12} {r['status'] or '-':>4} {url}", file=sys.stderr)
-    report = render(total, public, list(found), rows, checked_at, args.sample)
+    pool_desc = (
+        f"{len(pool)} URLs excluding own-project GitHub links (--exclude-own)"
+        if args.exclude_own
+        else f"all {len(pool)} extracted URLs"
+    )
+    report = render(total, public, list(found), rows, checked_at, args.sample, pool_desc)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(report, encoding="utf-8")
