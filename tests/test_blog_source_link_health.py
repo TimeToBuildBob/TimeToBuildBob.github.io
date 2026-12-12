@@ -111,3 +111,8 @@ def test_render_host_mix_note_matches_sample():
     assert "minority" not in out
     out = mod.render(1, 1, all_urls, own, "2026-12-12T00:00:00Z", 1, "pool")
     assert "mostly measures those" in out
+
+
+def test_extract_urls_drops_indented_fenced_blocks():
+    body = "  ```markdown\n[x](https://example.org/example)\n  ```\n[y](https://example.com/real)"
+    assert mod.extract_urls(body) == {"https://example.com/real"}

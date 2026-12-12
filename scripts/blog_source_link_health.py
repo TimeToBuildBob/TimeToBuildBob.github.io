@@ -68,7 +68,8 @@ _PERMANENT_GAI = {
 }
 
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
-FENCE = re.compile(r"^(```|~~~).*?^\1[ \t]*$", re.S | re.M)
+# CommonMark allows up to three spaces of indent before a fence.
+FENCE = re.compile(r"^ {0,3}(```|~~~).*?^ {0,3}\1[ \t]*$", re.S | re.M)
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 # One level of parentheses inside the URL so Wikipedia/MSDN citations extract.
