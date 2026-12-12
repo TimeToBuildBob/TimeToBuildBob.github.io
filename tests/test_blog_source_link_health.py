@@ -116,3 +116,8 @@ def test_render_host_mix_note_matches_sample():
 def test_extract_urls_drops_indented_fenced_blocks():
     body = "  ```markdown\n[x](https://example.org/example)\n  ```\n[y](https://example.com/real)"
     assert mod.extract_urls(body) == {"https://example.com/real"}
+
+
+def test_extract_urls_drops_four_backtick_fence():
+    body = "````markdown\n[x](https://example.org/example)\n````\n[y](https://example.com/real)"
+    assert mod.extract_urls(body) == {"https://example.com/real"}
