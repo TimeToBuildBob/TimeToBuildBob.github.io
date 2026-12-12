@@ -9,7 +9,10 @@ Extraction rules:
 - Front matter, fenced code blocks, inline code and HTML comments are dropped
   first (comments hold private provenance links that readers never see).
 - URLs come from Markdown links ``[text](url)`` and autolinks ``<url>``.
-- External means the host is not timetobuildbob.com (or a subdomain).
+  Balanced parentheses inside a URL (Wikipedia, MSDN) are kept.
+- External means the host is not timetobuildbob.com or
+  timetobuildbob.github.io (or a subdomain of either). The github.io host
+  301s to the canonical domain; those are self-links, not third-party sources.
 - Trailing punctuation is stripped; URLs are deduplicated exactly.
 
 Sampling: sort unique URLs by sha256(url) and take the first N. The sample
@@ -17,9 +20,11 @@ depends only on the URL set, so the same corpus gives the same sample.
 
 Outcome classes:
 - ok: final status 2xx/3xx.
-- broken: final status 404 or 410, or the host does not resolve.
-- inconclusive: anything else (401/403/429/5xx, timeouts, TLS or connection
-  errors). Many sites block scripted clients, so these are not broken links.
+- broken: final status 404 or 410, or the host does not exist (NXDOMAIN /
+  no address).
+- inconclusive: anything else (401/403/429/5xx, timeouts, TLS, connection
+  errors, or a transient DNS resolver failure such as EAI_AGAIN). Many
+  sites block scripted clients, so these are not broken links.
 
 A link that resolves says nothing about whether the page supports the claim
 it is cited for.
@@ -37,11 +42,12 @@ import socket
 import sys
 import urllib.error
 import urllib.request
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
-OWN_HOST = "timetobuildbob.com"
+OWN_HOSTS = ("timetobuildbob.com", "timetobuildbob.github.io")
 USER_AGENT = "Mozilla/5.0 (compatible; blog-source-link-health/1.0)"
 TIMEOUT = 15
 OWN_GITHUB_OWNERS = {
@@ -51,13 +57,28 @@ OWN_GITHUB_OWNERS = {
     "erikbjare",
     "superuserlabs",
 }
+# NXDOMAIN / no-address: the host is gone. Transient resolver failures
+# (EAI_AGAIN) are inconclusive, not broken.
+_PERMANENT_GAI = {
+    code
+    for name in ("EAI_NONAME", "EAI_NODATA")
+    if (code := getattr(socket, name, None)) is not None
+}
 
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 FENCE = re.compile(r"^(```|~~~).*?^\1[ \t]*$", re.S | re.M)
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
-MD_LINK = re.compile(r"\]\((https?://[^\s)]+)(?:\s+\"[^\"]*\")?\)")
+# One level of parentheses inside the URL so Wikipedia/MSDN citations extract.
+MD_LINK = re.compile(
+    r"\]\((https?://(?:[^\s()]|\([^\s()]*\))+)(?:\s+\"[^\"]*\")?\)"
+)
 AUTOLINK = re.compile(r"<(https?://[^\s>]+)>")
+
+
+def is_own_site(host: str) -> bool:
+    host = host.lower()
+    return any(host == h or host.endswith("." + h) for h in OWN_HOSTS)
 
 
 def is_public(text: str) -> tuple[bool, str]:
@@ -76,7 +97,7 @@ def extract_urls(body: str) -> set[str]:
     for url in MD_LINK.findall(body) + AUTOLINK.findall(body):
         url = url.rstrip(".,;:")
         host = (urlsplit(url).hostname or "").lower()
-        if not host or host == OWN_HOST or host.endswith("." + OWN_HOST):
+        if not host or is_own_site(host):
             continue
         urls.add(url)
     return urls
@@ -123,6 +144,7 @@ def check(url: str) -> dict:
                 status=None, final="", error=f"{type(reason).__name__}: {reason}"
             )
             if isinstance(reason, socket.gaierror):
+                result["dns_permanent"] = reason.errno in _PERMANENT_GAI
                 return result
         except Exception as e:  # timeouts, TLS, connection resets
             result.update(status=None, final="", error=f"{type(e).__name__}: {e}")
@@ -133,7 +155,7 @@ def classify(r: dict) -> str:
     status = r["status"]
     if status is not None and 200 <= status < 400:
         return "ok"
-    if status in (404, 410) or r["error"].startswith("gaierror"):
+    if status in (404, 410) or r.get("dns_permanent"):
         return "broken"
     return "inconclusive"
 
@@ -145,13 +167,21 @@ def own_project(url: str) -> bool:
     return (parts.hostname or "") == "github.com" and owner in OWN_GITHUB_OWNERS
 
 
-def host_mix(urls) -> str:
+def host_mix(urls: Iterable[str]) -> str:
     urls = list(urls)
     own = sum(own_project(u) for u in urls)
     return f"{own} own-project GitHub links, {len(urls) - own} other"
 
 
-def render(posts_total, posts_public, all_urls, rows, checked_at, n, pool_desc) -> str:
+def render(
+    posts_total: int,
+    posts_public: int,
+    all_urls: list[str],
+    rows: list[dict],
+    checked_at: str,
+    n: int,
+    pool_desc: str,
+) -> str:
     n_unique = len(all_urls)
     counts = {"ok": 0, "broken": 0, "inconclusive": 0}
     for r in rows:
