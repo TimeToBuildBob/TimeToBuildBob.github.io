@@ -73,6 +73,8 @@ def test_classify_nxdomain_broken_transient_dns_inconclusive():
     )
     assert mod.classify({"status": 404, "error": "", "dns_permanent": False}) == "broken"
     assert mod.classify({"status": 200, "error": ""}) == "ok"
+    # A 3xx only reaches classify when a redirect loop stopped urlopen.
+    assert mod.classify({"status": 302, "error": ""}) == "inconclusive"
     assert mod.classify({"status": None, "error": "TimeoutError: timed out"}) == "inconclusive"
 
 
@@ -94,3 +96,18 @@ def test_check_marks_eai_again_inconclusive():
         r = mod.check("https://flaky.example/")
     assert r.get("dns_permanent") is False
     assert mod.classify(r) == "inconclusive"
+
+
+def _row(url: str) -> dict:
+    return {"url": url, "final": url, "status": 200, "error": "", "class": "ok", "posts": ["p"]}
+
+
+def test_render_host_mix_note_matches_sample():
+    third = [_row("https://example.com/a"), _row("https://example.org/b")]
+    own = [_row("https://github.com/gptme/gptme/pull/1")]
+    all_urls = [r["url"] for r in third + own]
+    out = mod.render(1, 1, all_urls, third, "2026-12-12T00:00:00Z", 2, "pool")
+    assert "no own-project GitHub links" in out
+    assert "minority" not in out
+    out = mod.render(1, 1, all_urls, own, "2026-12-12T00:00:00Z", 1, "pool")
+    assert "mostly measures those" in out

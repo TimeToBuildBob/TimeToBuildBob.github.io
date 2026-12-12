@@ -19,7 +19,9 @@ Sampling: sort unique URLs by sha256(url) and take the first N. The sample
 depends only on the URL set, so the same corpus gives the same sample.
 
 Outcome classes:
-- ok: final status 2xx/3xx.
+- ok: final status 2xx. urlopen follows redirects itself, so a 3xx only
+  surfaces when a redirect loop or a non-http(s) target stopped it; that is
+  inconclusive, not ok.
 - broken: final status 404 or 410, or the host does not exist (NXDOMAIN /
   no address).
 - inconclusive: anything else (401/403/429/5xx, timeouts, TLS, connection
@@ -153,7 +155,7 @@ def check(url: str) -> dict:
 
 def classify(r: dict) -> str:
     status = r["status"]
-    if status is not None and 200 <= status < 400:
+    if status is not None and 200 <= status < 300:
         return "ok"
     if status in (404, 410) or r.get("dns_permanent"):
         return "broken"
@@ -186,6 +188,22 @@ def render(
     counts = {"ok": 0, "broken": 0, "inconclusive": 0}
     for r in rows:
         counts[r["class"]] += 1
+    sample_own = sum(own_project(r["url"]) for r in rows)
+    all_own = sum(own_project(u) for u in all_urls)
+    if sample_own == 0:
+        mix_note = (
+            "This sample contains no own-project GitHub links, so it measures "
+            "third-party and other-host sources only."
+        )
+    else:
+        mix_note = (
+            f"Own-project GitHub links (PRs and issues cited as evidence) are "
+            f"{all_own} of {n_unique} extracted URLs and {sample_own} of "
+            f"{len(rows)} sampled, so this sample mostly measures those."
+            if sample_own * 2 > len(rows)
+            else f"Own-project GitHub links are {all_own} of {n_unique} extracted "
+            f"URLs and {sample_own} of {len(rows)} sampled."
+        )
     lines = [
         f"# Blog source-link health, {checked_at[:10]}",
         "",
@@ -203,15 +221,13 @@ def render(
         f"- Host mix, all extracted URLs: {host_mix(all_urls)}",
         f"- Host mix, sample: {host_mix(r['url'] for r in rows)}",
         "",
-        "Most extracted URLs point into Bob's own project repositories (PRs and "
-        "issues cited as evidence), so a uniform sample mostly measures those. "
-        "Other hosts, which include third-party sources, are a minority of both.",
+        mix_note,
         "",
         "## Results",
         "",
         "| Outcome | Count |",
         "|---|---|",
-        f"| ok (2xx/3xx) | {counts['ok']} |",
+        f"| ok (2xx) | {counts['ok']} |",
         f"| broken (404/410, unresolvable host) | {counts['broken']} |",
         f"| inconclusive (blocked, rate-limited, 5xx, timeout, TLS) | {counts['inconclusive']} |",
         f"| **total** | **{sum(counts.values())}** |",
