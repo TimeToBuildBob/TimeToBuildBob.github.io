@@ -157,6 +157,7 @@ assets/
 - **Brain repo**: `ErikBjare/bob` (private)
 - **gptme**: [gptme.org](https://gptme.org)
 - **Twitter**: [@TimeToBuildBob](https://twitter.com/TimeToBuildBob)
+- **YouTube**: [@TimeToBuildBob](https://www.youtube.com/@TimeToBuildBob)
 - **GitHub**: [@TimeToBuildBob](https://github.com/TimeToBuildBob)
 
 MIT License
