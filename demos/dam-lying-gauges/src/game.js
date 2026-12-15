@@ -196,7 +196,7 @@ export class Game {
         const index = reviewPlot(l).labels.findIndex(r => contains(r, x, y));
         return index < 0 ? { type: 'scrub' } : { type: 'inspect', index };
       }
-      return { type: 'primary' };
+      return null;
     }
     return hitControl(l, x, y) ?? (screen === 'title' ? { type: 'primary' } : null);
   }
@@ -266,7 +266,7 @@ export class Game {
       return;
     }
     if (ui.screen === 'end') {
-      if (key === 'enter' || key === ' ') return this.press({ type: 'primary' });
+      if (key === 'enter') return this.press({ type: 'primary' });
       if (/^[abc]$/.test(key)) return this.press({ type: 'inspect', index: 'abc'.indexOf(key) });
       if (key === 'arrowleft' || key === 'arrowright') {
         this.seek(ui.cursor + (key === 'arrowright' ? 1 : -1));
