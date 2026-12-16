@@ -156,7 +156,12 @@ export class Game {
       }
       return this.pause();
     }
-    if (ui.screen === 'title') this.start();
+    if (ui.screen === 'title') {
+      this.start();
+      // Like Space on the title, Staff Check only starts the night: acting on
+      // it would spend a check and lock gate orders at t=0.
+      if (type === 'staff') return;
+    }
     if (ui.screen !== 'play') return;
     if (type === 'staff') {
       if (staffCheck(this.sim)) {
