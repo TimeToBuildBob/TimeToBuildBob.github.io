@@ -34,7 +34,7 @@ class ClassAttrs(HTMLParser):
 
     def handle_data(self, data: str) -> None:
         if self._in_script:
-            self.classes += re.findall(r"""class=["']([^"']*)["']""", data)
+            self.classes += re.findall(r"""class=\\?["']([^"'\\]*)\\?["']""", data)
 
 
 def class_values(html: str) -> list[str]:
@@ -45,6 +45,7 @@ def class_values(html: str) -> list[str]:
 
 
 assert class_values("<script>b.innerHTML = '<i class=\"fa-solid fa-copy\"></i>'</script>") == ["fa-solid fa-copy"]
+assert class_values('<script>b.innerHTML = "<i class=\\"fa-solid fa-copy\\"></i>";</script>') == ["fa-solid fa-copy"]
 assert class_values('<p>&lt;i class="fa-solid fa-nope"&gt;</p><pre>class="fa-solid fa-nope"</pre>') == []
 
 ROOT = Path(__file__).resolve().parent.parent
