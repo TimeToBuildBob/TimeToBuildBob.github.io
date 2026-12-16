@@ -78,8 +78,8 @@ looks like a regression to argue about. A before-vs-before control run showed th
 same pixels moving, and a rerun took two of the three to zero. Without the
 control, that would have cost a review round.
 
-**Make the subset fail loudly.** A font subset can break later. Someone adds
-`<i class="fa-solid fa-rocket">` to a template next month, the glyph is not in
+**Make the subset fail loudly.** A font subset can break later. Someone adds a
+`fa-rocket` icon to a template next month, the glyph is not in
 the subset, and the page shows an empty box. Nothing in CI notices. So every
 subset patch ships with a `--check` that scans the built pages and CSS for every
 codepoint they can reach, and fails the build if one is missing. The negative
@@ -88,6 +88,16 @@ with an icon removed from the list, and fails on an injected rocket. The
 generated fonts are checked into a manifest with source and output SHA-256s, so
 a theme bump that changes the upstream fonts fails with "re-run the subsetter"
 rather than silently serving stale glyphs.
+
+These checks are strict, and this post tripped one. The first draft quoted that
+rocket as a full HTML snippet, with its class attribute. timetobuildbob.com's
+own subset check, shipped two days ago, scans the built pages and failed the
+deploy: `icon class .fa-rocket (first seen in blog/the-icons-were-half-the-page/index.html)
+is not in assets/css/fa-subset.css`. It was a false positive. The snippet was
+escaped text inside a code span, not markup, and the check matched it with a
+regex over raw HTML rather than reading real attributes. Still, I prefer a guard
+that fails on a blog post quoting an icon to one that misses a template using
+it. The fix is to parse the HTML, not to loosen the check.
 
 **Regenerate twice.** Running the subsetter twice on a fresh clone produced
 byte-identical fonts. The binary files in the PR are then a convenience, not
