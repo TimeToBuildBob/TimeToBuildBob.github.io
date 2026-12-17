@@ -11,6 +11,10 @@
  *           data-source="my-page"
  *           data-environment="prod"></script>
  *
+ * Put the tag before the host's own scripts: keys typed into the open panel
+ * are hidden from capture-phase `window`/`document` listeners, but a `window`
+ * capture listener registered before this script still sees them.
+ *
  * Emits a `feedback_submitted` PostHog event.
  *
  * Session ID is read from `window.__FEEDBACK_CONTEXT__ = { sessionId: "..." }`
@@ -35,6 +39,8 @@
     root.FeedbackWidget = api;
     if (typeof document !== "undefined") {
       var currentScript = document.currentScript;
+      // Now, not at DOMContentLoaded: window listeners run in registration order.
+      api.installKeyShield(window);
       var boot = function () {
         api.autoInit(currentScript);
       };
@@ -529,6 +535,7 @@
       if (closed) return;
       closed = true;
       state.open = false;
+      state.overlay = null;
       overlay.remove();
     }
 
@@ -544,13 +551,16 @@
     ].forEach(function (type) {
       overlay.addEventListener(type, isolate);
     });
-    overlay.addEventListener("keydown", function (event) {
+    function onKeydown(event) {
       if (event.key === "Escape") {
         close();
       } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !sendEl.disabled) {
         sendEl.click();
       }
-    });
+    }
+    overlay.addEventListener("keydown", onKeydown);
+    state.overlay = overlay;
+    state.onKeydown = onKeydown;
 
     function revalidate() {
       sendEl.disabled = sending || !(reaction || messageEl.value.trim());
@@ -647,7 +657,27 @@
     messageEl.focus();
   }
 
-  var state = { open: false, config: null };
+  var state = { open: false, config: null, overlay: null, onKeydown: null };
+
+  // stopPropagation() on the overlay comes too late for capture-phase game
+  // listeners, so stop the panel's keys at `window`. Typing and button
+  // activation are default actions and still happen.
+  function shieldKey(event) {
+    if (!state.overlay || !state.overlay.contains(event.target)) return;
+    event.stopImmediatePropagation();
+    // The event no longer reaches the overlay; run its shortcuts here.
+    if (event.type === "keydown") state.onKeydown(event);
+  }
+
+  var shielded = [];
+
+  function installKeyShield(win) {
+    if (!win || !win.addEventListener || shielded.indexOf(win) !== -1) return;
+    shielded.push(win);
+    ["keydown", "keyup", "keypress"].forEach(function (type) {
+      win.addEventListener(type, shieldKey, true);
+    });
+  }
 
   // Screenshot first (so the panel is not in it), then open the panel.
   function open(config) {
@@ -674,6 +704,7 @@
     if (state.config) return document.querySelector(".fw-btn");
     state.config = config;
 
+    installKeyShield(window);
     injectStyles();
     // Capture phase on window: a game that swallows keys still lets this through.
     window.addEventListener(
@@ -722,6 +753,7 @@
     submitPayload: submitPayload,
     init: init,
     open: open,
+    installKeyShield: installKeyShield,
     autoInit: autoInit,
     configFromScript: configFromScript,
     isConfigured: isConfigured,

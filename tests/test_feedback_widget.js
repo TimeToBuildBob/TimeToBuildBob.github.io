@@ -51,11 +51,18 @@ function fakeElement() {
       child.parent = this;
     },
     querySelector(selector) {
-      return (children[selector] ||= fakeElement());
+      if (!children[selector]) this.appendChild((children[selector] = fakeElement()));
+      return children[selector];
+    },
+    contains(node) {
+      while (node && node !== this) node = node.parent;
+      return node === this;
     },
     querySelectorAll: () => [],
     focus() {},
-    remove() {},
+    remove() {
+      this.removed = true;
+    },
     dispatch(type, init) {
       let stopped = false;
       const event = { type, target: null, stopPropagation: () => (stopped = true), ...init };
@@ -100,4 +107,53 @@ test("modal stops input events from reaching the page underneath", async (t) => 
   for (const type of types) body.addEventListener(type, () => leaked.push(type));
   for (const type of types) overlay.dispatch(type);
   assert.deepEqual(leaked, []);
+});
+
+test("capture-phase page listeners do not see keys typed into the panel", async (t) => {
+  const created = [];
+  const listeners = [];
+  const win = {
+    location: { href: "https://example.test/" },
+    addEventListener: (type, fn, capture) => listeners.push({ type, fn, capture }),
+  };
+  globalThis.document = {
+    body: fakeElement(),
+    createElement() {
+      const el = fakeElement();
+      created.push(el);
+      return el;
+    },
+    querySelectorAll: () => [],
+  };
+  globalThis.window = win;
+  t.after(() => {
+    delete globalThis.document;
+    delete globalThis.window;
+  });
+
+  widget.installKeyShield(win);
+  const seen = [];
+  for (const type of ["keydown", "keyup", "keypress"]) {
+    win.addEventListener(type, (e) => seen.push(`${e.type}:${e.key}`), true);
+  }
+  // Window capture listeners run first, in registration order.
+  function press(type, key, target) {
+    let stopped = false;
+    const event = { type, key, target, stopImmediatePropagation: () => (stopped = true) };
+    for (const l of listeners) {
+      if (!stopped && l.capture && l.type === type) l.fn(event);
+    }
+  }
+
+  await widget.open({ posthogKey: "phc_test" });
+  const overlay = created.find((el) => el.className === "fw-overlay");
+  const note = overlay.querySelector("#fw-message");
+
+  for (const type of ["keydown", "keyup", "keypress"]) press(type, "w", note);
+  assert.deepEqual(seen, []);
+  press("keydown", "w", document.body);
+  assert.deepEqual(seen, ["keydown:w"], "keys outside the panel still reach the page");
+
+  press("keydown", "Escape", note);
+  assert.equal(overlay.removed, true, "Escape still closes the panel");
 });
