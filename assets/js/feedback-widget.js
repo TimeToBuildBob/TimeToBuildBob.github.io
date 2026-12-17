@@ -561,6 +561,17 @@
         close();
       } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !sendEl.disabled) {
         sendEl.click();
+      } else if (event.key === "Tab") {
+        // Wrap Tab inside the panel: focus outside it is focus the game gets.
+        var items = overlay.querySelectorAll("button:not([disabled]),textarea,input");
+        if (!items.length) return;
+        var first = items[0];
+        var last = items[items.length - 1];
+        var active = document.activeElement;
+        if (event.shiftKey ? active === first || active === overlay : active === last) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
       }
     }
     overlay.addEventListener("keydown", onKeydown);

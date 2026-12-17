@@ -66,3 +66,24 @@ test('panel keeps its keys after a failed send without a screenshot', async ({ p
   await page.keyboard.press('Escape');
   await expect(page.locator('.fw-overlay')).toHaveCount(0);
 });
+
+test('Tab and Shift+Tab stay inside the panel', async ({ page }) => {
+  await page.setContent('<html><body><div style="height:400px">game</div></body></html>');
+  await page.addScriptTag({ path: join(__dirname, '../assets/js/feedback-widget.js') });
+  await page.evaluate(() => {
+    window.seen = [];
+    window.addEventListener('keydown', (e) => window.seen.push(e.key), true);
+    // Default button: true puts .fw-btn in the tab order before the panel.
+    FeedbackWidget.init({ posthogKey: 'phc_test' });
+    return FeedbackWidget.open();
+  });
+  const inPanel = () => page.evaluate(() => document.querySelector('.fw-overlay').contains(document.activeElement));
+  await page.locator('.fw-chip').first().focus();
+  await page.keyboard.press('Shift+Tab');
+  expect(await inPanel()).toBe(true);
+  await page.locator('#fw-cancel').focus(); // last enabled control: Send starts disabled
+  await page.keyboard.press('Tab');
+  expect(await inPanel()).toBe(true);
+  await page.keyboard.press('w');
+  expect(await page.evaluate(() => window.seen)).toEqual([]);
+});
