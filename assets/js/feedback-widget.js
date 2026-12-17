@@ -403,7 +403,7 @@
     "background:#1b1f27;color:#e8ecf3;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.28)}",
     ".fw-btn:hover{background:#242a34}",
     ".fw-overlay{position:fixed;inset:0;z-index:2147483001;display:flex;",
-    "align-items:center;justify-content:center;background:rgba(0,0,0,.55)}",
+    "align-items:center;justify-content:center;background:rgba(0,0,0,.55);outline:none}",
     ".fw-modal{width:min(420px,calc(100vw - 32px));background:#1b1f27;color:#e8ecf3;",
     "border:1px solid rgba(120,130,150,.35);border-radius:12px;padding:18px;",
     "font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;",
@@ -457,6 +457,10 @@
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
     overlay.setAttribute("aria-label", "Send feedback");
+    // Focusable, so a click on the heading or padding keeps focus in the
+    // panel instead of dropping it to <body>, where the key shield and the
+    // Escape shortcut would no longer see the panel's keys.
+    overlay.setAttribute("tabindex", "-1");
 
     var sessionId = resolveSessionId();
     var sessionRow = sessionId
@@ -557,6 +561,17 @@
         close();
       } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !sendEl.disabled) {
         sendEl.click();
+      } else if (event.key === "Tab") {
+        // Wrap Tab inside the panel: focus outside it is focus the game gets.
+        var items = overlay.querySelectorAll("button:not([disabled]),textarea,input");
+        if (!items.length) return;
+        var first = items[0];
+        var last = items[items.length - 1];
+        var active = document.activeElement;
+        if (event.shiftKey ? active === first || active === overlay : active === last) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
       }
     }
     overlay.addEventListener("keydown", onKeydown);
@@ -593,9 +608,18 @@
       if (event.target === overlay) close();
     });
 
+    // Disabling or hiding the focused element drops focus to <body>, where
+    // the key shield no longer sees the panel's keys; take it back. The
+    // browser moves focus lazily, so a still-focused disabled button counts.
+    function keepFocus() {
+      var active = document.activeElement;
+      if (!overlay.contains(active) || active.disabled) overlay.focus();
+    }
+
     sendEl.addEventListener("click", function () {
       sending = true;
       sendEl.disabled = true;
+      keepFocus();
       setStatus("Sending\u2026");
 
       var urlBox = overlay.querySelector("#fw-attach-url");
@@ -605,17 +629,21 @@
 
       var shotPromise = Promise.resolve(shot);
       if (attachScreenshot && !shot) {
+        var reveal = function () {
+          overlay.style.visibility = "";
+          keepFocus();
+        };
         overlay.style.visibility = "hidden";
         shotPromise = captureScreenshot().then(
           function (dataUrl) {
-            overlay.style.visibility = "";
+            reveal();
             // Kept so a failed send can retry without a second share prompt.
             shot = { dataUrl: dataUrl, method: "display_media" };
             return shot;
           },
           function () {
             // A declined or failed share must not lose the written feedback.
-            overlay.style.visibility = "";
+            reveal();
             return null;
           }
         );
