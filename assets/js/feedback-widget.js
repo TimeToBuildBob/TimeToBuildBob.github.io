@@ -216,6 +216,10 @@
     return Boolean(c.sink === "endpoint" ? c.endpoint : c.posthogKey);
   }
 
+  // Fetch rejects a keepalive request whose body exceeds 64 KiB, which any
+  // real screenshot does. Keep it only for small bodies.
+  var KEEPALIVE_MAX_BYTES = 60000;
+
   function submitPayload(payload, config) {
     if (config.sink === "endpoint") {
       return fetch(config.endpoint, {
@@ -239,11 +243,12 @@
       timestamp: new Date().toISOString(),
       properties: payload.properties,
     };
+    var text = JSON.stringify(body);
     return fetch(captureUrl({ posthogHost: config.posthogHost }), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      keepalive: true,
+      body: text,
+      keepalive: new TextEncoder().encode(text).length <= KEEPALIVE_MAX_BYTES,
     }).then(function (res) {
       if (!res.ok) throw new Error("posthog capture failed: " + res.status);
       return res;
@@ -284,44 +289,10 @@
   // ---- Canvas-first screenshots -------------------------------------------
   // Games render into a canvas, so we read it directly: no share dialog, and
   // it shows exactly what was on screen. A WebGL canvas created without
-  // preserveDrawingBuffer is cleared after each composite, so reading it later
-  // yields a blank image. The frame hook wraps requestAnimationFrame and runs
-  // queued captures right after the page's own frame callbacks, while the
-  // drawing buffer still holds the frame. Load this script before the game
-  // starts its loop (e.g. in <head>) so the hook sees every frame.
-  var frameHook = { installed: false, pending: [] };
-
-  function flushFrameCaptures() {
-    var queue = frameHook.pending;
-    frameHook.pending = [];
-    for (var i = 0; i < queue.length; i++) queue[i]();
-  }
-
-  function installFrameHook(win) {
-    var w = win || (typeof window !== "undefined" ? window : null);
-    if (!w || frameHook.installed || typeof w.requestAnimationFrame !== "function") {
-      return false;
-    }
-    var original = w.requestAnimationFrame.bind(w);
-    var scheduled = false;
-    w.requestAnimationFrame = function (callback) {
-      var id = original(callback);
-      if (!scheduled) {
-        // One flush per frame, registered after the page's callback. rAF
-        // callbacks run in registration order within a frame, so the flush
-        // reads the canvas after the game drew and before the composite
-        // clears a non-preserved WebGL buffer.
-        scheduled = true;
-        original(function () {
-          scheduled = false;
-          flushFrameCaptures();
-        });
-      }
-      return id;
-    };
-    frameHook.installed = true;
-    return true;
-  }
+  // preserveDrawingBuffer is cleared after each composite, so it must be read
+  // inside a frame, after the game has drawn. Frame callbacks run in
+  // registration order and a running loop has already queued its next one, so
+  // a callback registered now runs after every such loop has drawn.
 
   function findCaptureCanvas(doc) {
     var d = doc || (typeof document !== "undefined" ? document : null);
@@ -362,7 +333,8 @@
     return out.toDataURL("image/jpeg", SCREENSHOT_QUALITY);
   }
 
-  function captureCanvasShot(canvas) {
+  function captureCanvasShot(canvas, win) {
+    var w = win || (typeof window !== "undefined" ? window : null);
     return new Promise(function (resolve, reject) {
       var done = false;
       function grab() {
@@ -374,9 +346,9 @@
           reject(err);
         }
       }
-      if (frameHook.installed) {
-        frameHook.pending.push(grab);
-        // A paused game renders no frames; read whatever the buffer holds.
+      if (w && typeof w.requestAnimationFrame === "function") {
+        w.requestAnimationFrame(grab);
+        // A hidden page runs no frames; read whatever the buffer holds.
         setTimeout(grab, FRAME_CAPTURE_TIMEOUT_MS);
       } else {
         grab();
@@ -420,10 +392,10 @@
     ".fw-modal textarea{resize:vertical;min-height:88px}",
     ".fw-attach{margin-top:14px;border-top:1px solid rgba(120,130,150,.22);padding-top:12px}",
     ".fw-attach>span{font-size:12px;color:#9aa4b6}",
-    ".fw-check{display:flex;align-items:flex-start;gap:8px;margin-top:8px;",
+    ".fw-modal label.fw-check{display:flex;align-items:flex-start;gap:8px;margin-top:8px;",
     "font-size:12.5px;color:#c9d1de;cursor:pointer}",
-    ".fw-check input{margin:2px 0 0;width:auto}",
-    ".fw-check .fw-hint{display:block;color:#7d8798;font-size:11.5px}",
+    ".fw-modal label.fw-check input{margin:2px 0 0;width:auto}",
+    ".fw-modal label.fw-check .fw-hint{display:block;color:#7d8798;font-size:11.5px}",
     ".fw-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}",
     ".fw-actions button{font:inherit;padding:8px 14px;border-radius:7px;cursor:pointer}",
     ".fw-cancel{background:transparent;color:#9aa4b6;border:1px solid rgba(120,130,150,.35)}",
@@ -530,6 +502,7 @@
     var sendEl = overlay.querySelector("#fw-send");
     var statusEl = overlay.querySelector("#fw-status");
     var reaction = null;
+    var sending = false;
 
     function close() {
       state.open = false;
@@ -552,7 +525,7 @@
     });
 
     function revalidate() {
-      sendEl.disabled = !(reaction || messageEl.value.trim());
+      sendEl.disabled = sending || !(reaction || messageEl.value.trim());
     }
 
     function setStatus(text, isError) {
@@ -582,8 +555,9 @@
     });
 
     sendEl.addEventListener("click", function () {
+      sending = true;
       sendEl.disabled = true;
-      setStatus("Sending…");
+      setStatus("Sending\u2026");
 
       var urlBox = overlay.querySelector("#fw-attach-url");
       var sessionBox = overlay.querySelector("#fw-attach-session");
@@ -592,13 +566,15 @@
 
       var shotPromise = Promise.resolve(shot);
       if (attachScreenshot && !shot) {
-        setStatus("Waiting for screenshot permission…");
+        overlay.style.visibility = "hidden";
         shotPromise = captureScreenshot().then(
           function (dataUrl) {
+            overlay.style.visibility = "";
             return { dataUrl: dataUrl, method: "display_media" };
           },
           function () {
             // A declined or failed share must not lose the written feedback.
+            overlay.style.visibility = "";
             return null;
           }
         );
@@ -624,15 +600,16 @@
           if (attachScreenshot && !captured) {
             payload.properties.screenshot_error = "capture_declined_or_failed";
           }
-          setStatus("Sending…");
+          setStatus("Sending\u2026");
           return submitPayload(payload, config);
         })
         .then(function () {
-          setStatus("Thanks — feedback sent.");
+          setStatus("Thanks \u2014 feedback sent.");
           setTimeout(close, 700);
         })
         .catch(function (err) {
           setStatus("Could not send: " + err.message, true);
+          sending = false;
           sendEl.disabled = false;
         });
     });
@@ -668,7 +645,6 @@
     state.config = config;
 
     injectStyles();
-    installFrameHook();
     // Capture phase on window: a game that swallows keys still lets this through.
     window.addEventListener(
       "keydown",
@@ -721,7 +697,6 @@
     isConfigured: isConfigured,
     matchesHotkey: matchesHotkey,
     findCaptureCanvas: findCaptureCanvas,
-    installFrameHook: installFrameHook,
     captureCanvasShot: captureCanvasShot,
     scaledSize: scaledSize,
     REACTIONS: REACTIONS,
