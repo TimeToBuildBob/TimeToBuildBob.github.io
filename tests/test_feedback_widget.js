@@ -162,4 +162,13 @@ test("capture-phase page listeners do not see keys typed into the panel", async 
 
   press("keydown", "Escape", note);
   assert.equal(overlay.removed, true, "Escape still closes the panel");
+
+  // The closing key is still down: neither repeats nor release may leak.
+  seen.length = 0;
+  press("keydown", "Escape", document.body, { repeat: true });
+  press("keyup", "Escape", document.body);
+  assert.deepEqual(seen, []);
+  press("keydown", "Escape", document.body);
+  press("keyup", "Escape", document.body);
+  assert.deepEqual(seen, ["keydown:Escape", "keyup:Escape"], "a new press is the page's");
 });

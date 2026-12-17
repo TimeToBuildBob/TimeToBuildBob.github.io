@@ -667,19 +667,24 @@
 
   function shieldKey(event) {
     var key = event.code || event.key;
+    var inside = Boolean(state.overlay && state.overlay.contains(event.target));
+    if (event.type === "keydown" && !event.repeat) {
+      if (inside) pressedInPanel[key] = true;
+      else delete pressedInPanel[key];
+    }
     var typedHere = pressedInPanel[key];
     if (event.type === "keyup") delete pressedInPanel[key];
-    if (!state.overlay || !state.overlay.contains(event.target)) return;
+    // typedHere without inside: the key that closed the panel, still going up.
+    if (!inside && !typedHere) return;
     // A key held since before the panel took focus (auto-repeats included):
     // the page saw it go down, so it must see it come up or it stays stuck.
     if (event.type === "keyup" && !typedHere) {
       event.fwHeldKeyRelease = true;
       return;
     }
-    if (event.type === "keydown" && !event.repeat) pressedInPanel[key] = true;
     event.stopImmediatePropagation();
     // The event no longer reaches the overlay; run its shortcuts here.
-    if (event.type === "keydown") state.onKeydown(event);
+    if (inside && event.type === "keydown") state.onKeydown(event);
   }
 
   var shielded = [];
