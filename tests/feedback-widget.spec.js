@@ -46,3 +46,23 @@ test('panel keeps its keys after the share picker hid it and the send failed', a
   await page.keyboard.press('Escape');
   await expect(page.locator('.fw-overlay')).toHaveCount(0);
 });
+
+test('panel keeps its keys after a failed send without a screenshot', async ({ page }) => {
+  await page.route('https://feedback.example.test/**', (route) => route.fulfill({ status: 500, body: 'no' }));
+  await page.setContent('<html><body><div style="height:400px">game</div></body></html>');
+  await page.addScriptTag({ path: join(__dirname, '../assets/js/feedback-widget.js') });
+  await page.evaluate(() => {
+    window.seen = [];
+    window.addEventListener('keydown', (e) => window.seen.push(e.key), true);
+    FeedbackWidget.init({ endpoint: 'https://feedback.example.test/e', button: false });
+    return FeedbackWidget.open();
+  });
+  await page.locator('#fw-message').fill('broken');
+  // Disabling the focused Send button while sending moves focus to <body>.
+  await page.locator('#fw-send').click();
+  await expect(page.locator('#fw-status')).toContainText('Could not send');
+  await page.keyboard.press('w');
+  expect(await page.evaluate(() => window.seen)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.fw-overlay')).toHaveCount(0);
+});

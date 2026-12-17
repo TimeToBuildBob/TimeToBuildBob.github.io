@@ -597,9 +597,18 @@
       if (event.target === overlay) close();
     });
 
+    // Disabling or hiding the focused element drops focus to <body>, where
+    // the key shield no longer sees the panel's keys; take it back. The
+    // browser moves focus lazily, so a still-focused disabled button counts.
+    function keepFocus() {
+      var active = document.activeElement;
+      if (!overlay.contains(active) || active.disabled) overlay.focus();
+    }
+
     sendEl.addEventListener("click", function () {
       sending = true;
       sendEl.disabled = true;
+      keepFocus();
       setStatus("Sending\u2026");
 
       var urlBox = overlay.querySelector("#fw-attach-url");
@@ -609,11 +618,9 @@
 
       var shotPromise = Promise.resolve(shot);
       if (attachScreenshot && !shot) {
-        // Hiding the focused Send button drops focus to <body>; take it back
-        // so a failed send leaves the panel holding its keys.
         var reveal = function () {
           overlay.style.visibility = "";
-          overlay.focus();
+          keepFocus();
         };
         overlay.style.visibility = "hidden";
         shotPromise = captureScreenshot().then(
