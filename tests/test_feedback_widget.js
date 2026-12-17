@@ -137,9 +137,9 @@ test("capture-phase page listeners do not see keys typed into the panel", async 
     win.addEventListener(type, (e) => seen.push(`${e.type}:${e.key}`), true);
   }
   // Window capture listeners run first, in registration order.
-  function press(type, key, target) {
+  function press(type, key, target, init) {
     let stopped = false;
-    const event = { type, key, target, stopImmediatePropagation: () => (stopped = true) };
+    const event = { type, key, target, stopImmediatePropagation: () => (stopped = true), ...init };
     for (const l of listeners) {
       if (!stopped && l.capture && l.type === type) l.fn(event);
     }
@@ -153,6 +153,12 @@ test("capture-phase page listeners do not see keys typed into the panel", async 
   assert.deepEqual(seen, []);
   press("keydown", "w", document.body);
   assert.deepEqual(seen, ["keydown:w"], "keys outside the panel still reach the page");
+
+  // Held before the panel opened: auto-repeats and the release land in it.
+  seen.length = 0;
+  press("keydown", "d", note, { repeat: true });
+  press("keyup", "d", note);
+  assert.deepEqual(seen, ["keyup:d"], "the page must see the release");
 
   press("keydown", "Escape", note);
   assert.equal(overlay.removed, true, "Escape still closes the panel");

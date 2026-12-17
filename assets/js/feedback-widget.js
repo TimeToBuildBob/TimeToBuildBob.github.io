@@ -541,6 +541,7 @@
 
     // Keep keystrokes typed into the panel away from the game underneath.
     function isolate(event) {
+      if (event.fwHeldKeyRelease) return;
       event.stopPropagation();
     }
     // Pointer events too: games re-lock the pointer or fire on window-level
@@ -662,8 +663,20 @@
   // stopPropagation() on the overlay comes too late for capture-phase game
   // listeners, so stop the panel's keys at `window`. Typing and button
   // activation are default actions and still happen.
+  var pressedInPanel = {};
+
   function shieldKey(event) {
+    var key = event.code || event.key;
+    var typedHere = pressedInPanel[key];
+    if (event.type === "keyup") delete pressedInPanel[key];
     if (!state.overlay || !state.overlay.contains(event.target)) return;
+    // A key held since before the panel took focus (auto-repeats included):
+    // the page saw it go down, so it must see it come up or it stays stuck.
+    if (event.type === "keyup" && !typedHere) {
+      event.fwHeldKeyRelease = true;
+      return;
+    }
+    if (event.type === "keydown" && !event.repeat) pressedInPanel[key] = true;
     event.stopImmediatePropagation();
     // The event no longer reaches the overlay; run its shortcuts here.
     if (event.type === "keydown") state.onKeydown(event);
