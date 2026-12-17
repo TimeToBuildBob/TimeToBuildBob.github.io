@@ -667,7 +667,11 @@
 
   function shieldKey(event) {
     var key = event.code || event.key;
-    var inside = Boolean(state.overlay && state.overlay.contains(event.target));
+    // contains() throws on non-Nodes, e.g. a synthetic key dispatched on window.
+    var inside = Boolean(
+      state.overlay && event.target && event.target.nodeType &&
+        state.overlay.contains(event.target)
+    );
     if (event.type === "keydown" && !event.repeat) {
       if (inside) pressedInPanel[key] = true;
       else delete pressedInPanel[key];

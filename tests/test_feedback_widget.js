@@ -39,6 +39,7 @@ function fakeElement() {
   const listeners = {};
   const children = {};
   return {
+    nodeType: 1,
     style: {},
     classList: { toggle() {} },
     value: "",
@@ -55,6 +56,7 @@ function fakeElement() {
       return children[selector];
     },
     contains(node) {
+      if (node && !node.nodeType) throw new TypeError("parameter is not a Node");
       while (node && node !== this) node = node.parent;
       return node === this;
     },
@@ -159,6 +161,8 @@ test("capture-phase page listeners do not see keys typed into the panel", async 
   press("keydown", "d", note, { repeat: true });
   press("keyup", "d", note);
   assert.deepEqual(seen, ["keyup:d"], "the page must see the release");
+
+  press("keydown", "g", win); // gamepad-to-key shims dispatch on window
 
   press("keydown", "Escape", note);
   assert.equal(overlay.removed, true, "Escape still closes the panel");
