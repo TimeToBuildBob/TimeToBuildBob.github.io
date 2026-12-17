@@ -609,17 +609,23 @@
 
       var shotPromise = Promise.resolve(shot);
       if (attachScreenshot && !shot) {
+        // Hiding the focused Send button drops focus to <body>; take it back
+        // so a failed send leaves the panel holding its keys.
+        var reveal = function () {
+          overlay.style.visibility = "";
+          overlay.focus();
+        };
         overlay.style.visibility = "hidden";
         shotPromise = captureScreenshot().then(
           function (dataUrl) {
-            overlay.style.visibility = "";
+            reveal();
             // Kept so a failed send can retry without a second share prompt.
             shot = { dataUrl: dataUrl, method: "display_media" };
             return shot;
           },
           function () {
             // A declined or failed share must not lose the written feedback.
-            overlay.style.visibility = "";
+            reveal();
             return null;
           }
         );
