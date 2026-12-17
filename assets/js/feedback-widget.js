@@ -65,6 +65,13 @@
     { id: "idea", label: "Idea", type: "feature" },
   ];
 
+  // Set by the user's choices or the embed tag; host properties cannot
+  // override them, or an unchecked box would not mean "not sent".
+  var RESERVED_PROPERTIES = [
+    "message", "url", "$current_url", "session_id", "screenshot",
+    "screenshot_attached", "screenshot_method", "project", "feedback_token",
+  ];
+
   function reactionById(id) {
     for (var i = 0; i < REACTIONS.length; i++) {
       if (REACTIONS[i].id === id) return REACTIONS[i];
@@ -180,7 +187,12 @@
     var extra = hostContext(o.win).properties;
     if (extra && typeof extra === "object") {
       for (var key in extra) {
-        if (Object.prototype.hasOwnProperty.call(extra, key)) props[key] = extra[key];
+        if (
+          Object.prototype.hasOwnProperty.call(extra, key) &&
+          RESERVED_PROPERTIES.indexOf(key) === -1
+        ) {
+          props[key] = extra[key];
+        }
       }
     }
     return { event: "feedback_submitted", properties: props };
