@@ -262,27 +262,31 @@
     return navigator.mediaDevices
       .getDisplayMedia({ video: { displaySurface: "browser" }, audio: false })
       .then(function (stream) {
-        var track = stream.getVideoTracks()[0];
+        function stop() {
+          stream.getTracks().forEach(function (t) {
+            t.stop();
+          });
+        }
         var video = document.createElement("video");
         video.muted = true;
         video.srcObject = stream;
-        return video.play().then(function () {
-          return new Promise(function (resolve) {
-            setTimeout(resolve, 80);
-          }).then(function () {
+        return video
+          .play()
+          .then(function () {
+            return new Promise(function (resolve) {
+              setTimeout(resolve, 80);
+            });
+          })
+          .then(function () {
             var canvas = document.createElement("canvas");
             var scale = Math.min(1, SCREENSHOT_MAX_WIDTH / (video.videoWidth || 1));
             canvas.width = Math.max(1, Math.round((video.videoWidth || 1) * scale));
             canvas.height = Math.max(1, Math.round((video.videoHeight || 1) * scale));
             var ctx = canvas.getContext("2d");
             if (ctx) ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            stream.getTracks().forEach(function (t) {
-              t.stop();
-            });
-            if (track) track.stop();
             return canvas.toDataURL("image/jpeg", SCREENSHOT_QUALITY);
-          });
-        });
+          })
+          .finally(stop);
       });
   }
 
@@ -504,7 +508,11 @@
     var reaction = null;
     var sending = false;
 
+    var closed = false;
+
     function close() {
+      if (closed) return;
+      closed = true;
       state.open = false;
       overlay.remove();
     }
@@ -570,7 +578,9 @@
         shotPromise = captureScreenshot().then(
           function (dataUrl) {
             overlay.style.visibility = "";
-            return { dataUrl: dataUrl, method: "display_media" };
+            // Kept so a failed send can retry without a second share prompt.
+            shot = { dataUrl: dataUrl, method: "display_media" };
+            return shot;
           },
           function () {
             // A declined or failed share must not lose the written feedback.
