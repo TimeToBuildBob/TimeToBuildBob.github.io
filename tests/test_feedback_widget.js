@@ -1,6 +1,5 @@
 // Run with: node --test tests/test_feedback_widget.js
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { test } = require("node:test");
 
@@ -35,11 +34,70 @@ test("host envelope cannot override fields set by the user or embed tag", () => 
   assert.equal(properties.build, "abc123"); // non-reserved keys still pass through
 });
 
-test("modal stops pointer events from reaching the page underneath", () => {
-  // openModal needs a DOM; assert on the isolated event list in source.
-  const src = readFileSync(widgetPath, "utf8");
-  const block = src.slice(src.indexOf("function isolate"), src.indexOf('overlay.addEventListener("keydown"'));
-  for (const type of ["mousedown", "mouseup", "click", "pointerdown", "pointerup", "wheel"]) {
-    assert.ok(block.includes(`"${type}"`), `${type} must be isolated`);
-  }
+// Just enough DOM to open the panel and bubble events out of it.
+function fakeElement() {
+  const listeners = {};
+  const children = {};
+  return {
+    style: {},
+    classList: { toggle() {} },
+    value: "",
+    parent: null,
+    setAttribute() {},
+    addEventListener(type, fn) {
+      (listeners[type] ||= []).push(fn);
+    },
+    appendChild(child) {
+      child.parent = this;
+    },
+    querySelector(selector) {
+      return (children[selector] ||= fakeElement());
+    },
+    querySelectorAll: () => [],
+    focus() {},
+    remove() {},
+    dispatch(type, init) {
+      let stopped = false;
+      const event = { type, target: null, stopPropagation: () => (stopped = true), ...init };
+      for (let node = this; node && !stopped; node = node.parent) {
+        for (const fn of node.listenersFor(type)) fn(event);
+      }
+    },
+    listenersFor: (type) => listeners[type] || [],
+  };
+}
+
+test("modal stops input events from reaching the page underneath", async (t) => {
+  const body = fakeElement();
+  const created = [];
+  globalThis.document = {
+    body,
+    createElement() {
+      const el = fakeElement();
+      created.push(el);
+      return el;
+    },
+    querySelectorAll: () => [],
+  };
+  globalThis.window = { location: { href: "https://example.test/" } };
+  let overlay;
+  t.after(() => {
+    // The widget keeps module-level "open" state; close it for later tests.
+    overlay?.dispatch("keydown", { key: "Escape" });
+    delete globalThis.document;
+    delete globalThis.window;
+  });
+
+  assert.equal(await widget.open({ posthogKey: "phc_test" }), true);
+  overlay = created.find((el) => el.className === "fw-overlay");
+  assert.equal(overlay.parent, body);
+
+  const types = [
+    "keydown", "keyup", "keypress", "mousedown", "mouseup", "click",
+    "pointerdown", "pointerup", "wheel",
+  ];
+  const leaked = [];
+  for (const type of types) body.addEventListener(type, () => leaked.push(type));
+  for (const type of types) overlay.dispatch(type);
+  assert.deepEqual(leaked, []);
 });
