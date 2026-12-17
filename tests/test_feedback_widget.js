@@ -56,9 +56,9 @@ function fakeElement() {
     querySelectorAll: () => [],
     focus() {},
     remove() {},
-    dispatch(type) {
+    dispatch(type, init) {
       let stopped = false;
-      const event = { type, target: null, stopPropagation: () => (stopped = true) };
+      const event = { type, target: null, stopPropagation: () => (stopped = true), ...init };
       for (let node = this; node && !stopped; node = node.parent) {
         for (const fn of node.listenersFor(type)) fn(event);
       }
@@ -80,13 +80,16 @@ test("modal stops input events from reaching the page underneath", async (t) => 
     querySelectorAll: () => [],
   };
   globalThis.window = { location: { href: "https://example.test/" } };
+  let overlay;
   t.after(() => {
+    // The widget keeps module-level "open" state; close it for later tests.
+    overlay?.dispatch("keydown", { key: "Escape" });
     delete globalThis.document;
     delete globalThis.window;
   });
 
   assert.equal(await widget.open({ posthogKey: "phc_test" }), true);
-  const overlay = created.find((el) => el.className === "fw-overlay");
+  overlay = created.find((el) => el.className === "fw-overlay");
   assert.equal(overlay.parent, body);
 
   const types = [
