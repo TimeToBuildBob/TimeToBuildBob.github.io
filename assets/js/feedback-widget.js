@@ -70,6 +70,8 @@
   var RESERVED_PROPERTIES = [
     "message", "url", "$current_url", "session_id", "screenshot",
     "screenshot_attached", "screenshot_method", "project", "feedback_token",
+    "feedback_type", "reaction", "source", "environment", "widget_version",
+    "screenshot_error",
   ];
 
   function reactionById(id) {
@@ -534,7 +536,12 @@
     function isolate(event) {
       event.stopPropagation();
     }
-    ["keydown", "keyup", "keypress"].forEach(function (type) {
+    // Pointer events too: games re-lock the pointer or fire on window-level
+    // mousedown/click, which the panel's own clicks would otherwise trigger.
+    [
+      "keydown", "keyup", "keypress", "mousedown", "mouseup", "click",
+      "pointerdown", "pointerup", "wheel",
+    ].forEach(function (type) {
       overlay.addEventListener(type, isolate);
     });
     overlay.addEventListener("keydown", function (event) {
