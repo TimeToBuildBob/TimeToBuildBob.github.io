@@ -5,7 +5,7 @@
  * file: no build step, no framework, no npm dependency. This file is served
  * publicly, so keep comments free of private paths and hosts.
  *
- *   <script src="/feedback-widget.js"
+ *   <script src="https://timetobuildbob.com/assets/js/feedback-widget.js"
  *           data-posthog-key="phc_..."
  *           data-posthog-host="https://eu.i.posthog.com"
  *           data-source="my-page"
