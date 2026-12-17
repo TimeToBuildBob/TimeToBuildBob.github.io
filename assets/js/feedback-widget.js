@@ -203,8 +203,9 @@
       endpoint: endpoint,
       sink: endpoint ? "endpoint" : "posthog",
       project: dataAttr(script, "project"),
-      // Per-project secret a consumer can require before trusting an item.
-      // The PostHog key is public, so the project id alone proves nothing.
+      // Per-project token a consumer can require. It is only as private as
+      // this page's HTML: it proves the sender could load the app, nothing
+      // more. Do not treat it as authentication for a publicly reachable app.
       token: dataAttr(script, "token"),
       hotkey: dataAttr(script, "hotkey") || DEFAULT_HOTKEY,
       button: dataAttr(script, "button") !== "off",
