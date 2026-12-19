@@ -42,12 +42,12 @@ class LibraryTest < Minitest::Test
         system('git', '-C', dir, 'add', '.', exception: true)
         env = {'GIT_AUTHOR_DATE' => '2026-03-04T12:00:00Z', 'GIT_COMMITTER_DATE' => '2026-03-04T12:00:00Z'}
         system(env, 'git', '-C', dir, '-c', 'user.name=Test', '-c', 'user.email=test@example.com',
-               '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'content', exception: true)
+               '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'content', exception: true)
         File.write(File.join(dir, 'demos/new-demo/game.js'), 'updated implementation')
         system('git', '-C', dir, 'add', '.', exception: true)
         later = {'GIT_AUTHOR_DATE' => '2026-03-05T12:00:00Z', 'GIT_COMMITTER_DATE' => '2026-03-05T12:00:00Z'}
         system(later, 'git', '-C', dir, '-c', 'user.name=Test', '-c', 'user.email=test@example.com',
-               '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'implementation', exception: true)
+               '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'implementation', exception: true)
       end
       site = OpenStruct.new(
         source: dir, data: data, pages: [],
@@ -147,6 +147,24 @@ class LibraryTest < Minitest::Test
     assert_equal '2026-03-05', items.fetch('new-demo')['updated']
     assert_equal '2026-01-01', items.fetch('tool')['created']
     assert_equal '2026-02-01', items.fetch('wiki-guide')['created']
+  end
+
+  def test_explicit_updated_override_can_correct_a_git_date_backwards
+    site = generate(history: true, files: {'demos/new-demo/index.html' => '<title>Demo</title>'},
+      data: {'library' => {'overrides' => {'new-demo' => {
+        'created' => '2026-01-01', 'updated' => '2026-02-01'}}}})
+    assert_equal '2026-02-01', json(site)['items'].first['updated']
+  end
+
+  def test_missing_git_executable_retains_front_matter_fallback
+    original_path = ENV['PATH']
+    ENV['PATH'] = '/nonexistent-library-test-path'
+    project = doc('/projects/tool/', 'title' => 'Tool', 'excerpt' => 'A tool.', 'date' => '2026-01-01')
+    project.relative_path = '_projects/tool.md'
+    site = generate(projects: [project], files: {'_projects/tool.md' => 'project'})
+    assert_equal '2026-01-01', json(site)['items'].first['updated']
+  ensure
+    ENV['PATH'] = original_path
   end
 
   def test_a_dead_link_or_unknown_kind_fails_the_build

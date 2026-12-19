@@ -30,6 +30,7 @@ module Library
     def generate(site)
       @site = site
       @published = nil
+      @modified = nil
       @config = site.data['library'] || {}
       items = build
       site.data['library_items'] = items
@@ -53,6 +54,7 @@ module Library
       (@config['overrides'] || {}).each do |id, entry|
         raise "library.yml overrides unknown item #{id}" unless items[id]
         merge(items, id, entry)
+        items[id]['updated'] = entry['updated'] if entry.key?('updated')
       end
       items.values.map { |item| finish(item) }.sort_by { |item| [-Date.parse(item['created']).jd, item['id']] }
     end
@@ -156,7 +158,7 @@ module Library
       unless @modified
         @modified = {}
         output, status = Open3.capture2('git', '-C', @site.source, 'log',
-                                       '--format=%x00DATE:%cs%x00', '--name-only', '-z',
+                                       '--format=%x00DATE:%cs%x00', '--name-only', '--no-renames', '-z',
                                        '--', '_knowledge', '_projects', 'demos', err: File::NULL)
         if status.success?
           date = nil
@@ -176,6 +178,8 @@ module Library
         end
       end
       @modified[path.delete_prefix('/')]
+    rescue Errno::ENOENT
+      nil
     end
 
     def demo_modified(url)
