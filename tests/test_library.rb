@@ -40,7 +40,7 @@ class LibraryTest < Minitest::Test
       if history
         system('git', '-C', dir, 'init', '-q', exception: true)
         system('git', '-C', dir, 'add', '.', exception: true)
-        env = {'GIT_AUTHOR_DATE' => '2026-03-04T12:00:00Z', 'GIT_COMMITTER_DATE' => '2026-03-04T12:00:00Z'}
+        env = {'GIT_AUTHOR_DATE' => '2026-03-03T23:30:00-05:00', 'GIT_COMMITTER_DATE' => '2026-03-03T23:30:00-05:00'}
         system(env, 'git', '-C', dir, '-c', 'user.name=Test', '-c', 'user.email=test@example.com',
                '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'content', exception: true)
         File.write(File.join(dir, 'demos/new-demo/game.js'), 'updated implementation')
@@ -52,7 +52,7 @@ class LibraryTest < Minitest::Test
       site = OpenStruct.new(
         source: dir, data: data, pages: [],
         static_files: (files.keys - excluded).map { |path| OpenStruct.new(relative_path: "/#{path}") }, limit_posts: limit_posts, time: Time.utc(2026, 12, 20, 10),
-        config: {'url' => 'https://example.com'},
+        config: {'url' => 'https://example.com', 'timezone' => 'UTC'},
         collections: {'projects' => OpenStruct.new(docs: projects), 'knowledge' => OpenStruct.new(docs: knowledge)}
       )
       Library::Generator.new.generate(site)
