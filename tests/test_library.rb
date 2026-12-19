@@ -31,11 +31,23 @@ class LibraryTest < Minitest::Test
 
   def doc(url, data) = OpenStruct.new(url: url, data: data)
 
-  def generate(files: {}, data: {}, projects: [], knowledge: [], excluded: [], limit_posts: 0)
+  def generate(files: {}, data: {}, projects: [], knowledge: [], excluded: [], limit_posts: 0, history: false)
     Dir.mktmpdir do |dir|
       files.each do |path, body|
         FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
         File.write(File.join(dir, path), body)
+      end
+      if history
+        system('git', '-C', dir, 'init', '-q', exception: true)
+        system('git', '-C', dir, 'add', '.', exception: true)
+        env = {'GIT_AUTHOR_DATE' => '2026-03-04T12:00:00Z', 'GIT_COMMITTER_DATE' => '2026-03-04T12:00:00Z'}
+        system(env, 'git', '-C', dir, '-c', 'user.name=Test', '-c', 'user.email=test@example.com',
+               '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'content', exception: true)
+        File.write(File.join(dir, 'demos/new-demo/game.js'), 'updated implementation')
+        system('git', '-C', dir, 'add', '.', exception: true)
+        later = {'GIT_AUTHOR_DATE' => '2026-03-05T12:00:00Z', 'GIT_COMMITTER_DATE' => '2026-03-05T12:00:00Z'}
+        system(later, 'git', '-C', dir, '-c', 'user.name=Test', '-c', 'user.email=test@example.com',
+               '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'implementation', exception: true)
       end
       site = OpenStruct.new(
         source: dir, data: data, pages: [],
@@ -117,6 +129,24 @@ class LibraryTest < Minitest::Test
     items = json(generate(files: {'dash/index.html' => 'generated 2026-12-19', 'newer/index.html' => ''}, data: {'library' => {'items' => entries}}))['items']
     assert_equal %w[newer dash], items.map { |item| item['id'] }
     assert_equal '2026-12-19', items.last['updated']
+  end
+
+  def test_content_updated_dates_come_from_git_without_changing_creation_dates
+    project = doc('/projects/tool/', 'title' => 'Tool', 'excerpt' => 'A tool.', 'date' => '2026-01-01')
+    project.relative_path = '_projects/tool.md'
+    article = doc('/wiki/guide/', 'title' => 'Guide', 'description' => 'A guide.', 'date_published' => '2026-02-01')
+    article.relative_path = '_knowledge/guide.md'
+    site = generate(history: true, projects: [project], knowledge: [article], files: {
+      '_projects/tool.md' => 'project', '_knowledge/guide.md' => 'wiki',
+      'demos/new-demo/index.html' => '<title>Demo</title>'
+    }, data: {'demos' => [{'url' => '/demos/new-demo/', 'title' => 'Demo',
+      'description' => 'Demo.', 'date' => '2026-01-02'}]})
+    items = json(site)['items'].to_h { |item| [item['id'], item] }
+    assert_equal '2026-03-04', items.fetch('tool')['updated']
+    assert_equal '2026-03-04', items.fetch('wiki-guide')['updated']
+    assert_equal '2026-03-05', items.fetch('new-demo')['updated']
+    assert_equal '2026-01-01', items.fetch('tool')['created']
+    assert_equal '2026-02-01', items.fetch('wiki-guide')['created']
   end
 
   def test_a_dead_link_or_unknown_kind_fails_the_build
