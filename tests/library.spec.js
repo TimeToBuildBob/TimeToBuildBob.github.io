@@ -75,7 +75,7 @@ for (const kind of ['video', 'track']) {
     for (const item of media) {
       const player = page.locator(`[id="${item.id}"] ${kind === 'video' ? 'video' : 'audio'}`);
       await expect(player).toHaveAttribute('src', item.media);
-      await expect(player).toHaveAttribute('controls', '');
+      await expect(player).toHaveJSProperty('controls', true);
       await expect(player).toHaveAttribute('preload', 'none');
     }
   });

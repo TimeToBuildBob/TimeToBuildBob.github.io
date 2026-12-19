@@ -11,10 +11,11 @@ from urllib.request import Request, urlopen
 
 def check(item, site_dir=None):
     url = item["media"]
-    with urlopen(Request(url, method="HEAD"), timeout=60) as response:
+    headers = {"User-Agent": "Bob-Library-Media-Check/1.0"}
+    with urlopen(Request(url, method="HEAD", headers=headers), timeout=60) as response:
         assert response.status == 200, (url, response.status)
         assert response.headers.get_content_type().startswith(("video/", "audio/")), url
-    with urlopen(Request(url, headers={"Range": "bytes=0-1"}), timeout=60) as response:
+    with urlopen(Request(url, headers={**headers, "Range": "bytes=0-1"}), timeout=60) as response:
         assert response.status == 206, (url, response.status)
         assert response.headers.get_content_type().startswith(("video/", "audio/")), url
         assert response.headers.get("Content-Range", "").startswith("bytes 0-1/"), url
@@ -24,7 +25,7 @@ def check(item, site_dir=None):
         if site_dir and urlparse(thumbnail).netloc == "timetobuildbob.com":
             assert (site_dir / urlparse(thumbnail).path.lstrip("/")).is_file(), thumbnail
         else:
-            with urlopen(thumbnail, timeout=60) as response:
+            with urlopen(Request(thumbnail, headers=headers), timeout=60) as response:
                 assert response.status == 200, (thumbnail, response.status)
     return f"{item['id']}: 200, Range 206, media content type, thumbnail OK"
 
