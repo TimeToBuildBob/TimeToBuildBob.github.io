@@ -45,8 +45,9 @@ blog-linked hashed replacement is listed. No historical objects were deleted.
 
 After building, run `LIBRARY_SITE=_site ruby tests/test_library.rb` and
 `npx playwright test tests/library.spec.js`. The browser tests exercise both media
-filters, the empty Tracks collection, mobile/desktop layout, poster loading and
-actual playback of the August story cut. The generator tests also cover an audio
+filters, the empty Tracks collection, mobile/desktop layout and poster loading.
+Set `LIBRARY_MEDIA_NETWORK=1` to also test actual R2 playback of the August story
+cut (opt-in so an R2 outage does not fail the offline suite). The generator tests also cover an audio
 entry with `kind: track` even while the public audio collection is empty.
 
 Run `python3 scripts/check_library_media.py _site/library.json --site-dir _site`

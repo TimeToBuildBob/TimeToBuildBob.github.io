@@ -228,7 +228,8 @@ class LibraryTest < Minitest::Test
   def test_a_dead_link_or_unknown_kind_fails_the_build
     entry = {'id' => 'a', 'title' => 'A', 'kind' => 'report', 'url' => '/gone/', 'created' => '2026-01-01'}
     assert_raises(RuntimeError) { generate(data: {'library' => {'items' => [entry]}}) }
-    assert_raises(RuntimeError) { generate(files: {'gone/index.html' => ''}, data: {'library' => {'items' => [entry.merge('kind' => 'video')]}}) }
+    error = assert_raises(RuntimeError) { generate(files: {'gone/index.html' => ''}, data: {'library' => {'items' => [entry.merge('kind' => 'podcast')]}}) }
+    assert_match(/kind must be one of/, error.message)
     assert_raises(RuntimeError) { generate(data: {'library' => {'overrides' => {'typo' => {'title' => 'x'}}}}) }
   end
 end

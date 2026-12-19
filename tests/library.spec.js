@@ -82,6 +82,7 @@ for (const kind of ['video', 'track']) {
 }
 
 test('a published video actually loads and plays', async ({ page }) => {
+  test.skip(process.env.LIBRARY_MEDIA_NETWORK !== '1', 'explicit R2 integration check');
   await page.goto('/library/?kind=video');
   const player = page.locator('#gptme-story-cut-20260813-02e8-53330d1e video');
   await player.evaluate(async video => { video.muted = true; await video.play(); });
