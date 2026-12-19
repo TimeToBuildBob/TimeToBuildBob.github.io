@@ -31,14 +31,15 @@ class LibraryTest < Minitest::Test
 
   def doc(url, data) = OpenStruct.new(url: url, data: data)
 
-  def generate(files: {}, data: {}, projects: [], knowledge: [], limit_posts: 0)
+  def generate(files: {}, data: {}, projects: [], knowledge: [], excluded: [], limit_posts: 0)
     Dir.mktmpdir do |dir|
       files.each do |path, body|
         FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
         File.write(File.join(dir, path), body)
       end
       site = OpenStruct.new(
-        source: dir, data: data, pages: [], limit_posts: limit_posts, time: Time.utc(2026, 12, 20, 10),
+        source: dir, data: data, pages: [],
+        static_files: (files.keys - excluded).map { |path| OpenStruct.new(relative_path: "/#{path}") }, limit_posts: limit_posts, time: Time.utc(2026, 12, 20, 10),
         config: {'url' => 'https://example.com'},
         collections: {'projects' => OpenStruct.new(docs: projects), 'knowledge' => OpenStruct.new(docs: knowledge)}
       )
@@ -65,6 +66,27 @@ class LibraryTest < Minitest::Test
     assert_equal({'titled' => %w[Titled Titled], 'bare' => %w[bare bare], 'blank' => %w[blank blank]},
                  items.to_h { |item| [item['id'], item.values_at('title', 'description')] })
     assert(Jekyll.logger.warnings.any? { |message| message.include?('titled has no description') })
+  end
+
+  def test_a_demo_excluded_from_the_build_is_not_listed
+    files = {'demos/a/index.html' => '<title>A</title>', 'demos/a-src/index.html' => '<title>A</title>'}
+    site = generate(files: files, excluded: ['demos/a-src/index.html'])
+    assert_equal %w[a], site.data['library_items'].map { |item| item['id'] }
+    entry = {'id' => 'x', 'title' => 'X', 'kind' => 'report', 'url' => '/demos/a-src/', 'created' => '2026-01-01'}
+    assert_raises(RuntimeError) { generate(files: files, excluded: ['demos/a-src/index.html'], data: {'library' => {'items' => [entry]}}) }
+  end
+
+  def test_two_demos_with_one_name_are_both_listed
+    items = json(generate(files: {'demos/foo.html' => '<title>One</title>', 'demos/foo/index.html' => '<title>Two</title>'}))['items']
+    assert_equal({'foo' => 'https://example.com/demos/foo.html', 'foo-demo' => 'https://example.com/demos/foo/'},
+                 items.to_h { |item| item.values_at('id', 'url') })
+  end
+
+  def test_an_unlinked_demo_joins_its_project_without_overwriting_it
+    project = doc('/projects/foo/', 'title' => 'Foo', 'excerpt' => 'A tool.', 'date' => Time.utc(2026, 1, 1), 'tags' => ['cli'])
+    items = json(generate(files: {'demos/foo/index.html' => '<title>foo demo page</title>'}, projects: [project]))['items']
+    assert_equal [['Foo', 'app', 'A tool.', 'https://example.com/demos/foo/', 'https://example.com/projects/foo/']],
+                 items.map { |item| item.values_at('title', 'kind', 'description', 'url', 'page') }
   end
 
   def test_project_and_demo_with_one_slug_are_one_item
@@ -123,9 +145,18 @@ class BuiltLibraryTest < Minitest::Test
     end
   end
 
+  def test_every_link_is_a_page_in_the_build
+    external = config['items'].select { |item| item['external'] }.map { |item| item['id'] }
+    dead = @items.reject { |item| external.include?(item['id']) }.flat_map { |item| [item['url'], item['page']] }.compact
+                 .reject { |url| File.file?(File.join(SITE, url.delete_prefix(HOST).sub(/\/\z/, '/index.html'))) }
+    assert_empty dead
+  end
+
+  def config = YAML.safe_load_file(File.join(ROOT, '_data/library.yml'), permitted_classes: [Date])
+
   def test_every_project_and_demo_page_is_listed
     listed = @items.flat_map { |item| [item['url'], item['page']] }.compact.map { |url| url.delete_prefix(HOST.chomp('/')) }
-    skipped = YAML.safe_load_file(File.join(ROOT, '_data/library.yml'), permitted_classes: [Date])['not_artifacts'].keys
+    skipped = config['not_artifacts'].keys
     built = Dir.glob(%w[projects/*/index.html demos/*.html demos/*/index.html], base: SITE).map { |path| "/#{path.delete_suffix('index.html')}" }
     built -= ['/demos/'] # the index page itself
     refute_empty built

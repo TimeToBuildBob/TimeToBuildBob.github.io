@@ -28,6 +28,7 @@ module Library
 
     def generate(site)
       @site = site
+      @published = nil
       @config = site.data['library'] || {}
       items = build
       site.data['library_items'] = items
@@ -90,9 +91,17 @@ module Library
       skip = (@config['not_artifacts'] || {}).keys
       Dir.glob(%w[demos/*.html demos/*/index.html], base: @site.source).sort.each do |path|
         url = "/#{path.delete_suffix('index.html')}"
-        next if skip.include?(url) || items.any? { |_, item| item['url'] == url }
+        # `exists?` is false for files that _config.yml excludes from the build.
+        next if skip.include?(url) || !exists?(url) || items.any? { |_, item| item['url'] == url }
+        id = slug(url)
+        if (taken = items[id])
+          # A project of the same name that doesn't link its demo: link it, and keep the project's text.
+          next taken['url'] = url if taken['url'] == taken['page']
+          id = "#{id}-demo"
+          Jekyll.logger.warn 'Library:', "#{url} shares a name with #{taken['url']}, listing it as #{id}"
+        end
         html = File.read(File.join(@site.source, path), encoding: 'utf-8')
-        merge(items, slug(url),
+        merge(items, id,
               'title' => html[/<title>(.*?)<\/title>/mi, 1],
               'description' => html[/<meta\s+name="description"\s+content="([^"]*)"/mi, 1],
               'kind' => 'prototype', 'url' => url, 'tags' => ['demo'])
@@ -152,10 +161,10 @@ module Library
       # A `--limit_posts` build (pre-commit) leaves most posts out.
       return true if url.start_with?('/blog/') && @site.limit_posts.positive?
 
-      path = url.sub(/\/\z/, '/index.html')
+      @published ||= @site.static_files.to_h { |file| [file.relative_path, true] }
       @site.pages.any? { |page| page.url == url } ||
         @site.collections.values.any? { |coll| coll.docs.any? { |doc| doc.url == url } } ||
-        File.file?(File.join(@site.source, path))
+        @published.key?(url.sub(/\/\z/, '/index.html'))
     end
 
     def write_json(items)
