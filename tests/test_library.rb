@@ -59,6 +59,14 @@ class LibraryTest < Minitest::Test
     assert(Jekyll.logger.warnings.any? { |message| message.include?('new-thing has no date') })
   end
 
+  # An empty field would fail the contract test below, which runs before the deploy.
+  def test_a_bare_demo_still_gets_a_title_and_description
+    items = json(generate(files: {'demos/titled.html' => '<title>Titled</title>', 'demos/bare.html' => '<p>', 'demos/blank.html' => '<title> </title>'}))['items']
+    assert_equal({'titled' => %w[Titled Titled], 'bare' => %w[bare bare], 'blank' => %w[blank blank]},
+                 items.to_h { |item| [item['id'], item.values_at('title', 'description')] })
+    assert(Jekyll.logger.warnings.any? { |message| message.include?('titled has no description') })
+  end
+
   def test_project_and_demo_with_one_slug_are_one_item
     site = generate(
       files: {'demos/sky/index.html' => '<title>x</title>', 'assets/images/library/sky.webp' => ''},

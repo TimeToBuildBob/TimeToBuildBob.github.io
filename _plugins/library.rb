@@ -93,7 +93,7 @@ module Library
         next if skip.include?(url) || items.any? { |_, item| item['url'] == url }
         html = File.read(File.join(@site.source, path), encoding: 'utf-8')
         merge(items, slug(url),
-              'title' => html[/<title>(.*?)<\/title>/mi, 1] || slug(url),
+              'title' => html[/<title>(.*?)<\/title>/mi, 1],
               'description' => html[/<meta\s+name="description"\s+content="([^"]*)"/mi, 1],
               'kind' => 'prototype', 'url' => url, 'tags' => ['demo'])
       end
@@ -119,9 +119,16 @@ module Library
         Jekyll.logger.warn 'Library:', "#{id} has no date, using the build date; set one in _data/library.yml"
         created = day(@site.time)
       end
+      title = text(item['title'])
+      title = id if title.empty?
+      description = text(item['description'])
+      if description.empty?
+        Jekyll.logger.warn 'Library:', "#{id} has no description, using its title; set one in _data/library.yml"
+        description = title
+      end
       updated = [day(item['updated']), refreshed(item['refreshed_in']), created].compact.max
-      {'id' => id, 'title' => text(item['title']), 'kind' => item['kind'], 'url' => item['url'],
-       'description' => text(item['description']), 'created' => created, 'updated' => updated,
+      {'id' => id, 'title' => title, 'kind' => item['kind'], 'url' => item['url'],
+       'description' => description, 'created' => created, 'updated' => updated,
        'thumbnail' => thumbnail(id), 'tags' => item['tags'].map(&:downcase).uniq,
        # The write-up, when it is a different page from the artifact itself.
        'page' => (item['page'] unless item['page'] == item['url'])}.compact
