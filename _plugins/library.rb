@@ -68,8 +68,10 @@ module Library
       docs('projects').each do |doc|
         data = doc.data
         demo = data['demo'].to_s
+        # Without one in the front matter, Jekyll supplies an HTML excerpt of the first block (a heading here).
+        excerpt = data['excerpt'] if data['excerpt'].is_a?(String)
         merge(items, slug(doc.url),
-              'title' => data['title'], 'description' => data['excerpt'].to_s,
+              'title' => data['title'], 'description' => excerpt,
               'kind' => Array(data['categories']).include?('games') ? 'game' : 'app',
               'url' => demo.start_with?('/') ? demo : doc.url, 'page' => doc.url,
               'created' => data['date'], 'tags' => data['tags'])

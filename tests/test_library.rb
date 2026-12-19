@@ -89,6 +89,12 @@ class LibraryTest < Minitest::Test
                  items.map { |item| item.values_at('title', 'kind', 'description', 'url', 'page') }
   end
 
+  def test_a_generated_html_excerpt_is_not_a_description
+    generated = Struct.new(:to_s).new('<h2>Overview</h2>')
+    item = json(generate(projects: [doc('/projects/foo/', 'title' => 'Foo', 'excerpt' => generated, 'date' => Time.utc(2026, 1, 1))]))['items'].fetch(0)
+    assert_equal 'Foo', item['description']
+  end
+
   def test_project_and_demo_with_one_slug_are_one_item
     site = generate(
       files: {'demos/sky/index.html' => '<title>x</title>', 'assets/images/library/sky.webp' => ''},
