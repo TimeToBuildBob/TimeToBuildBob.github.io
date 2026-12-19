@@ -50,6 +50,10 @@ module Library
       add_listed_demos(items)
       add_disk_demos(items)
       add_wiki(items)
+      # A project's primary URL may now point at an explicit or discovered demo.
+      items.each_value do |item|
+        item['updated'] = [day(item['updated']), demo_modified(item['url'])].compact.max
+      end
       (@config['items'] || []).each { |entry| merge(items, entry.fetch('id'), entry) }
       (@config['overrides'] || {}).each do |id, entry|
         raise "library.yml overrides unknown item #{id}" unless items[id]

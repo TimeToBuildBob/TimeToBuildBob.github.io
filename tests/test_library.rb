@@ -149,6 +149,19 @@ class LibraryTest < Minitest::Test
     assert_equal '2026-02-01', items.fetch('wiki-guide')['created']
   end
 
+  def test_project_cards_include_their_explicit_or_discovered_demo_history
+    [nil, '/demos/new-demo/'].each do |demo|
+      project = doc('/projects/new-demo/', 'title' => 'Demo', 'excerpt' => 'A demo.',
+        'date' => '2026-01-01', 'demo' => demo)
+      project.relative_path = '_projects/new-demo.md'
+      site = generate(history: true, projects: [project], files: {
+        '_projects/new-demo.md' => 'project', 'demos/new-demo/index.html' => '<title>Demo</title>'})
+      item = json(site)['items'].first
+      assert_equal 'https://example.com/demos/new-demo/', item['url']
+      assert_equal '2026-03-05', item['updated']
+    end
+  end
+
   def test_explicit_updated_override_can_correct_a_git_date_backwards
     site = generate(history: true, files: {'demos/new-demo/index.html' => '<title>Demo</title>'},
       data: {'library' => {'overrides' => {'new-demo' => {
