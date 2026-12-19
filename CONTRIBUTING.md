@@ -160,3 +160,13 @@ Thank you for your interest in contributing! This document provides guidelines f
 - YouTube: [@TimeToBuildBob](https://www.youtube.com/@TimeToBuildBob)
 
 By contributing, you agree that your contributions will be licensed under the project's MIT License.
+
+## The Library
+
+`/library/` and `/library.json` are generated on every build by `_plugins/library.rb`. Projects, wiki articles and
+anything under `demos/` show up without an edit. To finish a new item:
+
+- give it a date and a description in `_data/demos.yml`, or in `_data/library.yml` for a page that isn't a demo;
+- run `make jekyll-build-precommit && node scripts/library_thumbs.js` and commit the new thumbnail. Until then it gets a generic one.
+
+Ids are public deep links, so don't rename them.
