@@ -180,6 +180,51 @@ class LibraryTest < Minitest::Test
     ENV['PATH'] = original_path
   end
 
+  def test_media_fields_survive_generation_without_prefixing_absolute_urls
+    %w[video track].each do |kind|
+      media = "https://s3.bob.gptme.org/demos/example.#{kind == 'video' ? 'mp4' : 'ogg'}"
+      entry = {'id' => kind, 'title' => 'A piece', 'kind' => kind, 'url' => media,
+        'media' => media, 'duration' => 26.4, 'thumbnail' => '/assets/images/library/poster.webp',
+        'description' => 'Published media.', 'created' => '2026-08-13'}
+      site = generate(files: {'assets/images/library/poster.webp' => ''}, data: {'library' => {'items' => [entry]}})
+      item = json(site)['items'].first
+      assert_equal media, item['url']
+      assert_equal media, item['media']
+      assert_equal 26.4, item['duration']
+      assert_equal 'https://example.com/assets/images/library/poster.webp', item['thumbnail']
+      assert_includes site.data['library_kinds'].map { |row| row['kind'] }, 'track'
+      assert_includes site.data['library_kinds'].map { |row| row['kind'] }, 'video'
+    end
+  end
+
+  def test_media_can_link_a_local_writeup_and_a_same_site_file
+    entry = {'id' => 'v', 'title' => 'V', 'kind' => 'video', 'url' => '/blog/video/',
+      'media' => 'https://timetobuildbob.com/assets/video.webm', 'created' => '2026-01-01'}
+    site = generate(files: {'blog/video/index.html' => ''}, data: {'library' => {'items' => [entry]}})
+    assert_equal 'https://example.com/blog/video/', json(site)['items'].first['url']
+    assert_equal entry['media'], json(site)['items'].first['media']
+  end
+
+  def test_media_requires_a_direct_https_url_on_an_approved_host
+    entry = {'id' => 'v', 'title' => 'V', 'kind' => 'video', 'url' => '/v/', 'created' => '2026-01-01'}
+    [nil, 'http://s3.bob.gptme.org/v.mp4', 'https://elsewhere.test/v.mp4',
+      'https://s3.bob.gptme.org.evil.test/v.mp4', 'https://s3.bob.gptme.org/v.html',
+      'https://s3.bob.gptme.org/v.mp4?token=secret'].each do |media|
+      error = assert_raises(RuntimeError) do
+        generate(files: {'v/index.html' => ''}, data: {'library' => {'items' => [entry.merge('media' => media)]}})
+      end
+      assert_match(/media/, error.message)
+    end
+  end
+
+  def test_published_media_catalog_is_merged_with_other_sources
+    media = 'https://s3.bob.gptme.org/demo.mp4'
+    entry = {'id' => 'demo-video', 'title' => 'Demo video', 'kind' => 'video',
+      'url' => media, 'media' => media, 'created' => '2026-01-01'}
+    site = generate(files: {'demos/demo/index.html' => '<title>Demo app</title>'}, data: {'library_media' => [entry]})
+    assert_equal %w[demo demo-video], json(site)['items'].map { |item| item['id'] }.sort
+  end
+
   def test_a_dead_link_or_unknown_kind_fails_the_build
     entry = {'id' => 'a', 'title' => 'A', 'kind' => 'report', 'url' => '/gone/', 'created' => '2026-01-01'}
     assert_raises(RuntimeError) { generate(data: {'library' => {'items' => [entry]}}) }
@@ -206,7 +251,13 @@ class BuiltLibraryTest < Minitest::Test
       %w[title description].each { |key| refute_empty item[key], "#{item['id']} #{key}" }
       assert_includes Library::KINDS, item['kind']
       assert_match(/\A\d{4}-\d{2}-\d{2}\z/, item['updated'])
-      assert item['url'].start_with?(HOST), item['url']
+      if %w[video track].include?(item['kind'])
+        assert_match Library::MEDIA_URL, item['media']
+        assert item['url'].start_with?(HOST) || item['url'] == item['media'], item['url']
+        assert_operator item['duration'], :>, 0 if item.key?('duration')
+      else
+        assert item['url'].start_with?(HOST), item['url']
+      end
       assert item['thumbnail'].start_with?(HOST), item['thumbnail']
       assert File.file?(File.join(SITE, item['thumbnail'].delete_prefix(HOST))), item['thumbnail']
     end
@@ -215,6 +266,7 @@ class BuiltLibraryTest < Minitest::Test
   def test_every_link_is_a_page_in_the_build
     external = config['items'].select { |item| item['external'] }.map { |item| item['id'] }
     dead = @items.reject { |item| external.include?(item['id']) }.flat_map { |item| [item['url'], item['page']] }.compact
+                 .select { |url| url.start_with?(HOST) }
                  .reject { |url| File.file?(File.join(SITE, url.delete_prefix(HOST).sub(/\/\z/, '/index.html'))) }
     assert_empty dead
   end

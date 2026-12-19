@@ -60,3 +60,31 @@ test.describe('without JavaScript', () => {
     await expect(page.locator('.lib-filters')).toBeHidden();
   });
 });
+
+for (const kind of ['video', 'track']) {
+  test(`${kind} filter works, including an empty published collection`, async ({ page }) => {
+    await page.goto('/library/');
+    const { items } = await (await page.request.get('/library.json')).json();
+    const media = items.filter(item => item.kind === kind);
+    await page.getByRole('button', { name: new RegExp(`^${kind === 'video' ? 'Videos' : 'Tracks'}`) }).click();
+    await expect(page).toHaveURL(new RegExp(`\\?kind=${kind}$`));
+    await expect(page.locator('.lib-card:visible')).toHaveCount(media.length);
+    await page.reload();
+    await expect(page.locator('.lib-card:visible')).toHaveCount(media.length);
+    if (!media.length) await expect(page.getByText('Nothing matches.')).toBeVisible();
+    for (const item of media) {
+      const player = page.locator(`[id="${item.id}"] ${kind === 'video' ? 'video' : 'audio'}`);
+      await expect(player).toHaveAttribute('src', item.media);
+      await expect(player).toHaveAttribute('controls', '');
+      await expect(player).toHaveAttribute('preload', 'none');
+    }
+  });
+}
+
+test('a published video actually loads and plays', async ({ page }) => {
+  await page.goto('/library/?kind=video');
+  const player = page.locator('#gptme-story-cut-20260813-02e8-53330d1e video');
+  await player.evaluate(async video => { video.muted = true; await video.play(); });
+  await expect.poll(() => player.evaluate(video => video.currentTime)).toBeGreaterThan(0.2);
+  await player.evaluate(video => video.pause());
+});
