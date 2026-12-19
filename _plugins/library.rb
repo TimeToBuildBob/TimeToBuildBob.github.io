@@ -13,6 +13,7 @@
 require 'cgi'
 require 'date'
 require 'json'
+require 'open3'
 require 'time'
 
 module Library
@@ -29,6 +30,7 @@ module Library
     def generate(site)
       @site = site
       @published = nil
+      @modified = nil
       @config = site.data['library'] || {}
       items = build
       site.data['library_items'] = items
@@ -48,10 +50,15 @@ module Library
       add_listed_demos(items)
       add_disk_demos(items)
       add_wiki(items)
+      # A project's primary URL may now point at an explicit or discovered demo.
+      items.each_value do |item|
+        item['updated'] = [day(item['updated']), demo_modified(item['url'])].compact.max
+      end
       (@config['items'] || []).each { |entry| merge(items, entry.fetch('id'), entry) }
       (@config['overrides'] || {}).each do |id, entry|
         raise "library.yml overrides unknown item #{id}" unless items[id]
         merge(items, id, entry)
+        items[id]['updated'] = entry['updated'] if entry.key?('updated')
       end
       items.values.map { |item| finish(item) }.sort_by { |item| [-Date.parse(item['created']).jd, item['id']] }
     end
@@ -60,7 +67,9 @@ module Library
     def merge(items, id, entry)
       item = items[id] ||= {'id' => id, 'tags' => []}
       tags = item['tags'] | Array(entry['tags']).map(&:to_s)
+      updated = [day(item['updated']), day(entry['updated'])].compact.max
       item.merge!(entry.compact)
+      item['updated'] = updated if updated
       item['tags'] = tags
     end
 
@@ -74,7 +83,7 @@ module Library
               'title' => data['title'], 'description' => excerpt,
               'kind' => Array(data['categories']).include?('games') ? 'game' : 'app',
               'url' => demo.start_with?('/') ? demo : doc.url, 'page' => doc.url,
-              'created' => data['date'], 'tags' => data['tags'])
+              'created' => data['date'], 'updated' => modified(doc.relative_path), 'tags' => data['tags'])
       end
     end
 
@@ -85,7 +94,7 @@ module Library
         merge(items, id,
               'title' => items.dig(id, 'title') || demo['title'], 'description' => demo['description'],
               'kind' => demo['kind'] || demo_kind(demo['tags']), 'url' => demo['url'],
-              'created' => demo['date'], 'tags' => demo['tags'])
+              'created' => demo['date'], 'updated' => demo_modified(demo['url']), 'tags' => demo['tags'])
       end
     end
 
@@ -106,7 +115,7 @@ module Library
         merge(items, id,
               'title' => html[/<title>(.*?)<\/title>/mi, 1],
               'description' => html[/<meta\s+name="description"\s+content="([^"]*)"/mi, 1],
-              'kind' => 'prototype', 'url' => url, 'tags' => ['demo'])
+              'kind' => 'prototype', 'url' => url, 'updated' => demo_modified(url), 'tags' => ['demo'])
       end
     end
 
@@ -116,6 +125,7 @@ module Library
         merge(items, "wiki-#{slug(doc.url)}",
               'title' => doc.data['title'], 'description' => doc.data['description'],
               'kind' => 'report', 'url' => doc.url, 'created' => doc.data['date_published'],
+              'updated' => modified(doc.relative_path),
               'tags' => ['wiki'] + Array(doc.data['tags']))
       end
     end
@@ -143,6 +153,45 @@ module Library
        'thumbnail' => thumbnail(id), 'tags' => item['tags'].map(&:downcase).uniq,
        # The write-up, when it is a different page from the artifact itself.
        'page' => (item['page'] unless item['page'] == item['url'])}.compact
+    end
+
+    # One history scan for all content, rather than a subprocess for every card.
+    # No git metadata (e.g. a source archive) retains the existing front-matter fallback.
+    def modified(path)
+      return unless path
+      unless @modified
+        @modified = {}
+        output, status = Open3.capture2({'TZ' => @site.config['timezone'] || 'UTC'},
+                                       'git', '-C', @site.source, 'log',
+                                       '--date=format-local:%Y-%m-%d',
+                                       '--format=%x00DATE:%cd%x00', '--name-only', '--no-renames', '-z',
+                                       '--', '_knowledge', '_projects', 'demos', err: File::NULL)
+        if status.success?
+          date = nil
+          output.split("\0").each do |part|
+            part = part.strip
+            if part.start_with?('DATE:')
+              date = part.delete_prefix('DATE:')
+            elsif date && !part.empty?
+              @modified[part] = [@modified[part], date].compact.max
+              # A demo's implementation can change without touching index.html.
+              directory = part.split('/')[0, 2].join('/') + '/'
+              if part.start_with?('demos/')
+                @modified[directory] = [@modified[directory], date].compact.max
+              end
+            end
+          end
+        end
+      end
+      @modified[path.delete_prefix('/')]
+    rescue Errno::ENOENT
+      nil
+    end
+
+    def demo_modified(url)
+      return unless url.to_s.start_with?('/demos/')
+      path = url.delete_prefix('/')
+      modified(path)
     end
 
     # Dashboards are regenerated by a job and state their own date: use the newest one in the file.

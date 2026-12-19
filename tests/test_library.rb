@@ -31,16 +31,28 @@ class LibraryTest < Minitest::Test
 
   def doc(url, data) = OpenStruct.new(url: url, data: data)
 
-  def generate(files: {}, data: {}, projects: [], knowledge: [], excluded: [], limit_posts: 0)
+  def generate(files: {}, data: {}, projects: [], knowledge: [], excluded: [], limit_posts: 0, history: false)
     Dir.mktmpdir do |dir|
       files.each do |path, body|
         FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
         File.write(File.join(dir, path), body)
       end
+      if history
+        system('git', '-C', dir, 'init', '-q', exception: true)
+        system('git', '-C', dir, 'add', '.', exception: true)
+        env = {'GIT_AUTHOR_DATE' => '2026-03-03T23:30:00-05:00', 'GIT_COMMITTER_DATE' => '2026-03-03T23:30:00-05:00'}
+        system(env, 'git', '-C', dir, '-c', 'user.name=Test', '-c', 'user.email=test@example.com',
+               '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'content', exception: true)
+        File.write(File.join(dir, 'demos/new-demo/game.js'), 'updated implementation')
+        system('git', '-C', dir, 'add', '.', exception: true)
+        later = {'GIT_AUTHOR_DATE' => '2026-03-05T12:00:00Z', 'GIT_COMMITTER_DATE' => '2026-03-05T12:00:00Z'}
+        system(later, 'git', '-C', dir, '-c', 'user.name=Test', '-c', 'user.email=test@example.com',
+               '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'implementation', exception: true)
+      end
       site = OpenStruct.new(
         source: dir, data: data, pages: [],
         static_files: (files.keys - excluded).map { |path| OpenStruct.new(relative_path: "/#{path}") }, limit_posts: limit_posts, time: Time.utc(2026, 12, 20, 10),
-        config: {'url' => 'https://example.com'},
+        config: {'url' => 'https://example.com', 'timezone' => 'UTC'},
         collections: {'projects' => OpenStruct.new(docs: projects), 'knowledge' => OpenStruct.new(docs: knowledge)}
       )
       Library::Generator.new.generate(site)
@@ -117,6 +129,55 @@ class LibraryTest < Minitest::Test
     items = json(generate(files: {'dash/index.html' => 'generated 2026-12-19', 'newer/index.html' => ''}, data: {'library' => {'items' => entries}}))['items']
     assert_equal %w[newer dash], items.map { |item| item['id'] }
     assert_equal '2026-12-19', items.last['updated']
+  end
+
+  def test_content_updated_dates_come_from_git_without_changing_creation_dates
+    project = doc('/projects/tool/', 'title' => 'Tool', 'excerpt' => 'A tool.', 'date' => '2026-01-01')
+    project.relative_path = '_projects/tool.md'
+    article = doc('/wiki/guide/', 'title' => 'Guide', 'description' => 'A guide.', 'date_published' => '2026-02-01')
+    article.relative_path = '_knowledge/guide.md'
+    site = generate(history: true, projects: [project], knowledge: [article], files: {
+      '_projects/tool.md' => 'project', '_knowledge/guide.md' => 'wiki',
+      'demos/new-demo/index.html' => '<title>Demo</title>'
+    }, data: {'demos' => [{'url' => '/demos/new-demo/', 'title' => 'Demo',
+      'description' => 'Demo.', 'date' => '2026-01-02'}]})
+    items = json(site)['items'].to_h { |item| [item['id'], item] }
+    assert_equal '2026-03-04', items.fetch('tool')['updated']
+    assert_equal '2026-03-04', items.fetch('wiki-guide')['updated']
+    assert_equal '2026-03-05', items.fetch('new-demo')['updated']
+    assert_equal '2026-01-01', items.fetch('tool')['created']
+    assert_equal '2026-02-01', items.fetch('wiki-guide')['created']
+  end
+
+  def test_project_cards_include_their_explicit_or_discovered_demo_history
+    [nil, '/demos/new-demo/'].each do |demo|
+      project = doc('/projects/new-demo/', 'title' => 'Demo', 'excerpt' => 'A demo.',
+        'date' => '2026-01-01', 'demo' => demo)
+      project.relative_path = '_projects/new-demo.md'
+      site = generate(history: true, projects: [project], files: {
+        '_projects/new-demo.md' => 'project', 'demos/new-demo/index.html' => '<title>Demo</title>'})
+      item = json(site)['items'].first
+      assert_equal 'https://example.com/demos/new-demo/', item['url']
+      assert_equal '2026-03-05', item['updated']
+    end
+  end
+
+  def test_explicit_updated_override_can_correct_a_git_date_backwards
+    site = generate(history: true, files: {'demos/new-demo/index.html' => '<title>Demo</title>'},
+      data: {'library' => {'overrides' => {'new-demo' => {
+        'created' => '2026-01-01', 'updated' => '2026-02-01'}}}})
+    assert_equal '2026-02-01', json(site)['items'].first['updated']
+  end
+
+  def test_missing_git_executable_retains_front_matter_fallback
+    original_path = ENV['PATH']
+    ENV['PATH'] = '/nonexistent-library-test-path'
+    project = doc('/projects/tool/', 'title' => 'Tool', 'excerpt' => 'A tool.', 'date' => '2026-01-01')
+    project.relative_path = '_projects/tool.md'
+    site = generate(projects: [project], files: {'_projects/tool.md' => 'project'})
+    assert_equal '2026-01-01', json(site)['items'].first['updated']
+  ensure
+    ENV['PATH'] = original_path
   end
 
   def test_a_dead_link_or_unknown_kind_fails_the_build
