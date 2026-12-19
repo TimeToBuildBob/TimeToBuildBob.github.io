@@ -2,7 +2,7 @@ const { defineConfig } = require('@playwright/test');
 
 module.exports = defineConfig({
   testDir: './tests',
-  testMatch: /(landing|feedback-widget)\.spec\.js$/,
+  testMatch: /(landing|feedback-widget|library)\.spec\.js$/,
   workers: 1,
   use: {
     baseURL: process.env.LANDING_URL || 'http://127.0.0.1:4381',

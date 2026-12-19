@@ -1,0 +1,126 @@
+require 'fileutils'
+require 'minitest/autorun'
+require 'ostruct'
+require 'tmpdir'
+require 'yaml'
+
+module Jekyll
+  class Generator
+    def self.safe(*) = nil
+    def self.priority(*) = nil
+  end
+
+  class PageWithoutAFile
+    attr_accessor :content
+    attr_reader :data, :url
+
+    def initialize(_site, _base, dir, name)
+      @url = "#{dir}/#{name}"
+      @data = {}
+    end
+  end
+
+  def self.logger = @logger ||= Struct.new(:warnings) { def warn(_topic, message) = warnings << message }.new([])
+end
+require_relative '../_plugins/library'
+
+class LibraryTest < Minitest::Test
+  def setup
+    Jekyll.logger.warnings.clear
+  end
+
+  def doc(url, data) = OpenStruct.new(url: url, data: data)
+
+  def generate(files: {}, data: {}, projects: [], knowledge: [], limit_posts: 0)
+    Dir.mktmpdir do |dir|
+      files.each do |path, body|
+        FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
+        File.write(File.join(dir, path), body)
+      end
+      site = OpenStruct.new(
+        source: dir, data: data, pages: [], limit_posts: limit_posts, time: Time.utc(2026, 12, 20, 10),
+        config: {'url' => 'https://example.com'},
+        collections: {'projects' => OpenStruct.new(docs: projects), 'knowledge' => OpenStruct.new(docs: knowledge)}
+      )
+      Library::Generator.new.generate(site)
+      return site
+    end
+  end
+
+  def json(site) = JSON.parse(site.pages.find { |page| page.url == '/library.json' }.content)
+
+  def test_a_new_demo_on_disk_appears_without_an_entry
+    html = "<title>New\n Thing &amp; Co</title><meta name=\"description\" content=\"Does it.\">"
+    item = json(generate(files: {'demos/new-thing/index.html' => html}))['items'].fetch(0)
+    assert_equal ['new-thing', 'New Thing & Co', 'prototype', 'Does it.'], item.values_at('id', 'title', 'kind', 'description')
+    assert_equal 'https://example.com/demos/new-thing/', item['url']
+    assert_equal 'https://example.com/assets/images/library/_default.webp', item['thumbnail']
+    assert_equal '2026-12-20', item['updated']
+    assert(Jekyll.logger.warnings.any? { |message| message.include?('new-thing has no date') })
+  end
+
+  def test_project_and_demo_with_one_slug_are_one_item
+    site = generate(
+      files: {'demos/sky/index.html' => '<title>x</title>', 'assets/images/library/sky.webp' => ''},
+      data: {'demos' => [{'url' => '/demos/sky/', 'title' => 'sky demo', 'description' => 'Long.', 'date' => Date.new(2026, 1, 2), 'tags' => %w[game 3d]}]},
+      projects: [doc('/projects/sky/', 'title' => 'SKY', 'excerpt' => 'Short.', 'demo' => '/demos/sky/', 'date' => Time.utc(2026, 1, 1), 'categories' => ['games'], 'tags' => %w[game flight])]
+    )
+    assert_equal 1, site.data['library_items'].size
+    item = json(site)['items'].fetch(0)
+    assert_equal ['SKY', 'Long.', 'game', '2026-01-02'], item.values_at('title', 'description', 'kind', 'created')
+    assert_equal %w[game flight 3d], item['tags']
+    assert_equal 'https://example.com/projects/sky/', item['page']
+    assert_equal 'https://example.com/assets/images/library/sky.webp', item['thumbnail']
+  end
+
+  def test_newest_first_and_dashboards_keep_their_place_when_refreshed
+    entries = [
+      {'id' => 'dash', 'title' => 'Dash', 'kind' => 'report', 'url' => '/dash/', 'created' => '2026-01-01', 'refreshed_in' => 'dash/index.html'},
+      {'id' => 'newer', 'title' => 'Newer', 'kind' => 'app', 'url' => '/newer/', 'created' => '2026-02-01'}
+    ]
+    items = json(generate(files: {'dash/index.html' => 'generated 2026-12-19', 'newer/index.html' => ''}, data: {'library' => {'items' => entries}}))['items']
+    assert_equal %w[newer dash], items.map { |item| item['id'] }
+    assert_equal '2026-12-19', items.last['updated']
+  end
+
+  def test_a_dead_link_or_unknown_kind_fails_the_build
+    entry = {'id' => 'a', 'title' => 'A', 'kind' => 'report', 'url' => '/gone/', 'created' => '2026-01-01'}
+    assert_raises(RuntimeError) { generate(data: {'library' => {'items' => [entry]}}) }
+    assert_raises(RuntimeError) { generate(files: {'gone/index.html' => ''}, data: {'library' => {'items' => [entry.merge('kind' => 'video')]}}) }
+    assert_raises(RuntimeError) { generate(data: {'library' => {'overrides' => {'typo' => {'title' => 'x'}}}}) }
+  end
+end
+
+# The published contract (ErikBjare/bob#2302), checked against a built site: LIBRARY_SITE=_site
+class BuiltLibraryTest < Minitest::Test
+  SITE = ENV['LIBRARY_SITE']
+  ROOT = File.expand_path('..', __dir__)
+  HOST = 'https://timetobuildbob.com/'.freeze
+
+  def setup
+    skip 'set LIBRARY_SITE to a built site' unless SITE
+    @items = JSON.parse(File.read(File.join(SITE, 'library.json'))).fetch('items')
+  end
+
+  def test_items_follow_the_contract
+    ids = @items.map { |item| item['id'] }
+    assert_equal ids.uniq, ids
+    @items.each do |item|
+      %w[title description].each { |key| refute_empty item[key], "#{item['id']} #{key}" }
+      assert_includes Library::KINDS, item['kind']
+      assert_match(/\A\d{4}-\d{2}-\d{2}\z/, item['updated'])
+      assert item['url'].start_with?(HOST), item['url']
+      assert item['thumbnail'].start_with?(HOST), item['thumbnail']
+      assert File.file?(File.join(SITE, item['thumbnail'].delete_prefix(HOST))), item['thumbnail']
+    end
+  end
+
+  def test_every_project_and_demo_page_is_listed
+    listed = @items.flat_map { |item| [item['url'], item['page']] }.compact.map { |url| url.delete_prefix(HOST.chomp('/')) }
+    skipped = YAML.safe_load_file(File.join(ROOT, '_data/library.yml'), permitted_classes: [Date])['not_artifacts'].keys
+    built = Dir.glob(%w[projects/*/index.html demos/*.html demos/*/index.html], base: SITE).map { |path| "/#{path.delete_suffix('index.html')}" }
+    built -= ['/demos/'] # the index page itself
+    refute_empty built
+    assert_empty built - listed - skipped
+  end
+end
