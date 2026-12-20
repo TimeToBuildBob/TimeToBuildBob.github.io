@@ -170,10 +170,11 @@ module Library
       return unless path
       unless @modified
         @modified = {}
-        output, status = Open3.capture2({'TZ' => @site.config['timezone'] || 'UTC'},
+        output, status = Open3.capture2({'TZ' => @site.config['timezone'] || 'UTC',
+                                         'GIT_DIR' => nil, 'GIT_WORK_TREE' => nil, 'GIT_INDEX_FILE' => nil},
                                        'git', '-C', @site.source, 'log',
                                        '--date=format-local:%Y-%m-%d',
-                                       '--format=%x00DATE:%cd%x00', '--name-only', '--no-renames', '-z',
+                                       '--format=%x00DATE:%cd%x00', '--name-only', '--no-renames', '--relative', '-z',
                                        '--', '_knowledge', '_projects', 'demos', err: File::NULL)
         if status.success?
           date = nil
