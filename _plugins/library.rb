@@ -56,8 +56,13 @@ module Library
       items.each_value do |item|
         item['updated'] = [day(item['updated']), demo_modified(item['url'])].compact.max
       end
-      ((@config['items'] || []) + (@site.data['library_media'] || [])).each do |entry|
+      (@config['items'] || []).each do |entry|
         merge(items, entry.fetch('id'), entry)
+      end
+      (@site.data['library_media'] || []).each do |entry|
+        id = entry.fetch('id')
+        raise "library_media: duplicate id #{id}" if items.key?(id)
+        merge(items, id, entry)
       end
       (@config['overrides'] || {}).each do |id, entry|
         raise "library.yml overrides unknown item #{id}" unless items[id]
@@ -140,7 +145,7 @@ module Library
       if %w[video track].include?(item['kind'])
         raise "library item #{id}: media must be a direct HTTPS media URL on s3.bob.gptme.org or timetobuildbob.com" unless MEDIA_URL.match?(item['media'].to_s)
       end
-      direct_media = item['media'] && item['url'] == item['media']
+      direct_media = %w[video track].include?(item['kind']) && item['media'] && item['url'] == item['media']
       raise "library item #{id}: no page at #{item['url']}" unless direct_media || item['external'] || exists?(item['url'])
 
       created = day(item['created'])

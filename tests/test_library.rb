@@ -226,6 +226,27 @@ class LibraryTest < Minitest::Test
     assert_equal %w[demo demo-video], json(site)['items'].map { |item| item['id'] }.sort
   end
 
+  def test_media_catalog_rejects_duplicate_ids_and_collisions_with_other_sources
+    media = 'https://s3.bob.gptme.org/demo.mp4'
+    entry = {'id' => 'demo', 'title' => 'Demo video', 'kind' => 'video',
+      'url' => media, 'media' => media, 'created' => '2026-01-01'}
+    [
+      {data: {'library_media' => [entry, entry.merge('title' => 'Another video')]}},
+      {files: {'demos/demo/index.html' => '<title>Demo app</title>'}, data: {'library_media' => [entry]}},
+      {data: {'library' => {'items' => [entry]}, 'library_media' => [entry]}}
+    ].each do |args|
+      error = assert_raises(RuntimeError) { generate(**args) }
+      assert_match(/duplicate.*demo/, error.message)
+    end
+  end
+
+  def test_non_media_kind_cannot_bypass_page_validation_using_a_media_field
+    entry = {'id' => 'report', 'title' => 'Report', 'kind' => 'report',
+      'url' => 'https://elsewhere.test/report', 'media' => 'https://elsewhere.test/report',
+      'created' => '2026-01-01'}
+    assert_raises(RuntimeError) { generate(data: {'library' => {'items' => [entry]}}) }
+  end
+
   def test_a_dead_link_or_unknown_kind_fails_the_build
     entry = {'id' => 'a', 'title' => 'A', 'kind' => 'report', 'url' => '/gone/', 'created' => '2026-01-01'}
     assert_raises(RuntimeError) { generate(data: {'library' => {'items' => [entry]}}) }
