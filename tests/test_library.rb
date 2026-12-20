@@ -38,7 +38,7 @@ class LibraryTest < Minitest::Test
         File.write(File.join(dir, path), body)
       end
       if history
-        clean_git = {'GIT_DIR' => nil, 'GIT_WORK_TREE' => nil, 'GIT_INDEX_FILE' => nil}
+        clean_git = Library::GIT_LOCAL_ENV
         system(clean_git, 'git', '-C', dir, 'init', '-q', exception: true)
         system(clean_git, 'git', '-C', dir, 'add', '.', exception: true)
         env = clean_git.merge('GIT_AUTHOR_DATE' => '2026-03-03T23:30:00-05:00', 'GIT_COMMITTER_DATE' => '2026-03-03T23:30:00-05:00')
@@ -255,12 +255,26 @@ class LibraryTest < Minitest::Test
     assert_raises(RuntimeError) { generate(data: {'library' => {'overrides' => {'typo' => {'title' => 'x'}}}}) }
   end
 
+  def test_git_modified_ignores_an_inherited_object_directory
+    Dir.mktmpdir do |objects|
+      ENV['GIT_OBJECT_DIRECTORY'] = objects
+      project = doc('/projects/new-demo/', 'title' => 'Demo', 'excerpt' => 'A demo.',
+        'date' => '2026-01-01', 'demo' => '/demos/new-demo/')
+      project.relative_path = '_projects/new-demo.md'
+      site = generate(history: true, projects: [project], files: {
+        '_projects/new-demo.md' => 'project', 'demos/new-demo/index.html' => '<title>Demo</title>'})
+      assert_equal '2026-03-05', json(site)['items'].first['updated']
+    ensure
+      ENV.delete('GIT_OBJECT_DIRECTORY')
+    end
+  end
+
   def test_git_modified_works_when_source_is_a_subdirectory
     Dir.mktmpdir do |repo|
       source = File.join(repo, 'site')
       FileUtils.mkdir_p(File.join(source, 'demos/sub-demo'))
       File.write(File.join(source, 'demos/sub-demo/index.html'), '<title>Sub</title>')
-      clean_git = {'GIT_DIR' => nil, 'GIT_WORK_TREE' => nil, 'GIT_INDEX_FILE' => nil}
+      clean_git = Library::GIT_LOCAL_ENV
       system(clean_git, 'git', '-C', repo, 'init', '-q', exception: true)
       system(clean_git, 'git', '-C', repo, 'add', '.', exception: true)
       env = clean_git.merge('GIT_AUTHOR_DATE' => '2026-04-10T12:00:00Z', 'GIT_COMMITTER_DATE' => '2026-04-10T12:00:00Z')
