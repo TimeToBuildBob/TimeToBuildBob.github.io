@@ -38,14 +38,15 @@ class LibraryTest < Minitest::Test
         File.write(File.join(dir, path), body)
       end
       if history
-        system('git', '-C', dir, 'init', '-q', exception: true)
-        system('git', '-C', dir, 'add', '.', exception: true)
-        env = {'GIT_AUTHOR_DATE' => '2026-03-03T23:30:00-05:00', 'GIT_COMMITTER_DATE' => '2026-03-03T23:30:00-05:00'}
+        clean_git = {'GIT_DIR' => nil, 'GIT_WORK_TREE' => nil, 'GIT_INDEX_FILE' => nil}
+        system(clean_git, 'git', '-C', dir, 'init', '-q', exception: true)
+        system(clean_git, 'git', '-C', dir, 'add', '.', exception: true)
+        env = clean_git.merge('GIT_AUTHOR_DATE' => '2026-03-03T23:30:00-05:00', 'GIT_COMMITTER_DATE' => '2026-03-03T23:30:00-05:00')
         system(env, 'git', '-C', dir, '-c', 'user.name=Test', '-c', 'user.email=test@example.com',
                '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'content', exception: true)
         File.write(File.join(dir, 'demos/new-demo/game.js'), 'updated implementation')
-        system('git', '-C', dir, 'add', '.', exception: true)
-        later = {'GIT_AUTHOR_DATE' => '2026-03-05T12:00:00Z', 'GIT_COMMITTER_DATE' => '2026-03-05T12:00:00Z'}
+        system(clean_git, 'git', '-C', dir, 'add', '.', exception: true)
+        later = clean_git.merge('GIT_AUTHOR_DATE' => '2026-03-05T12:00:00Z', 'GIT_COMMITTER_DATE' => '2026-03-05T12:00:00Z')
         system(later, 'git', '-C', dir, '-c', 'user.name=Test', '-c', 'user.email=test@example.com',
                '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'implementation', exception: true)
       end
@@ -231,6 +232,30 @@ class LibraryTest < Minitest::Test
     error = assert_raises(RuntimeError) { generate(files: {'gone/index.html' => ''}, data: {'library' => {'items' => [entry.merge('kind' => 'podcast')]}}) }
     assert_match(/kind must be one of/, error.message)
     assert_raises(RuntimeError) { generate(data: {'library' => {'overrides' => {'typo' => {'title' => 'x'}}}}) }
+  end
+
+  def test_git_modified_works_when_source_is_a_subdirectory
+    Dir.mktmpdir do |repo|
+      source = File.join(repo, 'site')
+      FileUtils.mkdir_p(File.join(source, 'demos/sub-demo'))
+      File.write(File.join(source, 'demos/sub-demo/index.html'), '<title>Sub</title>')
+      clean_git = {'GIT_DIR' => nil, 'GIT_WORK_TREE' => nil, 'GIT_INDEX_FILE' => nil}
+      system(clean_git, 'git', '-C', repo, 'init', '-q', exception: true)
+      system(clean_git, 'git', '-C', repo, 'add', '.', exception: true)
+      env = clean_git.merge('GIT_AUTHOR_DATE' => '2026-04-10T12:00:00Z', 'GIT_COMMITTER_DATE' => '2026-04-10T12:00:00Z')
+      system(env, 'git', '-C', repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.com',
+             '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'sub', exception: true)
+      site = OpenStruct.new(
+        source: source, data: {}, pages: [],
+        static_files: [OpenStruct.new(relative_path: '/demos/sub-demo/index.html')],
+        limit_posts: 0, time: Time.utc(2026, 4, 1, 10),
+        config: {'url' => 'https://example.com', 'timezone' => 'UTC'},
+        collections: {'projects' => OpenStruct.new(docs: []), 'knowledge' => OpenStruct.new(docs: [])}
+      )
+      Library::Generator.new.generate(site)
+      item = json(site)['items'].fetch(0)
+      assert_equal '2026-04-10', item['updated']
+    end
   end
 end
 
