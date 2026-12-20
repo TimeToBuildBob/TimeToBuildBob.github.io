@@ -23,6 +23,12 @@ module Library
   THUMB_DIR = '/assets/images/library'.freeze
   DEFAULT_THUMB = "#{THUMB_DIR}/_default.webp".freeze
   JSON_FIELDS = %w[id title kind url description created updated thumbnail tags page media duration].freeze
+  # `git rev-parse --local-env-vars`: any of these inherited from a hook or wrapper
+  # points git at another repository's state, and `-C` does not override them.
+  GIT_LOCAL_ENV = %w[GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_CONFIG GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT
+                     GIT_OBJECT_DIRECTORY GIT_DIR GIT_WORK_TREE GIT_IMPLICIT_WORK_TREE GIT_GRAFT_FILE
+                     GIT_INDEX_FILE GIT_NO_REPLACE_OBJECTS GIT_REPLACE_REF_BASE GIT_PREFIX
+                     GIT_SHALLOW_FILE GIT_COMMON_DIR].to_h { |name| [name, nil] }.freeze
 
   class Generator < Jekyll::Generator
     safe true
@@ -175,8 +181,7 @@ module Library
       return unless path
       unless @modified
         @modified = {}
-        output, status = Open3.capture2({'TZ' => @site.config['timezone'] || 'UTC',
-                                         'GIT_DIR' => nil, 'GIT_WORK_TREE' => nil, 'GIT_INDEX_FILE' => nil},
+        output, status = Open3.capture2(GIT_LOCAL_ENV.merge('TZ' => @site.config['timezone'] || 'UTC'),
                                        'git', '-C', @site.source, 'log',
                                        '--date=format-local:%Y-%m-%d',
                                        '--format=%x00DATE:%cd%x00', '--name-only', '--no-renames', '--relative', '-z',
