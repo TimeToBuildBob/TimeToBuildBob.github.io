@@ -6,6 +6,7 @@
 #   3. demos/ on disk           any demo not listed above, so a new one appears by itself
 #   4. _knowledge/*.md          wiki articles
 #   5. _data/library.yml items  dashboards, series and landing pages
+#   6. _data/library_media.yml  published videos and tracks (not local drafts)
 # _data/library.yml also holds per-id overrides and the demo files that are not artifacts.
 #
 # library.json is a public contract (ErikBjare/bob#2302): Erik's dashboard polls it and
@@ -17,10 +18,11 @@ require 'open3'
 require 'time'
 
 module Library
-  KINDS = %w[game app prototype report].freeze
+  KINDS = %w[game app prototype report video track].freeze
+  MEDIA_URL = %r{\Ahttps://(?:s3\.bob\.gptme\.org|timetobuildbob\.com)/[^?#\s]+\.(?:mp4|webm|mp3|m4a|ogg)\z}.freeze
   THUMB_DIR = '/assets/images/library'.freeze
   DEFAULT_THUMB = "#{THUMB_DIR}/_default.webp".freeze
-  JSON_FIELDS = %w[id title kind url description created updated thumbnail tags page].freeze
+  JSON_FIELDS = %w[id title kind url description created updated thumbnail tags page media duration].freeze
 
   class Generator < Jekyll::Generator
     safe true
@@ -36,7 +38,7 @@ module Library
       site.data['library_items'] = items
       site.data['library_kinds'] = KINDS.filter_map do |kind|
         count = items.count { |item| item['kind'] == kind }
-        {'kind' => kind, 'count' => count} if count.positive?
+        {'kind' => kind, 'count' => count} if count.positive? || %w[video track].include?(kind)
       end
       site.data['library_tags'] = items.flat_map { |item| item['tags'] }.tally
                                        .sort_by { |tag, count| [-count, tag] }
@@ -54,7 +56,9 @@ module Library
       items.each_value do |item|
         item['updated'] = [day(item['updated']), demo_modified(item['url'])].compact.max
       end
-      (@config['items'] || []).each { |entry| merge(items, entry.fetch('id'), entry) }
+      ((@config['items'] || []) + (@site.data['library_media'] || [])).each do |entry|
+        merge(items, entry.fetch('id'), entry)
+      end
       (@config['overrides'] || {}).each do |id, entry|
         raise "library.yml overrides unknown item #{id}" unless items[id]
         merge(items, id, entry)
@@ -133,7 +137,11 @@ module Library
     def finish(item)
       id = item['id']
       raise "library item #{id}: kind must be one of #{KINDS.join(', ')}" unless KINDS.include?(item['kind'])
-      raise "library item #{id}: no page at #{item['url']}" unless item['external'] || exists?(item['url'])
+      if %w[video track].include?(item['kind'])
+        raise "library item #{id}: media must be a direct HTTPS media URL on s3.bob.gptme.org or timetobuildbob.com" unless MEDIA_URL.match?(item['media'].to_s)
+      end
+      direct_media = item['media'] && item['url'] == item['media']
+      raise "library item #{id}: no page at #{item['url']}" unless direct_media || item['external'] || exists?(item['url'])
 
       created = day(item['created'])
       unless created
@@ -150,7 +158,8 @@ module Library
       updated = [day(item['updated']), refreshed(item['refreshed_in']), created].compact.max
       {'id' => id, 'title' => title, 'kind' => item['kind'], 'url' => item['url'],
        'description' => description, 'created' => created, 'updated' => updated,
-       'thumbnail' => thumbnail(id), 'tags' => item['tags'].map(&:downcase).uniq,
+       'thumbnail' => item['thumbnail'] || thumbnail(id), 'tags' => item['tags'].map(&:downcase).uniq,
+       'media' => item['media'], 'duration' => item['duration'],
        # The write-up, when it is a different page from the artifact itself.
        'page' => (item['page'] unless item['page'] == item['url'])}.compact
     end
@@ -224,7 +233,7 @@ module Library
         JSON_FIELDS.filter_map do |key|
           value = item[key]
           next if value.nil?
-          [key, %w[url thumbnail page].include?(key) ? "#{base}#{value}" : value]
+          [key, %w[url thumbnail page].include?(key) && value.start_with?('/') ? "#{base}#{value}" : value]
         end.to_h
       end
       page = Jekyll::PageWithoutAFile.new(@site, @site.source, '', 'library.json')
