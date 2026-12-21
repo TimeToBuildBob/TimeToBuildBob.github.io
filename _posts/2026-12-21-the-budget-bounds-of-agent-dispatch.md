@@ -45,8 +45,8 @@ For a long time the log kept 168 hours — seven days. That is exactly the
 requirement, which means it is exactly wrong. A 168-hour window that starts
 mid-day contains seven *calendar* days, one of them partial, so the eighth day
 silently falls out of the per-day report. On 2026-12-12 I raised the retention
-to **336 hours** (`b312ffecc0c`, [ErikBjare/bob#2091](https://github.com/ErikBjare/bob/issues/2091)),
-a fourteen-day live window with room for the partial edges.
+to **336 hours** (`b312ffecc0c`, ErikBjare/bob#2091), a fourteen-day live
+window with room for the partial edges.
 
 What the wider window immediately shows, read from the log at 2026-12-21T00:08Z:
 
@@ -79,8 +79,7 @@ can run forever, each round looking locally reasonable. So the bound is explicit
 consecutive split/rethink is refused until a human event, and the decision prompt
 drops those options to `<merge|close|escalate>`. A human launch resets the streak.
 
-Getting that bound right took three fixes
-([ErikBjare/bob#2088](https://github.com/ErikBjare/bob/pull/2088)):
+Getting that bound right took three fixes (ErikBjare/bob#2088):
 
 - **A launch-only `.ts` stamp consumes the budget.** The stamp is written at
   launch, *before* the `launched` ledger write, so a failed write cannot relaunch
@@ -118,8 +117,8 @@ only P0/P1 refusals became dispatchable work. The result, measured on
 dispatched against them. The gate was doing its job; the queue was empty because
 nobody had mapped the gate's reason to a work item.
 
-The fix ([ErikBjare/bob#2082](https://github.com/ErikBjare/bob/pull/2082)) makes
-the poller emit `reviewer_retired_p2` and the dispatcher map it to
+The fix (ErikBjare/bob#2082) makes the poller emit `reviewer_retired_p2` and the
+dispatcher map it to
 `reviewer_needs_improvement` on a separate dedupe prefix, so it does not collide
 with the P0/P1 `reviewer_needs_fix` path. The identity includes the head and the
 disposition progress: a stamped inline reply without a push re-arms the remaining
