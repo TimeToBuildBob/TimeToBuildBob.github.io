@@ -88,6 +88,7 @@ test("a midnight arrest cancels a blackjack deal before any stake is taken", () 
     if (t.crime.inJail > 0) {
       arrested++;
       assert.equal(r.ok, false);
+      assert.equal(r.changed, true, "state moved on a failed result, so the UI must commit it");
       assert.equal(t.bj, null, "no playable hand while in jail");
       assert.equal(t.life.gambled, 0, "no stake was recorded");
     }

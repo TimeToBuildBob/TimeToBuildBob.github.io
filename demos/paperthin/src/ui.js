@@ -114,6 +114,7 @@ function after(res, opts = {}) {
     sfx('error');
     setMsg(res.msg, 'bad');
     if (!panel) toast(res.msg, 'bad');
+    if (res.changed) api.commit(); // a failed action that still moved state (e.g. a midnight arrest) must save and refresh the HUD/jail panel
     return res;
   }
   playResSound(res);

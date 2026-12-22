@@ -1042,7 +1042,7 @@ export function bjDeal(state, bet) {
   if (state.cash < bet) return fail('Not enough cash for that bet.');
   // time first: a midnight warrant arrest (advanceTime -> arrest) must cancel the hand before any stake is taken
   advanceTime(state, 10);
-  if (state.crime.inJail > 0) return fail('Officer Margin collected you before the cards were dealt. No bet taken.');
+  if (state.crime.inJail > 0) return { ...fail('Officer Margin collected you before the cards were dealt. No bet taken.'), changed: true }; // state moved (clock + arrest): the UI must still commit
   addCash(state, -bet, 'gamble');
   state.life.gambled += bet;
   const player = [drawCard(state), drawCard(state)];
