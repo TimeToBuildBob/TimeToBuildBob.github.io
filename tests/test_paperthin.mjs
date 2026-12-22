@@ -1,0 +1,119 @@
+// Run with: node --test tests/test_paperthin.mjs
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { join, dirname } from "node:path";
+
+const src = join(dirname(fileURLToPath(import.meta.url)), "../demos/paperthin/src");
+const load = (f) => import(pathToFileURL(join(src, f)).href);
+const G = await load("sim.js");
+const T = await load("traffic.js");
+
+test("blackjack against a dealer natural pushes instead of losing the stake", () => {
+  const s = G.newGame(1);
+  s.bj = { bet: 50, player: [11, 10], dealer: [11, 10], phase: "player", result: null, payout: 0 };
+  const before = s.cash;
+  G.bjStand(s);
+  assert.equal(s.bj.result, "push");
+  assert.equal(s.bj.payout, 50);
+  assert.equal(s.cash, before + 50);
+});
+
+test("informing on Shady keeps the wary price even after his friendly story beat sets shadyFriend", () => {
+  const s = G.newGame(1);
+  const id = Object.keys(s.contraband.prices)[0];
+  const base = G.contrabandBuyPrice(s, id);
+  s.flags.shadyWary = true;
+  s.flags.shadyFriend = true; // story.js beat 2 choice 0: fx.flag = 'shadyFriend'
+  assert.equal(G.contrabandBuyPrice(s, id), Math.max(1, Math.round(s.contraband.prices[id] * 1.1)));
+  assert.ok(G.contrabandBuyPrice(s, id) >= base);
+});
+
+test("a car hit never reports loose change that was not taken", () => {
+  const s = G.newGame(1);
+  s.cash = 0.6; // fractional cash: Math.round(0.6) === 1 used to claim a $1 loss spendCash refused
+  const r = G.hitByCar(s, 100);
+  assert.equal(r.lost, 0);
+  assert.equal(s.cash, 0.6);
+  assert.ok(!/loose change/.test(r.msg));
+  const t = G.newGame(1);
+  t.cash = 500;
+  const r2 = G.hitByCar(t, 100);
+  assert.equal(t.cash, 500 - r2.lost);
+});
+
+test("a scheduled car does not spawn on top of the player", () => {
+  const tod = 8 * 60; // morning rush: c1 comes on shift
+  const probe = T.createTraffic("paperthin");
+  T.syncTraffic(probe, "paperthin", tod);
+  const car = probe.cars.find((c) => c.def.id === "c1");
+  assert.ok(car, "c1 is on shift at 08:00");
+  const onTop = T.createTraffic("paperthin");
+  T.syncTraffic(onTop, "paperthin", tod, { x: car.x, y: car.y });
+  assert.ok(!onTop.cars.some((c) => c.def.id === "c1"), "c1 held back while the player stands at its spawn point");
+  T.syncTraffic(onTop, "paperthin", tod, { x: car.x + 5000, y: car.y + 5000 });
+  assert.ok(onTop.cars.some((c) => c.def.id === "c1"), "c1 appears once the player has moved away");
+});
+
+test("losing a fight takes the energy the result reports", () => {
+  const s = G.newGame(1);
+  s.stats.str = 0; s.stats.cha = 0; // strongest possible roll (17) is below the weakest thug (19): always loses
+  s.cash = 500; s.energy = 100;
+  const r = G.fightThug(s, "thug1");
+  assert.equal(r.won, false);
+  const reported = r.fx.filter((f) => f.k === "energy").reduce((a, f) => a + f.v, 0);
+  assert.equal(reported, -10);
+  assert.equal(s.energy, 100 - 20 - 10, "20 spent on the fight plus the reported 10");
+});
+
+test("a new wedding ends the earlier marriage", () => {
+  const s = G.newGame(1);
+  s.cash = 5000; s.energy = 100;
+  s.npcs.penny.stage = "married"; s.npcs.penny.affinity = 80; s.spouse = "penny";
+  s.npcs.vex.stage = "engaged"; s.npcs.vex.affinity = 80;
+  const r = G.holdWedding(s);
+  assert.notEqual(r.ok, false, r.msg);
+  assert.equal(s.spouse, "vex");
+  assert.equal(s.npcs.penny.stage, "ex");
+  assert.equal(Object.values(s.npcs).filter((n) => n.stage === "married").length, 1);
+});
+
+test("crossing midnight inside an action never runs the warrant arrest (no jailed-and-paid state)", () => {
+  for (let seed = 100; seed < 160; seed++) {
+    const t = G.newGame(seed);
+    t.cash = 200; t.heat = 100;
+    t.absMinutes = (Math.floor(t.absMinutes / 1440) + 1) * 1440 - 5; // 23:55, the deal's 10 minutes cross midnight
+    const r = G.bjDeal(t, 50);
+    assert.equal(r.ok, true, "the deal is not cancelled by a warrant");
+    assert.equal(t.crime.inJail, 0, "no arrest mid-action");
+    assert.equal(t.life.gambled, 50);
+    const c = G.newGame(seed);
+    c.energy = 100; c.heat = 100; c.stats.cha = 100;
+    c.absMinutes = (Math.floor(c.absMinutes / 1440) + 1) * 1440 - 1;
+    G.commitCrime(c, "pickpocket");
+    assert.ok(c.crime.arrests <= 1, "a crime crossing midnight is arrested at most once, by its own failure roll");
+  }
+});
+
+test("the dawn warrant arrest still happens when sleeping with a high heat", () => {
+  let arrested = 0;
+  for (let seed = 100; seed < 160; seed++) {
+    const t = G.newGame(seed);
+    t.heat = 100;
+    t.absMinutes = (Math.floor(t.absMinutes / 1440) + 1) * 1440 - 60; // 23:00
+    G.sleep(t);
+    if (t.crime.inJail > 0) arrested++;
+  }
+  assert.ok(arrested > 0, "some seed is arrested at dawn with heat 100");
+});
+
+test("a locked room whose left neighbour is another room still shows its prompt from any reachable edge", async () => {
+  const I = await load("interiors.js");
+  // mansion-style layout: music sits behind a locked study, so its left-edge midpoint is unreachable
+  const room = { id: "music", name: "Music Room", x: 960, y: 300, w: 200, h: 220, locked: true, need: "Style 30" };
+  const it = { objects: [], rooms: [room] };
+  const hit = I.nearestInteriorAction(it, 960, 229); // reachable kitchen strip above the room
+  assert.equal(hit?.kind, "locked");
+  assert.equal(hit.roomId, "music");
+  assert.equal(I.nearestInteriorAction(it, 960, 100), null); // far away: no prompt
+});
