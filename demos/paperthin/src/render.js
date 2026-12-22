@@ -2708,7 +2708,7 @@ export function drawDriveCar(ctx, car, t, lights) {
     const mirror = Math.cos(car.angle) < 0;
     if (mirror) ctx.scale(-1, 1);
     const local = lights ? [] : null;
-    const fake = { def: car.def, route: { axis: 'h', a: car.pos, pos: 0 }, span: 1, pos: 0, dir: 1, v: car.v, braking: car.braking, x: 0, y: 0, dx: 1, dy: 0, angle: 0, lane: 0 };
+    const fake = { def: car.def, route: { axis: 'h', a: car.pos, pos: 0 }, span: 1, pos: 0, dir: 1, v: car.v, braking: car.braking, x: 0, y: 0, dx: 1, dy: 0, angle: 0, lane: 0, mirrored: mirror };
     drawDriveCar(ctx, fake, t, local);
     ctx.restore();
     // carry the local-space siren glow / headlight pool back into world coordinates
@@ -2770,7 +2770,10 @@ export function drawDriveCar(ctx, car, t, lights) {
       ctx.beginPath(); ctx.moveTo(x - 8, cabTop); ctx.lineTo(x - 5, cabTop - 6); ctx.lineTo(x + 11, cabTop - 6); ctx.lineTo(x + 14, cabTop); ctx.closePath(); ctx.stroke();
       ctx.fillStyle = car.braking ? '#ffb13a' : '#ffe08a';
       ctx.font = '900 9px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillRect(x - 10, cabTop - 7, 22, 6); ctx.fillStyle = '#1c1b22'; ctx.fillText('TAXI', x + 1, cabTop - 4);
+      ctx.fillRect(x - 10, cabTop - 7, 22, 6); ctx.fillStyle = '#1c1b22';
+      // undo the ring branch's horizontal mirror so the roof sign stays readable
+      ctx.save(); ctx.translate(x + 1, cabTop - 4); if (car.mirrored) ctx.scale(-1, 1);
+      ctx.fillText('TAXI', 0, 0); ctx.restore();
     } else if (kind === 'police') {
       const cy = cabTop - 6;
       ctx.fillStyle = '#27427a'; ctx.fillRect(x - L / 2 + 6, base - 12 - H + H * 0.55, L - 12, 5);

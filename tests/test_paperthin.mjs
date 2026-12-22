@@ -94,3 +94,14 @@ test("a midnight arrest cancels a blackjack deal before any stake is taken", () 
   }
   assert.ok(arrested > 0, "some seed is arrested at dawn with heat 100");
 });
+
+test("a locked room whose left neighbour is another room still shows its prompt from any reachable edge", async () => {
+  const I = await load("interiors.js");
+  // mansion-style layout: music sits behind a locked study, so its left-edge midpoint is unreachable
+  const room = { id: "music", name: "Music Room", x: 960, y: 300, w: 200, h: 220, locked: true, need: "Style 30" };
+  const it = { objects: [], rooms: [room] };
+  const hit = I.nearestInteriorAction(it, 960, 229); // reachable kitchen strip above the room
+  assert.equal(hit?.kind, "locked");
+  assert.equal(hit.roomId, "music");
+  assert.equal(I.nearestInteriorAction(it, 960, 100), null); // far away: no prompt
+});

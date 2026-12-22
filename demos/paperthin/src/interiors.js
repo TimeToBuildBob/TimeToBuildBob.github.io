@@ -500,9 +500,9 @@ export function nearestInteriorAction(interior, px, py, maxDist = 78) {
   }
   for (const room of interior.rooms) {
     if (!room.locked) continue;
-    // interact near the locked doorway on its left boundary (where it meets the open room)
-    const dx = room.x, dy = room.y + room.h / 2;
-    const d = Math.hypot(px - dx, py - dy);
+    // interact anywhere near the locked room's footprint: a room's left neighbour is not always
+    // the open hall (mansion/castle music and bath sit behind the study)
+    const d = distToRect(px, py, room);
     if (d < maxDist && d < bestD + 10) {
       bestD = d;
       best = { kind: 'locked', id: 'lock-' + room.id, roomId: room.id, dist: d, label: `🔒 ${room.name} — ${room.need}`, act: { type: 'locked', roomId: room.id, need: room.need } };

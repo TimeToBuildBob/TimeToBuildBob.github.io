@@ -145,7 +145,7 @@ const controller = {
   },
   onPanelClose() { updateNearby(); },
   walkInside(buildingId) {
-    if (!state) return;
+    if (!state || interior) return;
     const id = buildingId || (UI.getPanel() && UI.getPanel().id);
     if (id) enterInterior(id);
   },
@@ -423,7 +423,7 @@ function onKeyDown(e) {
     if (document.getElementById('event-wrap').classList.contains('hidden') === false) return;
     if (UI.isPanelOpen()) {
       const p = UI.getPanel();
-      if (p && p.kind === 'building') enterInterior(p.id);
+      if (p && p.kind === 'building' && !interior) enterInterior(p.id);
       return;
     }
     if (nearby && nearby.kind === 'building') enterInterior(nearby.id);

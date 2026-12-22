@@ -621,7 +621,7 @@ function cityhallPanel(s) {
     if (req.funds !== undefined) reqParts.push(`${money(req.funds)} campaign funds (cash)`);
     h += `<div class="npc-card"><h4>Next rung: ${esc(next.title)}</h4><p>Requirements: ${esc(reqParts.join(' · '))}. Daily stipend once elected: ${money(next.stipend)}.</p>
       ${missing.length ? `<p class="note">Still needed: ${esc(missing.join('; '))}</p>` : `<p class="note" style="color:#1f7a45">You meet every requirement!</p>`}
-      <div class="row">${B(`🗳 Run for ${esc(next.title)} (${money(next.req.funds)} campaign)`, 'runForOffice', {}, { cls: 'primary', disabled: missing.length > 0 })}</div></div>`;
+      <div class="row">${B(`🗳 Run for ${esc(next.title)} ${next.req.funds !== undefined ? ` (${money(next.req.funds)} campaign)` : ''}`, 'runForOffice', {}, { cls: 'primary', disabled: missing.length > 0 })}</div></div>`;
   } else {
     h += `<div class="npc-card"><h4>You hold the highest office in the land.</h4><p>Retire at Home to see your Presidential ending.</p></div>`;
   }
