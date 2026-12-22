@@ -87,12 +87,25 @@ test("crossing midnight inside an action never runs the warrant arrest (no jaile
     assert.equal(r.ok, true, "the deal is not cancelled by a warrant");
     assert.equal(t.crime.inJail, 0, "no arrest mid-action");
     assert.equal(t.life.gambled, 50);
+  }
+});
+
+test("a crime crossing midnight is arrested only by its own failure roll", () => {
+  let getaways = 0;
+  for (let seed = 100; seed < 160; seed++) {
     const c = G.newGame(seed);
     c.energy = 100; c.heat = 100; c.stats.cha = 100;
-    c.absMinutes = (Math.floor(c.absMinutes / 1440) + 1) * 1440 - 1;
-    G.commitCrime(c, "pickpocket");
-    assert.ok(c.crime.arrests <= 1, "a crime crossing midnight is arrested at most once, by its own failure roll");
+    const midnight = (Math.floor(c.absMinutes / 1440) + 1) * 1440;
+    c.absMinutes = midnight - 1;
+    const r = G.commitCrime(c, "pickpocket");
+    assert.equal(r.ok, true, r.msg);
+    assert.ok(c.absMinutes > midnight, "the crime's time crosses midnight");
+    // a clean getaway must leave no arrest at all; a midnight warrant would make it exactly 1
+    assert.equal(c.crime.arrests, r.caught ? 1 : 0, `seed ${seed}: arrests come only from the crime's own roll`);
+    assert.equal(c.crime.inJail > 0, Boolean(r.caught), `seed ${seed}: jailed only when caught`);
+    if (!r.caught) getaways++;
   }
+  assert.ok(getaways > 0, "some seed gets away, so the no-warrant path is exercised");
 });
 
 test("the dawn warrant arrest still happens when sleeping with a high heat", () => {
