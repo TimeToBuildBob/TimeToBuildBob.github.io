@@ -460,7 +460,7 @@ export const ROMANCE = {
     ],
     proposeReq: { karma: 15 }, proposeText: 'Karma 15+',
     react: { crime: 5, arrest: 22, broke: 3, brokeBelow: 50 },
-    schedule: [[8 * 60, 14 * 60, 'mart'], [14 * 60, 22 * 60, 'burger']],
+    schedule: [[8 * 60, 14 * 60, 'mart'], [14 * 60, 19 * 60, 'burger'], [19 * 60, 22 * 60, 'letwig']],
   },
   vex: {
     id: 'vex', name: 'Vex Vector', role: 'Punk bassist & pit regular', color: '#b678ff', hair: '#4ef06a',

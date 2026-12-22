@@ -54,3 +54,43 @@ test("a scheduled car does not spawn on top of the player", () => {
   T.syncTraffic(onTop, "paperthin", tod, { x: car.x + 5000, y: car.y + 5000 });
   assert.ok(onTop.cars.some((c) => c.def.id === "c1"), "c1 appears once the player has moved away");
 });
+
+test("losing a fight takes the energy the result reports", () => {
+  const s = G.newGame(1);
+  s.stats.str = 0; s.stats.cha = 0; // strongest possible roll (17) is below the weakest thug (19): always loses
+  s.cash = 500; s.energy = 100;
+  const r = G.fightThug(s, "thug1");
+  assert.equal(r.won, false);
+  const reported = r.fx.filter((f) => f.k === "energy").reduce((a, f) => a + f.v, 0);
+  assert.equal(reported, -10);
+  assert.equal(s.energy, 100 - 20 - 10, "20 spent on the fight plus the reported 10");
+});
+
+test("a new wedding ends the earlier marriage", () => {
+  const s = G.newGame(1);
+  s.cash = 5000; s.energy = 100;
+  s.npcs.penny.stage = "married"; s.npcs.penny.affinity = 80; s.spouse = "penny";
+  s.npcs.vex.stage = "engaged"; s.npcs.vex.affinity = 80;
+  const r = G.holdWedding(s);
+  assert.notEqual(r.ok, false, r.msg);
+  assert.equal(s.spouse, "vex");
+  assert.equal(s.npcs.penny.stage, "ex");
+  assert.equal(Object.values(s.npcs).filter((n) => n.stage === "married").length, 1);
+});
+
+test("a midnight arrest cancels a blackjack deal before any stake is taken", () => {
+  let arrested = 0;
+  for (let seed = 100; seed < 160; seed++) {
+    const t = G.newGame(seed);
+    t.cash = 200; t.heat = 100;
+    t.absMinutes = (Math.floor(t.absMinutes / 1440) + 1) * 1440 - 5; // 23:55, the deal's 10 minutes cross midnight
+    const r = G.bjDeal(t, 50);
+    if (t.crime.inJail > 0) {
+      arrested++;
+      assert.equal(r.ok, false);
+      assert.equal(t.bj, null, "no playable hand while in jail");
+      assert.equal(t.life.gambled, 0, "no stake was recorded");
+    }
+  }
+  assert.ok(arrested > 0, "some seed is arrested at dawn with heat 100");
+});

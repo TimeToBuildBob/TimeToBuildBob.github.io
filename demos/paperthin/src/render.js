@@ -3535,7 +3535,7 @@ export class Renderer {
     // ---- buildings
     for (const b of buildingsInMap(state.map)) {
       const r = buildingRect(b);
-      if (r.x + r.w < vis.x0 - 20 || r.x > vis.x1 + 20 || r.y + r.h < vis.y0 - 20 || r.y > vis.y1 + 20) continue;
+      if (r.x + r.w < vis.x0 - 20 || r.x > vis.x1 + 20 || r.y + r.h < vis.y0 - 20 || r.y - 160 > vis.y1 + 20) continue; // towers/roofs rise ~144px above r.y
       drawBuilding(ctx, b, { tod, night, hl: view.highlights && view.highlights.has(b.id), lights, t, th });
     }
 

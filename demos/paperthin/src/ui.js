@@ -236,10 +236,10 @@ function renderPanel(preserveMsg) {
 }
 
 // ---------------- keyboard focus helpers (keyboard-first popups)
-function focusables(root) {
+function focusables(root, withInputs = false) {
   const el = typeof root === 'string' ? document.querySelector(root) : root;
   if (!el) return [];
-  return [...el.querySelectorAll('button')].filter(b => !b.disabled && !b.classList.contains('hidden') && !b.closest('.hidden'));
+  return [...el.querySelectorAll(withInputs ? 'button, input' : 'button')].filter(b => !b.disabled && !b.classList.contains('hidden') && !b.closest('.hidden'));
 }
 function focusPanelDefault(prev = null) {
   if (!panel) return;
@@ -263,8 +263,8 @@ function focusFirst(rootSel) {
   const list = focusables(rootSel);
   if (list.length) { try { list[0].focus({ preventScroll: true }); } catch (e) { list[0].focus(); } }
 }
-function moveFocus(rootSel, delta) {
-  const list = focusables(rootSel);
+function moveFocus(rootSel, delta, withInputs = false) {
+  const list = focusables(rootSel, withInputs);
   if (!list.length) return false;
   const cur = list.indexOf(document.activeElement);
   const next = cur < 0 ? (delta > 0 ? 0 : list.length - 1) : (cur + delta + list.length) % list.length;
@@ -1470,7 +1470,8 @@ export function handleKey(e) {
   if (panel && !wrap.classList.contains('hidden')) {
     const typing = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT');
     if (k === 'escape') { e.preventDefault(); sfx('close'); closePanel(); return true; }
-    if (k === 'tab') { e.preventDefault(); moveFocus('#panel', e.shiftKey ? -1 : 1); return true; }
+    // Tab walks buttons AND amount/bet fields, so keyboard players can edit them
+    if (k === 'tab') { e.preventDefault(); moveFocus('#panel', e.shiftKey ? -1 : 1, true); return true; }
     if (typing) {
       if (k === 'enter' && active.tagName === 'INPUT') {
         e.preventDefault();
@@ -1480,9 +1481,9 @@ export function handleKey(e) {
         let list = focusables(scope);
         let target = list.find(b => b.classList.contains('primary'));
         if (!target) {
+          // only widen to the NPC card; with no card, a disabled primary means "nothing to do" (never another game's button)
           const card = active.closest('.npc-card');
-          const outer = focusables(card || document.getElementById('panel-body'));
-          target = outer.find(b => b.classList.contains('primary'));
+          if (card) target = focusables(card).find(b => b.classList.contains('primary'));
         }
         if (target) { active.blur(); target.click(); }
         return true;

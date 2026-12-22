@@ -627,6 +627,7 @@ export function barBrawl(state) {
   }
   const loss = Math.min(state.cash, 10);
   if (loss > 0) addCash(state, -loss, 'brawl_loss');
+  state.energy = Math.max(0, round2(state.energy - 10));
   return result(`The ${foe.name} folds you like a paper plane. You wake up on a table. ${loss ? `-$ ${loss}, ` : ''}-10 energy.`,
     [{ k: 'cash', v: -loss }, { k: 'energy', v: -10 }], { won: false, foe: foe.name });
 }
@@ -658,6 +659,7 @@ export function pitFight(state, tierIdx) {
     }
     return result(msg, fxs, { won: true });
   }
+  state.energy = Math.max(0, round2(state.energy - 10));
   return result(`${tier.name} hits like a freight train full of encyclopedias. You lose${tier.entry ? ` your $${tier.entry} entry` : ''}.`,
     [{ k: 'cash', v: -tier.entry }, { k: 'energy', v: -10 }], { won: false });
 }
@@ -687,6 +689,7 @@ export function fightThug(state, npcId) {
   }
   const loss = Math.min(state.cash, randInt(state, 10, 30));
   if (loss > 0) addCash(state, -loss, 'mugged');
+  state.energy = Math.max(0, round2(state.energy - 10));
   return result(`The thug gives you a swirlie in an alley. You lose $${loss} and some dignity.`, [{ k: 'cash', v: -loss }, { k: 'energy', v: -10 }], { won: false });
 }
 
@@ -1037,9 +1040,11 @@ export function bjDeal(state, bet) {
   const maxBet = 500;
   if (bet > maxBet) return fail('Table maximum is $500.');
   if (state.cash < bet) return fail('Not enough cash for that bet.');
+  // time first: a midnight warrant arrest (advanceTime -> arrest) must cancel the hand before any stake is taken
+  advanceTime(state, 10);
+  if (state.crime.inJail > 0) return fail('Officer Margin collected you before the cards were dealt. No bet taken.');
   addCash(state, -bet, 'gamble');
   state.life.gambled += bet;
-  advanceTime(state, 10);
   const player = [drawCard(state), drawCard(state)];
   const dealer = [drawCard(state), drawCard(state)];
   state.bj = { bet, player, dealer, phase: 'player', result: null, payout: 0 };
@@ -1535,12 +1540,15 @@ export function holdWedding(state) {
   spendCash(state, WEDDING_COST, 'wedding');
   spendTimeEnergy(state, 240, 10);
   const n = state.npcs[id];
+  // marrying someone new ends the earlier marriage, so exactly one NPC is ever 'married'
+  const prev = state.spouse && state.spouse !== id ? state.spouse : null;
+  if (prev) state.npcs[prev].stage = 'ex';
   n.stage = 'married';
   n.affinity = clamp(round2(n.affinity + 10), 0, 100);
   state.spouse = id;
   addRep(state, 3);
   state.life.questsDone += 1;
-  return result(`You married ${ROMANCE[id].name}! It was beautiful, brief, and only one stick figure fainted. +10 affinity, +3 REP.`,
+  return result(`You married ${ROMANCE[id].name}! It was beautiful, brief, and only one stick figure fainted.${prev ? ` ${ROMANCE[prev].name} is now your ex-spouse.` : ''} +10 affinity, +3 REP.`,
     [{ k: 'cash', v: -WEDDING_COST }, { k: 'affinity', npc: id, v: 10 }, { k: 'rep', v: 3 }], { married: id });
 }
 
