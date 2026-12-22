@@ -78,20 +78,31 @@ test("a new wedding ends the earlier marriage", () => {
   assert.equal(Object.values(s.npcs).filter((n) => n.stage === "married").length, 1);
 });
 
-test("a midnight arrest cancels a blackjack deal before any stake is taken", () => {
-  let arrested = 0;
+test("crossing midnight inside an action never runs the warrant arrest (no jailed-and-paid state)", () => {
   for (let seed = 100; seed < 160; seed++) {
     const t = G.newGame(seed);
     t.cash = 200; t.heat = 100;
     t.absMinutes = (Math.floor(t.absMinutes / 1440) + 1) * 1440 - 5; // 23:55, the deal's 10 minutes cross midnight
     const r = G.bjDeal(t, 50);
-    if (t.crime.inJail > 0) {
-      arrested++;
-      assert.equal(r.ok, false);
-      assert.equal(r.changed, true, "state moved on a failed result, so the UI must commit it");
-      assert.equal(t.bj, null, "no playable hand while in jail");
-      assert.equal(t.life.gambled, 0, "no stake was recorded");
-    }
+    assert.equal(r.ok, true, "the deal is not cancelled by a warrant");
+    assert.equal(t.crime.inJail, 0, "no arrest mid-action");
+    assert.equal(t.life.gambled, 50);
+    const c = G.newGame(seed);
+    c.energy = 100; c.heat = 100; c.stats.cha = 100;
+    c.absMinutes = (Math.floor(c.absMinutes / 1440) + 1) * 1440 - 1;
+    G.commitCrime(c, "pickpocket");
+    assert.ok(c.crime.arrests <= 1, "a crime crossing midnight is arrested at most once, by its own failure roll");
+  }
+});
+
+test("the dawn warrant arrest still happens when sleeping with a high heat", () => {
+  let arrested = 0;
+  for (let seed = 100; seed < 160; seed++) {
+    const t = G.newGame(seed);
+    t.heat = 100;
+    t.absMinutes = (Math.floor(t.absMinutes / 1440) + 1) * 1440 - 60; // 23:00
+    G.sleep(t);
+    if (t.crime.inJail > 0) arrested++;
   }
   assert.ok(arrested > 0, "some seed is arrested at dawn with heat 100");
 });

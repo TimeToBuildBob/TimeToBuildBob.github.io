@@ -172,7 +172,7 @@ export function advanceTime(state, minutes) {
   const dateIdx = Math.floor(state.absMinutes / DAY);
   while (state.lastTickDay < dateIdx) {
     state.lastTickDay++;
-    onNewDay(state, state.crime.inJail > 0);
+    onNewDay(state, state.crime.inJail > 0, false);
   }
 }
 function spendTimeEnergy(state, minutes, energy) {
@@ -197,7 +197,9 @@ function updateMarkets(state) {
   }
 }
 
-function onNewDay(state, inJail) {
+// `asleep`: the dawn warrant sweep only runs from sleep(). A midnight crossed mid-action (a crime, a shift, a deal)
+// must not jail the player while the calling action keeps paying out.
+function onNewDay(state, inJail, asleep) {
   const notes = [];
   // savings interest
   if (state.bank > 0) {
@@ -239,7 +241,7 @@ function onNewDay(state, inJail) {
     if (evId) state.pendingEvent = evId;
   }
   // outstanding-warrant arrest chance while sleeping
-  if (!inJail && state.crime.inJail === 0 && state.heat >= 40) {
+  if (asleep && !inJail && state.crime.inJail === 0 && state.heat >= 40) {
     const chance = (state.heat - 30) / 220;
     if (rnd(state) < chance) {
       const a = arrest(state, 'Officer Margin knocked at dawn with a warrant.');
@@ -261,7 +263,7 @@ export function sleep(state) {
   let notes = [];
   while (state.lastTickDay < dateIdx) {
     state.lastTickDay++;
-    onNewDay(state, false);
+    onNewDay(state, false, true);
     notes = notes.concat(state.lastDayNotes || []);
   }
   if (state.crime.inJail === 0) {

@@ -403,7 +403,7 @@ function onKeyDown(e) {
   if (mode === 'title') {
     const howto = document.getElementById('howto-screen');
     if (!howto.classList.contains('hidden')) { if (k === 'escape' || k === 'enter') UI.hideHowTo(); return; }
-    if (k === 'enter') controller.newGame();
+    if (k === 'enter') { if (hasSave()) controller.continueGame(); else controller.newGame(); }
     return;
   }
   if (mode === 'ending') return;
