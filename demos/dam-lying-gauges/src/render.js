@@ -1,6 +1,9 @@
 import { drawPause, drawReview } from './review.js';
+import { drawCamp } from './camp.js';
+
+const campBank = ui => Math.max(0, ui.scores.reduce((a, n) => a + n, 0) - ui.spent);
 import { COMPARE, HIGH, levelRange, stripData, SPAN, URGENT } from './evidence.js';
-import { CREST, daylight, DRIVE, GAUGES, HZ, RIVER_LIMIT, STEP, WALK } from './levels.js';
+import { CREST, daylight, DRIVE, GAUGES, HZ, LEVELS, RIVER_LIMIT, STEP, WALK } from './levels.js';
 import { drawLandscape } from './landscape.js';
 import {
   P, box, button, clip, clockText, cx, cy, disk, end, fade, fill, icon, inset,
@@ -70,13 +73,13 @@ function header(c, l, v, ui) {
   const maxNight = middle - left - 0.6 * h;
   if (narrow) {
     const roomy = h >= 38;
-    number(c, 'NIGHT ' + v.id + '/5', left, b.y + h * (roomy ? 0.348 : 0.52), size, P.white, 'left', maxNight);
+    number(c, 'NIGHT ' + v.id + '/' + LEVELS.length, left, b.y + h * (roomy ? 0.348 : 0.52), size, P.white, 'left', maxNight);
     if (roomy) type(c, title ? 'PREVIEW' : v.name.toUpperCase(), left, b.y + h * 0.728,
       Math.max(9.5, size * 0.675), title ? P.amber : P.muted, 'left', maxNight);
   } else {
     number(c, nightLabel, left, cy(b), size * 1.12, P.white, 'left', maxNight * 0.44);
     const unit = Math.min(maxNight * 0.44, size * 5.65);
-    number(c, '/05', left + unit, cy(b), size * 0.92, P.faint);
+    number(c, '/' + LEVELS.length, left + unit, cy(b), size * 0.92, P.faint);
     const nameX = left + unit + size * 2.75;
     line(c, nameX - size * 0.46, b.y + h * 0.26, nameX - size * 0.46, end(b) - h * 0.26, P.edge);
     type(c, v.name.toUpperCase(), nameX, cy(b), size * 0.9, P.muted, 'left', middle - nameX - h * 0.7);
@@ -122,7 +125,7 @@ function header(c, l, v, ui) {
   }
 }
 
-function titleCard(c, l) {
+function titleCard(c, l, v) {
   const b = l.scene;
   const { w, h } = b;
   const flat = w > h * 5.85 && h < 120;
@@ -134,7 +137,8 @@ function titleCard(c, l) {
   fill(c, shade, fade(c, shade, '#040f1efa', '#04122600', true));
   logo(c, x, top, width);
   const r = button(c, l.start, 'gold');
-  const label = r.w < 104 || flat ? 'START' : 'START NIGHT';
+  const resume = v.id > 1 ? 'NIGHT ' + String(v.id).padStart(2, '0') : '';
+  const label = r.w < 104 || flat ? (resume ? 'N' + resume.slice(-2) : 'START') : resume || 'START NIGHT';
   const gap = r.y - top - width * 0.475;
   icon(c, 'play', r.x + r.w * 0.14, cy(r), Math.min(r.h * 0.58, r.w * 0.14), '#33281d');
   type(c, label, r.x + r.w * 0.587, cy(r) + 0.5, clip(r.h * 0.47, 11, 23), '#221c15',
@@ -197,8 +201,11 @@ export function signal(v, ui, small) {
     small ? 'Which trace matches?' : 'Which trace follows the dashed line?', P.white];
   if (v.id === 1 && v.tick < 26 * HZ) return [small ? 'TAP TRACE FOR MAP' : 'TAP A TRACE', small ? 'Switch the map feed.' :
     'The map follows the gauge you select.', P.white];
-  if (v.id === 1 && v.tick < 34 * HZ && v.checks === 3) return [small ? 'STAFF  /  4s WALK' : 'STAFF CHECK',
-    small ? '4 s walk for a reading.' : 'A 4 s walk gives one true reading.', P.gold];
+  if (v.id === 1 && v.tick < 34 * HZ && v.checks === (v.maxChecks ?? 3)) {
+    const walk = v.walkTime ?? WALK;
+    return [small ? 'STAFF  /  ' + walk + 's WALK' : 'STAFF CHECK',
+      small ? walk + ' s walk for a reading.' : 'A ' + walk + ' s walk gives one true reading.', P.gold];
+  }
   if (v.risk > 0) return ['RIVER RECEDING',
     small ? 'Clock refilling.' : 'Below 110. The village clock recovers.', P.teal];
   // Point out the tools when there is time to use them. Never name
@@ -209,6 +216,16 @@ export function signal(v, ui, small) {
   if (v.id === 4 && !ui.muted?.some(Boolean) && v.tick < 17 * HZ) {
     return ['HOLD TRACE TO MUTE', small ? 'Tap again to restore.' : 'Hold a gauge or press D. Tap to restore.', P.ice];
   }
+  // From night 6 the evidence itself can lie. One generic cue per new kind
+  // of lie, in the quiet seconds before the first surge. Never names it.
+  const cue = {
+    6: ['ALARM = TRUE 110', 'OUT can lie. Alarm cannot.', 'OUT is a meter. The alarm is wired to the river.'],
+    7: ['EVERY TAP MOVES OUT', 'Watch OUT after a tap.', 'An indicator can move while its gate does not.'],
+    8: ['AGREEMENT IS NOT PROOF', 'Two can share an error.', 'Two gauges can share an error. The staff cannot.'],
+    9: ['IN IS A METER TOO', 'Rain is measured.', 'The dashes count IN. Ask what IN is counting.'],
+    10: ['TRUST TWO THINGS', 'The alarm and the staff.', 'Only the alarm and the staff are wired to the truth.'],
+  }[v.id];
+  if (cue && v.tick >= 9 * HZ && v.tick < 19 * HZ) return [cue[0], small ? cue[1] : cue[2], P.ice];
   return [];
 }
 
@@ -222,11 +239,11 @@ function windowView(c, l, v, ui) {
   const map = drawLandscape(c, b, {
     seconds: ui.seconds, toDawn: v.duration - v.tick / HZ,
     inflow: v.inflow, outflow: v.outflow, openings: v.gates,
-    claim: value, title, risk, motion: ui.motion, walking: v.walking, staff: !!v.staff,
+    claim: value, title, risk, motion: ui.motion, walking: v.walking, walkTime: v.walkTime, staff: !!v.staff,
   });
   const small = b.w < 550 || b.h < 120;
   const size = clip(Math.min(b.w * 0.021, b.h * 0.077), small ? 10 : 12, 22);
-  if (title) titleCard(c, l);
+  if (title) titleCard(c, l, v);
   else {
     const x = b.x + size * 0.72;
     const label = v.staff ? 'STAFF' : small ? letter(i) : 'FEED ' + letter(i);
@@ -374,11 +391,11 @@ function staffButton(c, l, v, ui) {
     icon(c, 'staff', r.x + r.w * 0.135, cy(r), Math.min(r.h * 0.59, r.w * 0.155), color);
   }
   let label = tiny ? 'STAFF' : 'STAFF CHECK';
-  let note = '4s WALK';
+  let note = (v.walkTime ?? WALK) + 's WALK';
   if (v.walking) {
     label = tiny ? 'WALK' : 'STAFF WALK';
     note = v.walking.toFixed(1) + 's';
-    fill(c, box(r.x, end(r) - 3, r.w * (1 - v.walking / WALK), 3), P.amber);
+    fill(c, box(r.x, end(r) - 3, r.w * (1 - v.walking / (v.walkTime ?? WALK)), 3), P.amber);
   } else if (v.staff) {
     label = tiny ? 'READ' : 'STAFF READ';
     note = v.staff.value.toFixed(2) + ' m';
@@ -393,20 +410,22 @@ function staffButton(c, l, v, ui) {
   const noteX = split ? r.x + r.w * 0.685 : start;
   if (available) {
     const d = size * 0.68;
-    const pipsX = tiny ? cx(r) - 2 * d : noteX + d * 0.5;
-    for (let i = 0; i < 3; i++) {
+    const pips = v.maxChecks ?? 3;
+    const pipsX = tiny ? cx(r) - (pips - 1) * d : noteX + d * 0.5;
+    for (let i = 0; i < pips; i++) {
       const xx = pipsX + i * d * (tiny ? 2 : 1.44);
       fill(c, box(xx - d * 0.5, noteY - d * 0.45, d, d * 0.9), i < v.checks ? color : P.dark);
     }
-    if (!tiny) type(c, note, noteX + d * 4.8, noteY, size * 0.65, P.muted, 'left',
-      right(r) - noteX - d * 5.2);
+    if (!tiny) type(c, note, noteX + d * (1.44 * (pips - 1) + 1.9), noteY, size * 0.65, P.muted, 'left',
+      right(r) - noteX - d * (1.44 * (pips - 1) + 2.3));
   } else {
     number(c, note, noteX, noteY, size * 0.92, color, align, r.w * (split ? 0.23 : 0.59));
     if (v.staff || v.walking) {
       const pipW = clip(Math.min(size * 0.46, r.w * 0.041), 3, 9);
-      for (let i = 0; i < 3; i++) {
+      const pips = v.maxChecks ?? 3;
+      for (let i = 0; i < pips; i++) {
         const xx = right(r) - 2 * pipW;
-        const yy = cy(r) - 2.1 * pipW + i * 1.64 * pipW;
+        const yy = cy(r) - (0.5 + 0.82 * (pips - 1)) * pipW + i * 1.64 * pipW;
         fill(c, box(xx, yy, pipW, pipW), i < v.checks ? P.amber : P.dark);
       }
     }
@@ -586,7 +605,7 @@ function gates(c, l, v, ui) {
     locked ? v.walking.toFixed(1) + 's WALK' : note, locked ? P.amber : touchTitle ? P.gold : P.muted);
   const font = clip(l.captionH * 0.43, 9.5, 17);
   if (!locked && b.w > (touchTitle ? 29 : 25.5) * font) {
-    const label = STEP + '% IN ' + (STEP / DRIVE).toFixed(1) + 's';
+    const label = STEP + '% IN ' + (STEP / (v.drive ?? DRIVE)).toFixed(1) + 's';
     number(c, label, cx(b), b.y + l.captionH / 2, Math.max(9, font * 0.8), P.teal,
       'center', Math.min(b.w * 0.27, b.w - font * 18));
   }
@@ -621,7 +640,7 @@ function gates(c, l, v, ui) {
     rail(c, slider, actual, set, l.vertical, selected);
     const between = g.minus.y - end(g.plus);
     if (l.vertical && moving && between > 14) {
-      const time = Math.max(0.1, Math.abs(actual - set) / DRIVE).toFixed(1) + 's';
+      const time = Math.max(0.1, Math.abs(actual - set) / (v.drive ?? DRIVE)).toFixed(1) + 's';
       const size = clip(Math.min(between * 0.48, g.plus.w * 0.265), 9, 17);
       number(c, time, cx(g.plus), end(g.plus) + between / 2, size, P.teal, 'center', g.plus.w);
     }
@@ -686,9 +705,9 @@ function consoleView(c, l, v, history, ui) {
 const backdrops = new WeakMap();
 export function render(c, l, v, history, ui) {
   c.save();
-  const modal = ui.screen === 'pause' || ui.screen === 'end';
+  const modal = ui.screen === 'pause' || ui.screen === 'end' || ui.screen === 'camp';
   const last = backdrops.get(c);
-  const key = modal && [ui.screen, ui.feed, ...ui.muted, ui.sound].join('/');
+  const key = modal && [ui.screen, ui.feed, ...ui.muted, ui.sound, ui.volume].join('/');
   // The panel is stopped behind an opaque overlay. On cursor movement
   // repaint only the overlay interior, keeping the dimmed border unchanged.
   const frozen = modal && last?.layout === l && last.view === v && last.key === key;
@@ -700,6 +719,7 @@ export function render(c, l, v, history, ui) {
   }
   if (ui.screen === 'pause') drawPause(c, l, v, ui);
   if (ui.screen === 'end') drawReview(c, l, v, ui);
+  if (ui.screen === 'camp') drawCamp(c, l, v, ui, campBank(ui));
   if (frozen) c.restore();
   c.restore();
 }

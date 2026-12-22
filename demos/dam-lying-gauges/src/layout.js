@@ -108,8 +108,57 @@ export function controlLayout(width, height) {
   const actions = box(usable.x, bottom(usable) - btn, usable.w, btn);
   const primary = column(actions, 1, 2, gap);
   const secondary = column(actions, 0, 2, gap);
-  const chooser = box(usable.x, actions.y - btn - gap * 2, usable.w, btn);
-  const nights = [0, 1, 2, 3, 4].map(i => column(chooser, i, 5, gap));
+  // Ten nights fit one row when each button keeps a usable width. Narrow
+  // screens stack them five and five.
+  const one = usable.w >= 520;
+  const rows = one ? 1 : 2;
+  const chooser = box(usable.x, actions.y - btn * rows - gap * (rows + 1), usable.w, btn * rows + gap * (rows - 1));
+  const nights = Array.from({ length: 10 }, (_, i) => {
+    const line = one ? chooser : row(chooser, Math.floor(i / 5), 2, gap);
+    return one ? column(line, i, 10, gap) : column(line, i % 5, 5, gap);
+  });
+  // A volume row sits above the chooser: quieter, a level bar, louder.
+  const volH = bound(btn * 0.78, 30, 46);
+  const volRow = box(usable.x, chooser.y - volH - gap, usable.w, volH);
+  const volumeRow = r => {
+    const volW = Math.min(usable.w, 360);
+    const b = box(right(usable) - volW, r.y, volW, volH);
+    return {
+      row: r, minus: box(b.x, b.y, volH * 1.25, volH),
+      plus: box(right(b) - volH * 1.25, b.y, volH * 1.25, volH),
+      bar: box(b.x + volH * 1.25 + gap, b.y, volW - 2 * (volH * 1.25 + gap), volH),
+    };
+  };
+  const volume = volumeRow(volRow);
+  // Between nights there is no chooser, so the volume row sits just above the
+  // buttons and four upgrade cards fill the middle, two by two when narrow.
+  const campVolume = volumeRow(box(usable.x, actions.y - volH - gap * 2, usable.w, volH));
+  // Heading, next night, preview and note sit in rows sized here, and the
+  // cards take what is left. Short screens shrink the type, then drop lines,
+  // so text never overlaps; a tall phone gets no dead band.
+  const campSpace = campVolume.row.y - gap * 2 - usable.y;
+  const campText = (head, lines, notes) => {
+    const sub = bound(head * 0.55, 10.5, 17);
+    return { head, sub, lines, notes, h: head * 1.25 + sub * (1.5 + 1.3 * lines + 1.2 * notes) + gap };
+  };
+  const cardNeed = usable.w >= 600 ? 64 : 2 * 56 + gap;
+  let text = null;
+  for (const [lines, notes] of [[usable.w < 470 ? 3 : 2, 2], [2, 1], [1, 1]]) {
+    let head = bound(Math.min(usable.w * 0.05, campSpace * 0.16), 13, 30);
+    text = campText(head, lines, notes);
+    while (text.h > campSpace - cardNeed && head > 13) text = campText(head = Math.max(13, head - 1), lines, notes);
+    if (text.h <= campSpace - cardNeed) break;
+  }
+  const nextRow = usable.y + text.head * 1.25;
+  const campPreview = box(usable.x, nextRow + text.sub * 1.5, usable.w, text.sub * 1.3 * text.lines);
+  const campNote = box(usable.x, campPreview.y + campPreview.h, usable.w, text.sub * 1.2 * text.notes);
+  const campTop = Math.max(usable.y + text.h, usable.y + Math.min(campSpace * 0.4, text.h));
+  const campArea = box(usable.x, campTop, usable.w, campVolume.row.y - gap * 2 - campTop);
+  const wideCamp = usable.w >= 600;
+  const stackCamp = !wideCamp && campArea.h >= 4 * 64 + 3 * gap;
+  const perks = Array.from({ length: 4 }, (_, i) => wideCamp ? column(campArea, i, 4, gap)
+    : stackCamp ? row(campArea, i, 4, gap)
+      : column(row(campArea, Math.floor(i / 2), 2, gap), i % 2, 2, gap));
   const close = box(right(usable) - btn, usable.y, btn, btn);
   const tabW = Math.min(usable.w * 0.263, btn * 2.85);
   const tab = box(close.x - gap - tabW, close.y, tabW, btn);
@@ -126,7 +175,8 @@ export function controlLayout(width, height) {
     width, height, desk, compact, stacked, gap, frame: box(x, y, w, h),
     header, sound, pause, scene, start, meters, inflow, outflow, village,
     staff, levelPanel, gauges, gatePanel, gates, captionH, gateRows, vertical, footer,
-    overlay, usable, actions, primary, secondary, nights, close, tab, log, plot,
+    overlay, usable, actions, primary, secondary, nights, volume, campVolume, perks, campArea,
+    campCopy: { head: text.head, sub: text.sub, next: nextRow, preview: campPreview, note: campNote, lines: text.lines, notes: text.notes }, close, tab, log, plot,
   };
 }
 

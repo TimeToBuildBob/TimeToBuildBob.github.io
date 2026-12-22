@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Game } from '../demos/dam-lying-gauges/src/game.js';
+import { UPGRADES } from '../demos/dam-lying-gauges/src/levels.js';
 import { contains, controlLayout } from '../demos/dam-lying-gauges/src/layout.js';
 
 function finish(outcome) {
@@ -18,6 +19,17 @@ function finish(outcome) {
   }
   assert.equal(game.view.status, outcome);
   return game;
+}
+
+// A loss retries the night; dawn opens the upgrade camp before night 2.
+function continued(game, outcome, message) {
+  if (outcome === 'dawn') {
+    assert.equal(game.ui.screen, 'camp', message);
+    assert.equal(game.ui.next, 2);
+  } else {
+    assert.equal(game.ui.screen, 'play', message);
+    assert.equal(game.view.id, 1);
+  }
 }
 
 for (const outcome of ['overtop', 'flood', 'dawn']) {
@@ -41,8 +53,7 @@ for (const outcome of ['overtop', 'flood', 'dawn']) {
       }
       const primary = layout.primary;
       game.pointer(layout, primary.x + primary.w / 2, primary.y + primary.h / 2);
-      assert.equal(game.ui.screen, 'play', 'explicit report button still works');
-      assert.equal(game.view.id, outcome === 'dawn' ? 2 : 1);
+      continued(game, outcome, 'explicit report button still works');
     });
   }
 
@@ -54,7 +65,34 @@ for (const outcome of ['overtop', 'flood', 'dawn']) {
     assert.equal(game.ui.screen, 'end');
     assert.equal(game.ui.report, report);
     game.key('enter');
-    assert.equal(game.ui.screen, 'play', 'Enter remains an explicit continue shortcut');
-    assert.equal(game.view.id, outcome === 'dawn' ? 2 : 1);
+    continued(game, outcome, 'Enter remains an explicit continue shortcut');
   });
 }
+
+test('camp: leaving for the report and re-entering is still one upgrade per break', () => {
+  const game = finish('dawn');
+  game.press({ type: 'primary' });          // NIGHT 02 on the dawn report opens the camp
+  assert.equal(game.ui.screen, 'camp');
+  const [first, second] = UPGRADES.map((u, i) => i).filter(i => UPGRADES[i].cost <= game.bank());
+  assert.notEqual(second, undefined, 'fixture banks enough for two upgrades');
+  game.buy(first);
+  assert.ok(game.ui.bought);
+  game.press({ type: 'secondary' });        // camp REPORT button
+  assert.equal(game.ui.screen, 'end');
+  game.press({ type: 'primary' });          // NIGHT 02 on the dawn report
+  assert.equal(game.ui.screen, 'camp');
+  const owned = game.ui.owned.length;
+  game.buy(second);
+  assert.equal(game.ui.owned.length, owned, 'second upgrade in the same break is refused');
+  assert.equal(game.ui.message, 'ONE UPGRADE PER BREAK');
+});
+
+test('loadSave: a v1 sound:false was the old default, not a mute', async () => {
+  const { loadSave } = await import('../demos/dam-lying-gauges/src/save.js');
+  const storage = data => ({ getItem: key => data[key] ?? null });
+  const migrated = loadSave(storage({ 'dam.gauges.v1': JSON.stringify({ sound: false, scores: [5, 4] }) }));
+  assert.notEqual(migrated.sound, false);
+  assert.deepEqual(migrated.scores, [5, 4]);
+  const v2 = loadSave(storage({ 'dam.gauges.v2': JSON.stringify({ sound: false, scores: [] }) }));
+  assert.equal(v2.sound, false, 'a v2 mute is kept');
+});

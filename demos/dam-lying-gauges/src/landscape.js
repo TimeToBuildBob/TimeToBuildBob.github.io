@@ -418,12 +418,12 @@ function sluices(c, dam, openings, seconds) {
   }
 }
 
-function staffWalk(c, dam, seconds, walking, staff) {
+function staffWalk(c, dam, seconds, walking, staff, walkTime = WALK) {
   const pillar = dam.x - 15;
   if (walking) {
     // At the instant the marker reaches the staff, the sample is taken
     // and the console unlocks. A lantern shows progress even at phone scale.
-    const u = 1 - walking / WALK;
+    const u = 1 - walking / walkTime;
     const x = mix(dam.x + dam.width * 0.62, pillar + 4, u);
     const y = dam.crest - 2;
     const stride = Math.sin(seconds * 22);
@@ -517,7 +517,7 @@ export function drawLandscape(ctx, bounds, data) {
   c.drawImage(masonry, 0, 0);
   sluices(c, dam, openings, t);
   if (ending === 'overtop') overtopping(c, dam, t);
-  staffWalk(c, dam, t, data.walking, data.staff);
+  staffWalk(c, dam, t, data.walking, data.staff, data.walkTime);
 
   for (let i = 0; i < 11; i++) {
     const px = W - 1 - rng(i) * Math.min(38, W * 0.09);
