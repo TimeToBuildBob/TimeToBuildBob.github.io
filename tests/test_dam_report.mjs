@@ -20,6 +20,17 @@ function finish(outcome) {
   return game;
 }
 
+// A loss retries the night; dawn opens the upgrade camp before night 2.
+function continued(game, outcome, message) {
+  if (outcome === 'dawn') {
+    assert.equal(game.ui.screen, 'camp', message);
+    assert.equal(game.ui.next, 2);
+  } else {
+    assert.equal(game.ui.screen, 'play', message);
+    assert.equal(game.view.id, 1);
+  }
+}
+
 for (const outcome of ['overtop', 'flood', 'dawn']) {
   for (const [width, height] of [[1280, 800], [390, 844]]) {
     test(`${outcome} report ignores stray pointerdown at ${width}x${height}`, () => {
@@ -41,8 +52,7 @@ for (const outcome of ['overtop', 'flood', 'dawn']) {
       }
       const primary = layout.primary;
       game.pointer(layout, primary.x + primary.w / 2, primary.y + primary.h / 2);
-      assert.equal(game.ui.screen, 'play', 'explicit report button still works');
-      assert.equal(game.view.id, outcome === 'dawn' ? 2 : 1);
+      continued(game, outcome, 'explicit report button still works');
     });
   }
 
@@ -54,7 +64,6 @@ for (const outcome of ['overtop', 'flood', 'dawn']) {
     assert.equal(game.ui.screen, 'end');
     assert.equal(game.ui.report, report);
     game.key('enter');
-    assert.equal(game.ui.screen, 'play', 'Enter remains an explicit continue shortcut');
-    assert.equal(game.view.id, outcome === 'dawn' ? 2 : 1);
+    continued(game, outcome, 'Enter remains an explicit continue shortcut');
   });
 }

@@ -9,6 +9,15 @@ export const WALK = 4;
 export const STAFF_VIEW = 3;
 export const CHECKS = 3;
 export const GAUGES = ['Tower', 'Pier', 'Float'];
+// Bought between nights with banked points. One per break. Every night is
+// winnable without them; they buy time and margin, never information.
+export const UPGRADES = [
+  { id: 'visit', name: 'Extra staff visit', brief: '4 checks a night', cost: 600, options: { checks: CHECKS + 1 } },
+  { id: 'path', name: 'Lit staff path', brief: 'Walk in 2.5 s', cost: 700, options: { walk: 2.5 } },
+  { id: 'lamp', name: 'Staff lamp', brief: 'Reading stays 6 s', cost: 500, options: { view: 6 } },
+  { id: 'motors', name: 'Strong motors', brief: '10% in 2.4 s', cost: 900, options: { drive: 4.2 } },
+];
+export const kit = owned => Object.assign({}, ...UPGRADES.filter(u => owned.includes(u.id)).map(u => u.options));
 // The storm clears during the last 24 seconds of the shift.
 export const daylight = secondsLeft => Math.max(0, Math.min(1, (24 - secondsLeft) / 24));
 
@@ -17,6 +26,10 @@ const lag = seconds => ({ kind: 'lag', seconds });
 const stuck = at => ({ kind: 'stuck', at });
 const drift = rate => ({ kind: 'drift', rate });
 const noisy = amplitude => ({ kind: 'noisy', amplitude });
+const offset = amount => ({ kind: 'offset', amount });
+// Flow meters and gate leaves for nights 6 to 10.
+const scale = (factor, at = 0) => ({ kind: 'scale', factor, at });
+const seized = at => ({ kind: 'stuck', at });
 
 // Knots describe the broad front. Each seeded pulse adds a local surge on
 // top of it. The same night always has the same weather and instrument faults.
@@ -53,6 +66,42 @@ export const LEVELS = [
     gauges: [drift(-0.022), lag(11), honest],
     front: [[0, 62], [39, 90], [82, 98], [123, 98], [162, 89], [194, 88], [218, 91], [240, 40]],
     pulses: [[12, 12, 65], [42, 14, 66], [76, 11, 53], [105, 12, 35], [131, 12, 47], [161, 11, 57], [193, 14, 58], [217, 10, 38]],
+  },
+  // From night 6 the lies attack the evidence itself: the flow meters, the
+  // gate indicators and the idea that agreeing gauges must be right.
+  {
+    id: 6, name: 'Proud meter', seed: 3307, duration: 195, initial: 6.4, floodSeconds: 18,
+    gauges: [honest, honest, honest],
+    meters: { outflow: scale(1.24) },
+    front: [[0, 60], [40, 92], [72, 70], [118, 104], [160, 86], [195, 46]],
+    pulses: [[14, 13, 64], [40, 14, 60], [82, 13, 58], [118, 15, 60], [154, 14, 58]],
+  },
+  {
+    id: 7, name: 'Seized leaf', seed: 8123, duration: 210, initial: 6.5, floodSeconds: 20,
+    gauges: [honest, honest, honest],
+    gateFaults: [null, seized(24), null],
+    front: [[0, 61], [44, 94], [76, 72], [120, 105], [164, 90], [210, 46]],
+    pulses: [[14, 12, 62], [44, 14, 64], [84, 13, 60], [122, 15, 62], [160, 14, 60], [190, 11, 52]],
+  },
+  {
+    id: 8, name: 'Twin floats', seed: 2741, duration: 210, initial: 6.5, floodSeconds: 20,
+    gauges: [drift(-0.024), drift(-0.025), honest],
+    front: [[0, 60], [42, 95], [74, 70], [118, 104], [160, 90], [210, 46]],
+    pulses: [[13, 12, 62], [42, 14, 64], [82, 13, 60], [120, 15, 62], [158, 14, 58], [188, 11, 50]],
+  },
+  {
+    id: 9, name: 'Short count', seed: 6619, duration: 225, initial: 6.6, floodSeconds: 22,
+    gauges: [lag(20), honest, honest],
+    meters: { inflow: scale(0.8) },
+    front: [[0, 61], [46, 96], [84, 68], [122, 106], [164, 88], [194, 98], [225, 46]],
+    pulses: [[14, 12, 64], [44, 13, 62], [84, 12, 60], [116, 15, 64], [150, 12, 66], [186, 12, 50], [208, 10, 60]],
+  },
+  {
+    id: 10, name: 'The long night', seed: 9049, duration: 240, initial: 6.7, floodSeconds: 20,
+    gauges: [offset(-1.4), offset(-1.4), honest],
+    meters: { outflow: scale(1.2) },
+    front: [[0, 60], [40, 92], [80, 90], [122, 94], [162, 88], [196, 90], [218, 92], [240, 42]],
+    pulses: [[13, 12, 60], [42, 14, 58], [78, 11, 48], [106, 12, 36], [132, 12, 46], [160, 11, 50], [192, 14, 52], [216, 10, 38]],
   },
 ];
 

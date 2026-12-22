@@ -2,6 +2,7 @@ import { GAUGES, HZ, LEVELS, RIVER_LIMIT } from './levels.js';
 import { changesAt, COMPARE } from './evidence.js';
 import { drawLandscape } from './landscape.js';
 import { drawLog } from './trace.js';
+import { drawVolume } from './camp.js';
 import {
   P, box, buffer, button, clip, clockText, cx, cy, disk, end, fill, icon, inset,
   letter, line, metal, number, pad2, path, recessed, right, scissor, screw,
@@ -12,6 +13,7 @@ const stamp = tick => clockText(tick / HZ) + '.' + tick % HZ;
 const levelLabel = level => level > 10 && level < 10.005 ? '>10.00' : level.toFixed(2);
 const faultName = p => ({
   lag: 'LAG ' + p.seconds + 's', noisy: 'NOISY', stuck: 'STUCK ' + p.at + 's', drift: 'DRIFT', honest: 'HONEST',
+  offset: 'OFFSET ' + signed(p.amount) + ' m',
 })[p.kind];
 
 const motorHint = 'Open earlier when the level rises. The motors need time to reach your setting.';
@@ -24,8 +26,41 @@ export function diagnosis(result, i) {
     case 'drift': return tag + (p.rate < 0 ? ' lost ' : ' gained ') + Math.abs(10 * p.rate).toFixed(2) +
       ' m every 10 s. Compare its change with FLOW.';
     case 'noisy': return tag + ' jittered by ±' + p.amplitude.toFixed(1) + ' m. Check jumps against FLOW.';
+    case 'offset': return tag + ' read ' + Math.abs(p.amount).toFixed(2) + ' m ' + (p.amount < 0 ? 'low' : 'high') +
+      ' all night. Its changes were right, so only the staff shows it.';
     default: return tag + ' tracked the pool. Its 10 s change followed the flow meters.';
   }
+}
+
+// The lies that are not gauges, plus gauges that lied together. Only shown
+// after the shift, from the calibration record.
+export function reveal(result) {
+  const out = [];
+  const { meters = {}, gateFaults = [], instruments, trace } = result;
+  for (const [key, name] of [['outflow', 'OUT'], ['inflow', 'IN']]) {
+    const m = meters[key];
+    if (!m || m.kind === 'honest') continue;
+    const pct = Math.round(Math.abs(m.factor - 1) * 100);
+    out.push(name + ' read ' + pct + '% ' + (m.factor > 1 ? 'high' : 'low') + (key === 'outflow'
+      ? '. The village alarm, wired to the river, never agreed with it at 110.'
+      : '. Every honest gauge rose faster than the dashes said.'));
+  }
+  gateFaults.forEach((f, i) => {
+    if (!f) return;
+    const at = Math.min(trace.length - 1, f.at * HZ);
+    const pos = Math.round(trace[at]?.real?.gates[i] ?? 0);
+    out.push('Gate ' + (i + 1) + ' seized at ' + clockText(f.at) + ' at ' + pos +
+      '%. Its indicator kept moving; OUT stopped answering its taps.');
+  });
+  for (let i = 0; i < 3; i++) {
+    for (let j = i + 1; j < 3; j++) {
+      const a = instruments[i], b = instruments[j];
+      if (a.kind !== 'honest' && a.kind === b.kind) {
+        out.push(letter(i) + ' and ' + letter(j) + ' agreed with each other and were both wrong. The staff settles it.');
+      }
+    }
+  }
+  return out;
 }
 
 // Pick a meaningful inspection time even if a lagged reading happens to be
@@ -54,9 +89,18 @@ export function summarize(result) {
       cause += (followedLow ? ' Map ' : ' ') + letter(low) + ' read ' + last.readings[low].toFixed(2) + ' m.';
     }
     if (magnitude(lead) < 0.1 || offsets[low] >= -0.05 || (mapped && !followedLow)) hint = motorHint;
-  } else if (instruments.filter(g => g.kind !== 'honest').length > 1) {
+  } else if (instruments.filter(g => g.kind !== 'honest').length > 1 && result.instruments[0].kind === 'drift'
+    && result.instruments[1].kind === 'lag') {
     hint = 'A drifted low. B ran 11 s late. Only C kept pace with the flow meters.';
   }
+  // On the evidence nights the headline lie may be a meter, a gate or a pair.
+  // A lying OUT meter or a lying pair explains more than any one gauge does.
+  // Otherwise keep the gauge diagnosis and append the other lies to the readout.
+  const told = reveal(result);
+  const pair = told.find(t => t.includes('agreed'));
+  if (result.meters?.outflow) hint = told[0];
+  else if (pair) hint = pair;
+  else if (told.length && (won || instruments[lead].kind === 'honest')) hint = told[0];
   return {
     won, flood, lead, inspect, cause, hint,
     title: won ? 'Dawn reached' : flood ? 'Village flooded' : 'Dam overtopped',
@@ -89,7 +133,7 @@ function plate(c, l, tone) {
 export function drawPause(c, l, v, ui) {
   plate(c, l, P.amber);
   const r = l.usable;
-  const b = box(r.x, r.y, r.w, l.nights[0].y - r.y - l.gap);
+  const b = box(r.x, r.y, r.w, l.volume.row.y - r.y - l.gap);
   const live = ui.returnTo === 'play';
   const title = ui.log ? 'Trace log' : live ? 'Shift paused' : 'Field guide';
   const narrow = b.w < 470;
@@ -128,6 +172,12 @@ export function drawPause(c, l, v, ui) {
     ['SCORE', 'Dawn earns 1,000 points plus 100 per unused check, less village damage.',
       '1,000 + 100 per check left − damage.', '+ 100', 'sun'],
   ];
+  // Once the evidence itself can lie, the score line gives way to the one
+  // instrument that cannot: the village alarm is wired to the river.
+  if (ui.scores[4] > 0) {
+    rows[5] = ['ALARM', 'The village alarm sounds at a true 110. If OUT disagrees, OUT is wrong.',
+      'Alarm = true 110. OUT can lie.', 'TRUE 110', 'home'];
+  }
   const track = (b.h - head - tail) / rows.length;
   const small = b.w < 340 || compact;
   const size = clip(Math.min(b.w * (narrow ? 0.046 : 0.026), track * (compact ? 0.53 : 0.357)), 10.1, 18);
@@ -157,13 +207,22 @@ export function drawPause(c, l, v, ui) {
   type(c, guide, b.x, yy, yySize, P.muted, 'left', b.w * 0.41);
   const done = ui.scores.filter(n => n > 0).length;
   const best = 'BEST ' + (ui.scores[v.id - 1] || '—');
-  number(c, done + '/5 SAFE   ' + best, right(b), yy, yySize, P.gold, 'right', b.w * 0.58);
+  number(c, done + '/' + LEVELS.length + ' SAFE   ' + best, right(b), yy, yySize, P.gold, 'right', b.w * 0.58);
+  drawVolume(c, l, ui);
   l.nights.forEach((rect, i) => {
     const current = i === v.id - 1;
+    const open = i === 0 || ui.scores[i - 1] > 0;
+    if (!open) {
+      fill(c, rect, '#08141d');
+      stroke(c, inset(rect, 0.5), P.line);
+      type(c, pad2(i + 1), cx(rect), cy(rect), Math.min(rect.h * 0.34, 15), P.faint, 'center', rect.w - 6);
+      fill(c, box(cx(rect) - 4, end(rect) - 7, 8, 3), P.line);
+      return;
+    }
     const p = button(c, rect);
     if (current) stroke(c, inset(rect, 1), P.amber, 2);
     const score = ui.scores[i];
-    const label = pad2(i + 1) + (p.w > 115 ? '  ' + LEVELS[i].name : '');
+    const label = pad2(i + 1) + (p.w > 135 ? '  ' + LEVELS[i].name : '');
     const two = score && p.h >= 40;
     type(c, label, cx(p), cy(p) - (two ? p.h * 0.16 : 0), Math.min(p.h * 0.39, 17),
       current ? P.gold : P.white, 'center', p.w - 6);
@@ -310,7 +369,9 @@ function compare(c, l, report, focus, ui) {
   // spent the village's finite tolerance, including bursts before a recovery.
   fill(c, strip, '#071621');
   const limit = RIVER_LIMIT;
-  const py = n => end(strip) - 2 - (strip.h - 4) * n / Math.max(167, report.peakFlow);
+  const lyingOut = report.meters?.outflow && trace[0].real;
+  const flowTop = Math.max(167, report.peakFlow, ...(lyingOut ? trace.map(h => h.outflow) : []));
+  const py = n => end(strip) - 2 - (strip.h - 4) * n / flowTop;
   const insetX = clip(full.w * 0.018, 4, 15);
   layer(3, strip, c => {
     const flow = trace.map(h => [px(h), py(h.outflow)]);
@@ -322,10 +383,29 @@ function compare(c, l, report, focus, ui) {
     }
     line(c, graph.x, py(limit), right(graph), py(limit), '#d77861', 1);
     path(c, flow, P.teal, small ? 1.15 : 1.9);
+    // A lying OUT meter: the white dashes are the river, as on the level rows.
+    if (lyingOut) {
+      c.save();
+      c.setLineDash([5, 4]);
+      path(c, trace.map(h => [px(h), py(h.real.outflow)]), P.white, small ? 1 : 1.5);
+      c.restore();
+    }
+  });
+  // A seized gate: mark when it stopped, since every trace above looks honest.
+  (report.gateFaults || []).forEach((fault, g) => {
+    if (!fault || fault.at * HZ > finalTick) return;
+    const x = px({ tick: fault.at * HZ });
+    c.save();
+    c.setLineDash([2, 3]);
+    line(c, x, strip.y + 1, x, end(strip) - 1, P.gold, 1.2);
+    c.restore();
+    type(c, 'G' + (g + 1) + (narrow ? '' : fault.kind === 'stuck' ? ' SEIZED' : ' SLOW'), x + 4,
+      strip.y + fh * 0.55, fh * 0.68, P.gold, 'left', Math.max(0, right(graph) - x - 6));
   });
   line(c, px(t), strip.y, px(t), end(strip), P.amber);
   disk(c, px(t), py(t.outflow), small ? 2 : 3, P.white);
-  type(c, narrow ? 'OUT' : 'OUTFLOW', strip.x + insetX, cy(strip), fh, P.teal, 'left', graph.x - strip.x - 6);
+  type(c, lyingOut ? (narrow ? 'OUT ≠' : 'OUT METER') : narrow ? 'OUT' : 'OUTFLOW', strip.x + insetX, cy(strip), fh,
+    P.teal, 'left', graph.x - strip.x - 6);
   number(c, t.outflow.toFixed(1) + (narrow ? '' : ' m³/s'), right(strip) - insetX,
     cy(strip), fh, t.outflow > limit ? P.red : P.teal, 'right', right(strip) - right(graph) - insetX - 2);
 }
@@ -455,12 +535,12 @@ function panorama(c, b, v, ui, summary) {
   const total = ui.scores.reduce((a, n) => a + n, 0);
   const record = all ? 'BEST TOTAL ' + total : ui.newBest ? 'NEW BEST' : 'BEST ' + ui.scores[v.id - 1];
   if (!tiny && tall) {
-    const tag = all ? 'ALL FIVE NIGHTS SAFE' : 'NIGHT ' + pad2(v.id) + '   /   ' + v.name.toUpperCase();
+    const tag = all ? 'ALL TEN NIGHTS SAFE' : 'NIGHT ' + pad2(v.id) + '   /   ' + v.name.toUpperCase();
     const yy = b.y + b.h * 0.25;
     number(c, tag, x, yy, max * 0.478, P.cream, 'left', span);
     number(c, won ? record : 'SHIFT ENDED', rightX, yy, max * 0.45, P.white, 'right', b.w * 0.23);
   } else if (won) {
-    const tag = all ? 'ALL 5 SAFE' : cleared + '/5 SAFE';
+    const tag = all ? 'ALL 10 SAFE' : cleared + '/' + LEVELS.length + ' SAFE';
     const h = Math.min(19, b.h * 0.35);
     const yy = end(b) - h - Math.min(4, b.h * 0.06);
     const font = clip(h * 0.68, 8.8, 11.6);
@@ -506,11 +586,21 @@ export function drawReview(c, l, v, ui) {
   const p = result.instruments[channel];
   const past = ui.replay && !picked && result.station?.[focus];
   const showClock = flood && !picked;
-  const note = showClock ? 'FLOOD CLOCK' : past ? 'MAP ERROR' : picked && p.kind === 'honest' ? 'AT PEAK POOL'
+  // When every gauge was honest the liar is a meter or a gate: name it here.
+  let liar = null;
+  if (!showClock && !past && !picked && result.instruments.every(i => i.kind === 'honest')) {
+    const meter = [['outflow', 'OUT'], ['inflow', 'IN']].find(([k]) => result.meters?.[k]?.factor);
+    const gate = (result.gateFaults || []).findIndex(Boolean);
+    if (meter) {
+      const f = result.meters[meter[0]].factor;
+      liar = [meter[1] + ' METER', (f > 1 ? '+' : '−') + Math.round(Math.abs(f - 1) * 100) + '%  ' + (f > 1 ? 'HIGH' : 'LOW')];
+    } else if (gate >= 0) liar = ['GATE ' + (gate + 1), 'SEIZED ' + clockText(result.gateFaults[gate].at)];
+  }
+  const note = liar ? liar[0] : showClock ? 'FLOOD CLOCK' : past ? 'MAP ERROR' : picked && p.kind === 'honest' ? 'AT PEAK POOL'
     : won || picked ? 'BIGGEST MISS' : 'AT THE CREST';
   const err = won || picked ? p.peak : result.trace.at(-1).readings[channel] - result.trace.at(-1).level;
   const missed = letter(channel) + '  ' + faultName(p) + '    ' + signed(+err.toFixed(2)) + ' m';
-  const clock = showClock ? (result.floodSeconds - cursor.risk).toFixed(1) + ' s LEFT'
+  const clock = liar ? liar[1] : showClock ? (result.floodSeconds - cursor.risk).toFixed(1) + ' s LEFT'
     : past ? (past.staff ? 'STAFF' : letter(past.feed)) + '  ' +
       signed(+(past.claim - cursor.level).toFixed(2)) + ' m' : missed;
   number(c, note, r.x, info.y + info.h * 0.234, size * 0.87, P.muted, 'left', r.w * 0.445);

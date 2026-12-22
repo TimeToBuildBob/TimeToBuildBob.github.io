@@ -1,8 +1,8 @@
 import { Game } from './game.js';
 import { controlLayout } from './layout.js';
 import { render } from './render.js';
-import { Radio } from './sound.js';
-import { GAUGES, HZ, LEVELS } from './levels.js';
+import { mood, Radio } from './sound.js';
+import { GAUGES, HZ, LEVELS, UPGRADES } from './levels.js';
 import { clockText } from './draw.js';
 import { diagnosis, replayEvidence, reviewPlot, summarize } from './review.js';
 
@@ -12,25 +12,46 @@ const actions = document.querySelector('#actions');
 const output = document.querySelector('#readout');
 const c = canvas.getContext('2d', { alpha: false });
 const radio = new Radio();
-const storageKey = 'dam.gauges.v1';
-let saved;
-try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Optional local bests. */ }
+const storageKey = 'dam.gauges.v2';
+// v1 kept { sound, scores[5] } under its own key. Carry its bests forward so
+// a returning operator keeps the nights they cleared, and ignore anything odd.
+export function loadSave(storage) {
+  const read = key => {
+    try {
+      const value = JSON.parse(storage.getItem(key));
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+    } catch { return null; }
+  };
+  const v2 = read(storageKey);
+  if (v2) return v2;
+  const v1 = read('dam.gauges.v1');
+  if (!v1) return null;
+  return { sound: v1.sound === true ? true : v1.sound === false ? false : undefined,
+    scores: Array.isArray(v1.scores) ? v1.scores.slice(0, 5) : [] };
+}
+let saved = null;
+try { saved = loadSave(localStorage); } catch { /* Optional local bests. */ }
 
 function notify(event) {
   const { ui, view } = game;
   dirty = true;
-  if (event === 'sound' || event === 'dawn') {
+  if (event === 'sound' || event === 'dawn' || event === 'buy') {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ sound: ui.sound, scores: ui.scores }));
+      localStorage.setItem(storageKey, JSON.stringify({
+        sound: ui.sound, volume: ui.volume, scores: ui.scores, owned: ui.owned, spent: ui.spent,
+      }));
     } catch { /* Continue without storage in private browsing. */ }
   }
   if (event === 'sound' && ui.sound) radio.unlock();
-  radio.update(ui.sound, view, ui.screen === 'play');
+  radio.update(ui.sound, view, ui.screen === 'play', ui.volume);
   if (ui.sound) radio.play(event);
   say();
 }
+// The soundtrack is on by default. A saved mute or volume wins.
 const game = new Game({
-  sound: saved?.sound === true, scores: Array.isArray(saved?.scores) ? saved.scores : [],
+  sound: saved?.sound !== false, volume: saved?.volume ?? 0.7,
+  scores: Array.isArray(saved?.scores) ? saved.scores : [],
+  owned: Array.isArray(saved?.owned) ? saved.owned : [], spent: saved?.spent,
   motion: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, notify,
 });
 let layout, pointerId = null, controlKey = '', dirty = true;
@@ -55,13 +76,22 @@ function resize() {
 function say() {
   const { view: v, ui } = game;
   if (ui.screen === 'title') {
-    output.textContent = 'Press Enter or tap to start. P opens the field guide.';
+    const night = v.id > 1 ? 'Night ' + v.id + ', ' + LEVELS[v.id - 1].name + ', is next. ' : '';
+    output.textContent = night + 'Press Enter or tap to start. P opens the field guide.';
   } else if (ui.log) {
     const row = ui.log[ui.probe];
     output.textContent = ['Trace log', clockText(row.tick / HZ), 'Flow change ' + row.balance,
       'Gauge changes ' + row.changes.join(', '), 'Map ' + GAUGES[ui.feed]].join('. ');
+  } else if (ui.screen === 'camp') {
+    const shop = UPGRADES.map((u, i) => (i + 1) + ' ' + u.name + ', ' + u.cost + ' points' +
+      (ui.owned.includes(u.id) ? ', fitted' : '')).join('. ');
+    output.textContent = ['Between nights', game.bank() + ' points banked', shop,
+      ui.message, 'Enter starts night ' + ui.next].filter(Boolean).join('. ');
   } else if (ui.screen === 'pause') {
-    output.textContent = 'Paused. Press P to return, R to restart or 1 to 5 to start a night.';
+    const open = LEVELS.filter(n => game.unlocked(n.id)).length;
+    output.textContent = 'Paused. Press P to return, R to restart, or 1 to ' + (open % 10) +
+      ' to start one of ' + open + ' open nights. Volume ' + Math.round(ui.volume * 100) +
+      (ui.sound ? '' : ', muted') + '. Minus and plus change it, M mutes.' + (ui.message ? ' ' + ui.message : '');
   } else if (ui.screen === 'end') {
     const { title, cause, hint } = summarize(ui.report);
     const faults = ui.report.instruments.map((p, i) => GAUGES[i] + ' ' + p.kind).join(', ');
@@ -76,10 +106,11 @@ function say() {
         'Gate openings ' + panel.gates.map(Math.round).join(', '), note].join('. ');
     } else {
       const result = [title, cause, faults, note, ui.report.score + ' points'];
+      if (ui.report.reveal) result.push(...ui.report.reveal.filter(t => t !== note));
       if (ui.report.status === 'dawn' && ui.scores.every(n => n > 0)) {
-        result.push('All five nights safe', 'Best total ' + ui.scores.reduce((a, n) => a + n, 0));
+        result.push('All ten nights safe', 'Best total ' + ui.scores.reduce((a, n) => a + n, 0));
       }
-      output.textContent = result.join('. ');
+      output.textContent = result.map(t => String(t).replace(/\.$/, '')).join('. ') + '.';
     }
   } else {
     const staff = v.staff ? 'Staff ' + v.staff.value + ' metres. Gauge errors ' + v.staff.errors.join(', ')
@@ -97,7 +128,7 @@ function say() {
 // focus and assistive activation without a second set of layout calculations.
 function rebuildControls() {
   const { ui, view: v } = game;
-  const key = [ui.screen, ui.returnTo, !!ui.log, ui.sound, v.id, v.status].join('/');
+  const key = [ui.screen, ui.returnTo, !!ui.log, ui.sound, ui.volume, v.id, v.status, ui.owned.length].join('/');
   if (key === controlKey) return;
   controlKey = key;
   actions.replaceChildren();
@@ -115,20 +146,33 @@ function rebuildControls() {
     });
     actions.append(button);
   };
-  if (ui.screen === 'pause') {
+  const volume = () => {
+    const v = ui.screen === 'camp' ? layout.campVolume : layout.volume;
+    add('Quieter, volume ' + Math.round(ui.volume * 100), v.minus, 'quieter');
+    add('Louder', v.plus, 'louder');
+  };
+  if (ui.screen === 'camp') {
+    volume();
+    layout.perks.forEach((b, i) => add('Buy ' + UPGRADES[i].name + ', ' + UPGRADES[i].cost + ' points', b, 'buy', i));
+    add('Back to the report', layout.secondary, 'secondary');
+    add('Start night ' + ui.next, layout.primary, 'primary');
+  } else if (ui.screen === 'pause') {
     add('Return', layout.close, 'pause');
     if (ui.returnTo === 'play') add(ui.log ? 'Field guide' : 'Trace log', layout.tab, 'traces');
     if (ui.log) {
       layout.log.labels.forEach((b, i) => add('Map ' + GAUGES[i] + ' reading', b, 'map', i));
     } else {
-      layout.nights.forEach((b, i) => add('Start night ' + (i + 1) + ', ' + LEVELS[i].name, b, 'night', i));
+      volume();
+      layout.nights.forEach((b, i) => add(game.unlocked(i + 1)
+        ? 'Start night ' + (i + 1) + ', ' + LEVELS[i].name : 'Night ' + (i + 1) + ', locked', b, 'night', i));
     }
     add('Restart', layout.secondary, 'secondary');
     add(ui.returnTo === 'end' ? 'Report' : ui.returnTo === 'title' ? 'Start' : 'Resume', layout.primary, 'primary');
   } else if (ui.screen === 'end') {
     const won = v.status === 'dawn';
-    add(won ? v.id === 5 ? 'Play again' : 'Next night' : 'Retry', layout.primary, 'primary');
-    add(won && v.id < 5 ? 'Replay night' : 'Night selection', layout.secondary, 'secondary');
+    const last = v.id === LEVELS.length;
+    add(won ? last ? 'Play again' : 'Next night' : 'Retry', layout.primary, 'primary');
+    add(won && !last ? 'Replay night' : 'Night selection', layout.secondary, 'secondary');
     reviewPlot(layout).labels.forEach((b, i) => add('Inspect ' + GAUGES[i] + ' reading', b, 'inspect', i));
   } else {
     if (ui.screen === 'title') add('Start night one', layout.start, 'primary');
@@ -162,9 +206,10 @@ function frame(now) {
     if (lastTick !== game.view.tick) {
       lastTick = game.view.tick;
       if (lastTick % (HZ * 4) === 0) say();
-      if (ui.sound && lastTick % 5 === 0) radio.update(true, game.view, ui.screen === 'play');
+      if (ui.sound && lastTick % 5 === 0) radio.update(true, game.view, ui.screen === 'play', ui.volume);
       dirty = true;
     }
+    if (ui.sound) radio.score(mood(ui, game.view));
     const animate = ui.motion && (ui.screen === 'play' || ui.screen === 'title'
       || (ui.screen === 'end' && ui.finishAge < 3));
     if (dirty || (animate && now - painted >= 1000 / 30 - 0.1)) {
@@ -182,7 +227,7 @@ function point(event) {
 root.addEventListener('pointerdown', event => {
   if (event.button !== 0 || pointerId !== null || !layout) return;
   event.preventDefault();
-  if (game.ui.sound) radio.unlock();
+  radio.unlock();
   pointerId = event.pointerId;
   try { root.setPointerCapture?.(pointerId); } catch { /* Window release is also handled. */ }
   game.pointer(layout, ...point(event));
@@ -221,9 +266,9 @@ window.addEventListener('keydown', event => {
     'arrowright', 'home', 'end'].includes(key)) return;
   event.preventDefault();
   if (event.repeat && !['arrowleft', 'arrowright'].includes(key)) return;
-  if (game.ui.sound) radio.unlock();
+  radio.unlock();
   game.key(key);
-  if (game.ui.log || game.ui.screen === 'end') say();
+  if (game.ui.log || game.ui.screen === 'end' || game.ui.screen === 'camp') say();
   paint();
 });
 window.addEventListener('keyup', event => {
