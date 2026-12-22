@@ -1,25 +1,10 @@
 // A conversation costs one action, committed only when the last answer is picked.
-let talk = null, voice = null;
-
-function stopVoice() {
-  if (voice) {
-    voice.pause();
-    voice = null;
-  }
-}
-
-function playLine() {
-  stopVoice();
-  if (!talk || muted) return;
-  voice = new Audio('voices/' + talk.id + talk.line + '.mp3');
-  voice.play().catch(() => {});
-}
+let talk = null;
 
 function startTalk(id) {
   const scene = Story.scene(s, id);
   talk = {id, scene, line: scene.start, first: null, done: false};
   change('talk');
-  playLine();
 }
 
 function reply(choice) {
@@ -43,7 +28,6 @@ function reply(choice) {
     save();
   }
   render();
-  playLine();
 }
 
 function talkPanel() {
@@ -61,8 +45,7 @@ function talkPanel() {
       '<div class="speech"><canvas width="192" height="192" id="speaker"></canvas><p>' + scene.lines[line] +
           '</p></div>' + answers +
           row('<small>' + status + '<br>' + (done ? next : '45m · 5 energy') + '</small>',
-              btn('replay', key('R') + 'Replay', '', muted) +
-                  btn('sound', svg(muted ? 'mute' : 'audio'), 'sound', false, 'aria-label="Toggle sound"')),
+              btn('sound', svg(muted ? 'mute' : 'audio'), 'sound', false, 'aria-label="Toggle sound"')),
       p.color);
 }
 

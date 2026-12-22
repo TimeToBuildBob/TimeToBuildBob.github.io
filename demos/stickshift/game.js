@@ -534,7 +534,6 @@ function render(keepScroll = false) {
 
 function change(next) {
   if (view === 'talk' && next !== 'talk') {
-    stopVoice();
     talk = null;
   }
   if (next === 'venue' && !['talk', 'finish'].includes(view)) menuPage = 0;
@@ -619,7 +618,6 @@ function command(cmd) {
   if (!cmd) return;
   notify('');
   if (!cmd.startsWith('act-')) sound();
-  if (cmd === 'replay') return playLine();
   if (cmd.startsWith('reply')) return reply(Number(cmd.slice(-1)));
   if (cmd === 'prev' || cmd === 'next') {
     const count = Math.ceil(Sim.actions(s).length / 5);
@@ -648,7 +646,6 @@ function command(cmd) {
       localStorage.setItem('muted', muted ? '1' : '0');
     } catch {
     }
-    if (view === 'talk') playLine();
     Score.schedule();
     if (!muted) sound('win');
     render();

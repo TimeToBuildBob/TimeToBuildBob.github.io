@@ -25,7 +25,7 @@ function bindOptions() {
   const options = menuButtons();
   const numbered = view === 'journal'    ? options.filter(b => b.closest('.tabs')) :
       view === 'venue'                   ? options.filter(b => b.classList.contains('action')) :
-      view === 'talk'                    ? options.filter(b => !['sound', 'replay'].includes(b.dataset.do)) :
+      view === 'talk'                    ? options.filter(b => b.dataset.do !== 'sound') :
       view === 'map' || view === 'title' ? [] :
                                            options;
   numbered.slice(0, 9).forEach((b, i) => {
@@ -91,7 +91,6 @@ function menuKey(e, k) {
     const id = quickActions[k];
     if (id && Sim.actions(s).some(a => a.id === id && !a.reason)) return run('act-' + id);
   }
-  if (view === 'talk' && k === 'r' && !muted) return run('replay');
   if (view === 'map') {
     if (k === 'l' && pick('mapmode')) return run('mapmode');
     if (k === 's') return run('rest');

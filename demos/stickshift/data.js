@@ -301,7 +301,7 @@ const endings = {
     'They put your name on a barstool. It’s the only piece of property you own and technically it’s a lease.'
   ],
   leave: [
-    'One Way Out', 'Take the one-way bus from the city depot', s => s.location === 'bus',
+    'One Way Out', 'Take the one-way bus from the city depot', s => s.ending === 'leave',
     'The skyline folds into the rear-view mirror. You leave a forwarding address on a napkin and eat the evidence.'
   ]
 };
