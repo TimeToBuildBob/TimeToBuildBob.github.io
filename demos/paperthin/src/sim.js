@@ -347,7 +347,16 @@ export function jailAction(state, action) {
     state.crime.inJail -= 1;
     let msg = 'A guard looks the other way. One day off your sentence.';
     let released = false;
-    if (state.crime.inJail <= 0) { releaseFromJail(state); released = true; msg = 'A guard looks the other way... and suddenly you are outside. Free.'; }
+    if (state.crime.inJail <= 0) {
+      // The bribe skips the day, but not the judge's final check that serveJailDay applies.
+      if (state.crime.totalJailDays >= LIFER_DAYS || state.crime.record >= 4) {
+        state.ending = computeEnding(state);
+        released = true;
+        msg = 'A guard looks the other way... but the judge has seen enough of you. This is your life now.';
+      } else {
+        releaseFromJail(state); released = true; msg = 'A guard looks the other way... and suddenly you are outside. Free.';
+      }
+    }
     return result(msg, [{ k: 'cash', v: -200 }], { released });
   }
   return fail('Unknown jail action.');

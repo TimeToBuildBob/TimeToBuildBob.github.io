@@ -2710,7 +2710,9 @@ export function drawDriveCar(ctx, car, t, lights) {
     // draw the side profile in local space, rotated to follow the curve of the roundabout
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(car.angle + (car.dir < 0 ? Math.PI : 0));
+    // Keep the side profile upright: mirror it when the tangent points leftward
+    // instead of rotating by ~pi, which put the body under the wheels.
+    if (Math.cos(car.angle) < 0) ctx.scale(-1, 1);
     const fake = { def: car.def, route: { axis: 'h', a: car.pos, pos: 0 }, span: 1, pos: 0, dir: 1, v: car.v, braking: car.braking, x: 0, y: 0, dx: 1, dy: 0, angle: 0, lane: 0 };
     drawDriveCar(ctx, fake, t, null);
     ctx.restore();
@@ -3399,8 +3401,9 @@ function drawInteriorView(ctx, state, view, W, H, dpr) {
     if (room && room.locked) continue;
     draws.push({ y: o.y + o.h, fn: () => drawInteriorObject(ctx, o, { t, state, th, kind: it.kind }) });
   }
-  // highlight nearest interactable
-  if (view.highlight) {
+  // highlight nearest interactable — drawn after the y-sorted objects so it is not painted over
+  const drawHighlight = () => {
+    if (!view.highlight) return;
     const h = view.highlight;
     if (h.kind === 'locked') {
       const room = it.rooms.find(r => r.id === h.roomId);
@@ -3414,7 +3417,7 @@ function drawInteriorView(ctx, state, view, W, H, dpr) {
       ctx.beginPath(); ctx.ellipse(h.obj.cx, h.obj.y + h.obj.h + 2, Math.min(h.obj.w * 0.62, 70), 11, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
     }
-  }
+  };
   draws.push({
     y: state.iy, fn: () => {
       drawStick(ctx, state.ix, state.iy, {
@@ -3429,6 +3432,7 @@ function drawInteriorView(ctx, state, view, W, H, dpr) {
   });
   draws.sort((a, b) => a.y - b.y);
   for (const d of draws) d.fn();
+  drawHighlight();
 
   // gentle warm vignette
   ctx.restore();

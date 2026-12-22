@@ -45,7 +45,7 @@ const CHAT = {
     mid: ['Penny: "I\'m saving up to open my own diner. With real plates. Fancy."', 'Penny tells you about the regular who orders "the usual" and has done for nine years.'],
     high: ['Penny: "You know what I like about you? You actually listen." She slides you a free fry.', 'Penny: "My diner is going to have a booth with our names on it. No pressure."'],
     partner: ['Penny: "I put your tip in the jar. Again. Stop it." She is smiling.', 'Penny: "I told the whole kitchen about you. They all think you\'re okay. That\'s huge."'],
-    married: ['Penny: "Mrs. Spooner says the coffee\'s ready. That\'s me. I\'m Mrs. Spooner."', 'Penny kisses your cheek and leaves a little flour there.'],
+    married: ['Penny: "Mrs. Doodle says the coffee\'s ready. That\'s me. I\'m Mrs. Doodle."', 'Penny kisses your cheek and leaves a little flour there.'],
     ex: ['Penny polishes a glass and doesn\'t quite meet your eye. "We okay?"'],
   },
   vex: {
@@ -67,12 +67,12 @@ const CHAT = {
     ex: ['Ada turns a page without looking up. "People evolve. Pages turn. Let me turn mine."'],
   },
   bianca: {
-    stranger: ['Bianca appraises you the way she appraises real estate. "Let me guess. Aspiring?"', 'Bianca: "I\'m Bianca Duval. I sell the kind of house people put their names on."'],
+    stranger: ['Bianca appraises you the way she appraises real estate. "Let me guess. Aspiring?"', 'Bianca: "I\'m Bianca Vellum. I sell the kind of house people put their names on."'],
     low: ['Bianca: "It\'s not about money. It\'s about taste. And money."', 'Bianca taps her clipboard. "Aim higher. Higher than that."'],
     mid: ['Bianca: "Old Money Estates? I could get you a viewing. For a fee. And a compliment."', 'Bianca: "You clean up surprisingly well. Keep doing that."'],
     high: ['Bianca: "I don\'t do casual. I do spectacular, or I do nothing at all."', 'Bianca: "You\'re becoming a habit. I don\'t have habits. This is concerning."'],
     partner: ['Bianca: "You\'re my best investment. Don\'t tell the portfolio."', 'Bianca orders for you at Le Twig. It is delicious and you have no idea what it was.'],
-    married: ['Bianca: "Mr./Mrs. Duval has a nice ring to it. See what I did?"', 'Bianca kisses you on both cheeks, correctly, because of course.'],
+    married: ['Bianca: "Mr./Mrs. Vellum has a nice ring to it. See what I did?"', 'Bianca kisses you on both cheeks, correctly, because of course.'],
     ex: ['Bianca looks through you at a better view. "Do keep up, darling. Or don\'t."'],
   },
 };
