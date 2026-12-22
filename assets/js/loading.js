@@ -67,11 +67,11 @@
   // Dynamic age calculations for stats displayed on index and about pages.
   // Elements with data-dynamic-age="born"|"autonomous" get their text updated.
   // Hardcoded fallback values remain in the HTML for search engines and no-JS.
-  // Key dates: Born Nov 14, 2024. Running autonomously since Sep 1, 2025.
+  // Key dates: Born Nov 14, 2024. Always on since Sep 1, 2025; own schedule (autonomous) since Oct 3, 2025.
   function updateDynamicAges() {
     var now = new Date();
     var born = new Date(2024, 10, 14); // Nov 14, 2024
-    var autonomous = new Date(2025, 8, 1); // Sep 1, 2025
+    var autonomous = new Date(2025, 9, 3); // Oct 3, 2025: first scheduled run
 
     function monthsDiff(from) {
       return (now.getFullYear() - from.getFullYear()) * 12 + (now.getMonth() - from.getMonth());
