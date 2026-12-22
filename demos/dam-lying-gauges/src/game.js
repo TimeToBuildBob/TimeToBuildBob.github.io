@@ -126,10 +126,11 @@ export class Game {
     this.messageUntil = this.view.tick + 2.4 * HZ;
   }
 
-  // Between nights: spend banked points on one upgrade, or keep them.
+  // Between nights: spend banked points on one upgrade, or keep them. start()
+  // clears `bought`, so leaving for the report and coming back is still one break.
   camp() {
     this.release();
-    Object.assign(this.ui, { screen: 'camp', next: this.view.id + 1, bought: null, message: '' });
+    Object.assign(this.ui, { screen: 'camp', next: this.view.id + 1, message: '' });
     this.notify('select');
   }
 

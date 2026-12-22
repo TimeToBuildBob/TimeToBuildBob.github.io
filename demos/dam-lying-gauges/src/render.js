@@ -410,20 +410,22 @@ function staffButton(c, l, v, ui) {
   const noteX = split ? r.x + r.w * 0.685 : start;
   if (available) {
     const d = size * 0.68;
-    const pipsX = tiny ? cx(r) - 2 * d : noteX + d * 0.5;
-    for (let i = 0; i < 3; i++) {
+    const pips = v.maxChecks ?? 3;
+    const pipsX = tiny ? cx(r) - (pips - 1) * d : noteX + d * 0.5;
+    for (let i = 0; i < pips; i++) {
       const xx = pipsX + i * d * (tiny ? 2 : 1.44);
       fill(c, box(xx - d * 0.5, noteY - d * 0.45, d, d * 0.9), i < v.checks ? color : P.dark);
     }
-    if (!tiny) type(c, note, noteX + d * 4.8, noteY, size * 0.65, P.muted, 'left',
-      right(r) - noteX - d * 5.2);
+    if (!tiny) type(c, note, noteX + d * (1.44 * (pips - 1) + 1.9), noteY, size * 0.65, P.muted, 'left',
+      right(r) - noteX - d * (1.44 * (pips - 1) + 2.3));
   } else {
     number(c, note, noteX, noteY, size * 0.92, color, align, r.w * (split ? 0.23 : 0.59));
     if (v.staff || v.walking) {
       const pipW = clip(Math.min(size * 0.46, r.w * 0.041), 3, 9);
-      for (let i = 0; i < 3; i++) {
+      const pips = v.maxChecks ?? 3;
+      for (let i = 0; i < pips; i++) {
         const xx = right(r) - 2 * pipW;
-        const yy = cy(r) - 2.1 * pipW + i * 1.64 * pipW;
+        const yy = cy(r) - (0.5 + 0.82 * (pips - 1)) * pipW + i * 1.64 * pipW;
         fill(c, box(xx, yy, pipW, pipW), i < v.checks ? P.amber : P.dark);
       }
     }

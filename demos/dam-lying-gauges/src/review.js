@@ -463,7 +463,7 @@ function replay(c, b, v, ui) {
     ending: 'replay', seconds: sample.tick / HZ, motion: ui.motion,
     toDawn: v.duration - sample.tick / HZ, inflow: sample.inflow, outflow: sample.outflow,
     openings: panel.gates, claim: sample.level, risk: sample.risk / v.floodSeconds,
-    walking: panel.walking, staff: panel.staff,
+    walking: panel.walking, walkTime: v.walkTime, staff: panel.staff,
   });
   const size = clip(Math.min(b.w * 0.038, b.h * 0.214), 9, 20);
   const pad = size * 0.52, x = b.x + pad;

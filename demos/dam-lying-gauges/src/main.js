@@ -4,6 +4,7 @@ import { render } from './render.js';
 import { mood, Radio } from './sound.js';
 import { GAUGES, HZ, LEVELS, UPGRADES } from './levels.js';
 import { clockText } from './draw.js';
+import { loadSave, storageKey } from './save.js';
 import { diagnosis, replayEvidence, reviewPlot, summarize } from './review.js';
 
 const root = document.querySelector('#station');
@@ -12,23 +13,6 @@ const actions = document.querySelector('#actions');
 const output = document.querySelector('#readout');
 const c = canvas.getContext('2d', { alpha: false });
 const radio = new Radio();
-const storageKey = 'dam.gauges.v2';
-// v1 kept { sound, scores[5] } under its own key. Carry its bests forward so
-// a returning operator keeps the nights they cleared, and ignore anything odd.
-export function loadSave(storage) {
-  const read = key => {
-    try {
-      const value = JSON.parse(storage.getItem(key));
-      return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
-    } catch { return null; }
-  };
-  const v2 = read(storageKey);
-  if (v2) return v2;
-  const v1 = read('dam.gauges.v1');
-  if (!v1) return null;
-  return { sound: v1.sound === true ? true : v1.sound === false ? false : undefined,
-    scores: Array.isArray(v1.scores) ? v1.scores.slice(0, 5) : [] };
-}
 let saved = null;
 try { saved = loadSave(localStorage); } catch { /* Optional local bests. */ }
 
@@ -175,7 +159,7 @@ function rebuildControls() {
     add(won && !last ? 'Replay night' : 'Night selection', layout.secondary, 'secondary');
     reviewPlot(layout).labels.forEach((b, i) => add('Inspect ' + GAUGES[i] + ' reading', b, 'inspect', i));
   } else {
-    if (ui.screen === 'title') add('Start night one', layout.start, 'primary');
+    if (ui.screen === 'title') add('Start night ' + v.id + ', ' + LEVELS[v.id - 1].name, layout.start, 'primary');
     layout.gates.forEach((g, i) => {
       add('Open gate ' + (i + 1), g.plus, 'plus', i);
       add('Close gate ' + (i + 1), g.minus, 'minus', i);
