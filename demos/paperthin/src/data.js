@@ -149,7 +149,7 @@ export const MAPS = {
     },
     districts: [
       { id: 'maple', name: 'Maple Row', x: 0, y: 0, w: 900, h: 850, ground: '#94aa77', tagline: 'Lawns, starter apartments and the smell of fresh fries' },
-      { id: 'civic', name: 'Civic Quarter', x: 900, y: 0, w: 960, h: 760, ground: '#bcb49e', tagline: 'Marble halls, the law and the ladder' },
+      { id: 'civic', name: 'Civic Quarter', x: 900, y: 0, w: 960, h: 850, ground: '#bcb49e', tagline: 'Marble halls, the law and the ladder' },
       { id: 'neon', name: 'Neon Mile', x: 1860, y: 0, w: 860, h: 1290, ground: '#5f586c', tagline: 'Lights, luck and last rounds' },
       { id: 'rookery', name: 'The Rookery', x: 0, y: 1250, w: 2720, h: 590, ground: '#716c68', tagline: 'Where the buses stop and the prices cut' },
       { id: 'park', name: 'Smudge Park', x: 0, y: 850, w: 1860, h: 400, ground: '#80a56d', tagline: "The town's green lung" },

@@ -436,7 +436,7 @@ window.addEventListener('pointerdown', () => unlockAudio(), { once: false });
 
 // clicking on a door/NPC with the mouse also interacts (nice for trackpads)
 canvas.addEventListener('click', (e) => {
-  if (mode !== 'play' || UI.isPanelOpen() || !state || state.pendingEvent) return;
+  if (mode !== 'play' || UI.isPanelOpen() || !state || state.pendingEvent || interior) return;
   const rect = canvas.getBoundingClientRect();
   const cx = ((e.clientX - rect.left) / rect.width) * renderer.W + (renderer.camX || 0);
   const cy = ((e.clientY - rect.top) / rect.height) * renderer.H + (renderer.camY || 0);
@@ -444,14 +444,19 @@ canvas.addEventListener('click', (e) => {
   for (const b of D.buildingsInMap(state.map)) {
     const d = D.buildingDoor(b);
     const dd = Math.hypot(cx - d.x, cy - d.y);
-    if (dd < 80 && dd < bestD) { bestD = dd; best = { kind: 'building', id: b.id }; }
+    if (dd < 80 && dd < bestD) { bestD = dd; best = { kind: 'building', id: b.id, x: d.x, y: d.y }; }
   }
   for (const n of D.STREET_NPCS.filter(n => n.map === state.map)) {
     const pos = npcWorldPos(n);
     const dd = Math.hypot(cx - pos.x, cy - (pos.y - 24));
-    if (dd < 40 && dd < bestD) { bestD = dd; best = { kind: 'npc', id: n.id }; }
+    if (dd < 40 && dd < bestD) { bestD = dd; best = { kind: 'npc', id: n.id, x: pos.x, y: pos.y - 24 }; }
   }
   if (best) {
+    // A click is a shortcut for the interact key, so it obeys the same range.
+    if (Math.hypot(state.px - best.x, state.py - best.y) > INTERACT_DIST + 12) {
+      UI.toast('Walk closer to interact.', '');
+      return;
+    }
     if (best.kind === 'building') UI.openBuilding(best.id);
     else UI.openNpc(best.id);
   }

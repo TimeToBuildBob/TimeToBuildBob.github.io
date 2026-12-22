@@ -112,12 +112,13 @@ export function partnerReactionLine(npcId, kind) {
 export function dateLineFor(npcId, venue) {
   const first = ROMANCE[npcId].name.split(' ')[0];
   const lines = {
-    'A Burger and a Milkshake': `${first} steals three of your fries and calls it "tax". You laugh at a joke that isn't funny. It's a great night.`,
-    'A Night at Le Twig': `A waiter lights a candle shaped like a tiny twig. ${first} tells you something they've never told anyone, then pretends they didn't.`,
-    'A Cocktail at the Velvet Eraser': `${first} beats you at pool, then buys the next round "for morale". The jukebox plays your song by accident.`,
-    'An Evening at The Grind': `${first} shouts fight advice at total strangers. You hold their jacket. It's weirdly romantic.`,
-    'A Walk Through the Quad': `${first} points out three architectural errors and one perfect squirrel. You could listen to them lecture forever.`,
-    'A High-roller Night': `${first} wins big on a single hand and doesn't even check the payout. "It's about the stakes, darling."`,
+    'Burger date': `${first} steals three of your fries and calls it "tax". You laugh at a joke that isn't funny. It's a great night.`,
+    'Fancy dinner': `A waiter lights a candle shaped like a tiny twig. ${first} tells you something they've never told anyone, then pretends they didn't.`,
+    'Drinks at the Eraser': `${first} beats you at pool, then buys the next round "for morale". The jukebox plays your song by accident.`,
+    'Brawl night': `${first} shouts fight advice at total strangers. You hold their jacket. It's weirdly romantic.`,
+    'Library study date': `${first} points out three architectural errors and one perfect squirrel. You could listen to them lecture forever.`,
+    'Dinner at Le Twig': `A waiter lights a candle shaped like a tiny twig. ${first} tells you something they've never told anyone, then pretends they didn't.`,
+    'High-roller night': `${first} wins big on a single hand and doesn't even check the payout. "It's about the stakes, darling."`,
   };
   return lines[venue] || `${first} smiles at you across the table.`;
 }

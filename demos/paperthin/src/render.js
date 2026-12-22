@@ -1526,8 +1526,9 @@ function drawBuilding(ctx, b, env) {
     ctx.fillStyle = '#f7f1e1'; ctx.strokeStyle = '#1c1b22'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#1c1b22'; ctx.lineWidth = 2;
     for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 16, cy + Math.sin(a) * 16); ctx.lineTo(cx + Math.cos(a) * 19, cy + Math.sin(a) * 19); ctx.stroke(); }
-    const a = tod / 1440 * Math.PI * 2;
-    ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(a) * 12, cy - Math.cos(a) * 12); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(a * 12) * 7, cy - Math.cos(a * 12) * 7); ctx.stroke();
+    const ha = (tod % 720) / 720 * Math.PI * 2;
+    const ma = (tod % 60) / 60 * Math.PI * 2;
+    ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(ha) * 12, cy - Math.cos(ha) * 12); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(ma) * 7, cy - Math.cos(ma) * 7); ctx.stroke();
     baseFacade(4);
     ctx.save(); clipTo(4);
     ashlarFill(ctx, r, 54, 24, 0.16);
@@ -2148,8 +2149,9 @@ function drawBuilding(ctx, b, env) {
     ctx.fillStyle = shade(b.color, 10); ctx.strokeStyle = '#1c1b22'; ctx.lineWidth = 3.2;
     ctx.beginPath(); ctx.moveTo(cx - 56, r.y + 8); ctx.lineTo(cx - 56, r.y - 34); ctx.lineTo(cx, r.y - 64); ctx.lineTo(cx + 56, r.y - 34); ctx.lineTo(cx + 56, r.y + 8); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#f7f1e1'; ctx.beginPath(); ctx.arc(cx, r.y - 18, 19, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#1c1b22'; ctx.lineWidth = 3; ctx.stroke();
-    const a = tod / 1440 * Math.PI * 2; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.moveTo(cx, r.y - 18); ctx.lineTo(cx + Math.sin(a) * 13, r.y - 18 - Math.cos(a) * 13); ctx.moveTo(cx, r.y - 18); ctx.lineTo(cx + Math.sin(a * 12) * 8, r.y - 18 - Math.cos(a * 12) * 8); ctx.stroke();
+    const ha = (tod % 720) / 720 * Math.PI * 2;
+    const ma = (tod % 60) / 60 * Math.PI * 2; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(cx, r.y - 18); ctx.lineTo(cx + Math.sin(ha) * 13, r.y - 18 - Math.cos(ha) * 13); ctx.moveTo(cx, r.y - 18); ctx.lineTo(cx + Math.sin(ma) * 8, r.y - 18 - Math.cos(ma) * 8); ctx.stroke();
     baseFacade(3, shade(b.color, 6), shade(b.color, -20));
     ctx.save(); clipTo(3);
     ashlarFill(ctx, r, 56, 26, 0.16);
@@ -3314,9 +3316,9 @@ function drawInteriorView(ctx, state, view, W, H, dpr) {
   const th = INTERIOR_THEMES[it.theme] || INTERIOR_THEMES.home;
   // camera: center if the interior fits, otherwise follow the player
   let camX, camY;
-  if (W > it.w + 60) camX = (it.w - W) / 2;
+  if (W >= it.w) camX = (it.w - W) / 2;
   else camX = clamp(state.ix - W / 2, 0, it.w - W);
-  if (H > it.h + 60) camY = (it.h - H) / 2;
+  if (H >= it.h) camY = (it.h - H) / 2;
   else camY = clamp(state.iy - H / 2, 0, it.h - H);
   camX = Math.round(camX); camY = Math.round(camY);
 
@@ -3509,7 +3511,13 @@ export class Renderer {
     // ---- flat scenery under roads
     for (const s of map.scenery) {
       if (s.k !== 'pond' && s.k !== 'puddle' && s.k !== 'rail' && s.k !== 'dock') continue;
-      if (!inView(s.x ?? s.x1 ?? s.pts[0][0], s.y ?? s.y1 ?? s.pts[0][1], 260)) continue;
+      if (s.pts) {
+        // Cull polylines by their whole bounding box, not just the first point:
+        // a long rail can start off-screen and still cross the viewport.
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const [px, py] of s.pts) { x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py); }
+        if (x1 < vis.x0 - 260 || x0 > vis.x1 + 260 || y1 < vis.y0 - 260 || y0 > vis.y1 + 260) continue;
+      } else if (!inView(s.x ?? s.x1, s.y ?? s.y1, 260)) continue;
       drawFlatScenery(ctx, s, th, t);
     }
 

@@ -292,7 +292,7 @@ function renderBuilding(s, b, open) {
     h += `<div class="bubble">🔒 Closed right now. Opening hours: ${esc(D.hoursText(b.hours))}. Come back later — or head home to sleep until tomorrow.</div>`;
   }
   switch (b.kind) {
-    case 'apartment': h += homePanel(s); break;
+    case 'apartment': h += homePanel(s, open); break;
     case 'store': h += shopPanel(s, 'mart'); break;
     case 'food': h += shopPanel(s, 'burger') + jobPanel(s, 'food'); break;
     case 'bar': h += barPanel(s); break;
@@ -320,7 +320,7 @@ function renderBuilding(s, b, open) {
   return h;
 }
 
-function homePanel(s) {
+function homePanel(s, open) {
   let h = '';
   const comfort = homeComfort(s);
   const eng = G.engagedNpc(s);
@@ -496,7 +496,7 @@ function bankPanel(s) {
     const arrow = chg > 0.01 ? `<span class="tag good">▲ ${chg.toFixed(1)}%</span>` : chg < -0.01 ? `<span class="tag bad">▼ ${Math.abs(chg).toFixed(1)}%</span>` : `<span class="tag">— flat</span>`;
     h += `<div class="npc-card"><div class="row" style="justify-content:space-between"><b>${esc(st.short)} — ${esc(st.name)}</b><span><b>${money2(p)}</b> ${arrow}</span></div>
       <div class="row"><span class="note">${esc(st.desc)} · You own ${owned} share${owned === 1 ? '' : 's'} (worth ${money2(owned * p)})</span></div>
-      <div class="row"><label class="fld">Shares ${inp('shares', 1, 1, 1000000, 80)}</label>
+      <div class="row"><label class="fld">Shares ${inp('shares_' + id, 1, 1, 1000000, 80)}</label>
         ${B('Buy', 'buyStock', { id }, { cls: 'sm primary', disabled: s.cash < p })}
         ${B('Sell', 'sellStock', { id }, { cls: 'sm good', disabled: owned < 1 })}
       </div></div>`;
@@ -506,9 +506,11 @@ function bankPanel(s) {
 
 function cardHtml(c, hidden) {
   if (hidden) return `<div class="playing-card back">?</div>`;
-  const red = ['♥', '♦'].includes(c && c.suit) || c === 11;
+  const suits = ['♠', '♥', '♦', '♣'];
+  const suit = suits[Number(c) % 4];
+  const red = suit === '♥' || suit === '♦';
   const txt = c === 11 ? 'A' : c === 10 ? '10' : String(c);
-  return `<div class="playing-card ${red ? 'red' : ''}">${c === 11 ? 'A♠' : txt + '♦'}</div>`;
+  return `<div class="playing-card ${red ? 'red' : ''}">${txt}${suit}</div>`;
 }
 
 function casinoPanel(s) {
@@ -1091,8 +1093,8 @@ const ACT = {
   setAmount(ds) { const s = S(); form.amount = Math.floor(ds.mode === 'cash' ? s.cash : s.bank); sfx('click'); renderPanel(false); },
   deposit() { readFormInputs(); after(G.deposit(S(), form.amount)); },
   withdraw() { readFormInputs(); after(G.withdraw(S(), form.amount)); },
-  buyStock(ds) { readFormInputs(); after(G.buyStock(S(), ds.id, form.shares)); },
-  sellStock(ds) { readFormInputs(); after(G.sellStock(S(), ds.id, form.shares)); },
+  buyStock(ds) { readFormInputs(); after(G.buyStock(S(), ds.id, form['shares_' + ds.id] ?? 1)); },
+  sellStock(ds) { readFormInputs(); after(G.sellStock(S(), ds.id, form['shares_' + ds.id] ?? 1)); },
   // casino
   slots(ds) { const s = S(); form.slotBet = Number(ds.bet); const r = G.slotSpin(s, Number(ds.bet)); if (r.ok) ui.slot = { reels: r.reels, payout: r.payout, mult: r.mult }; after(r); },
   bjDeal() { readFormInputs(); ui.slot = null; after(G.bjDeal(S(), form.bjBet)); },
@@ -1469,8 +1471,16 @@ export function handleKey(e) {
     if (typing) {
       if (k === 'enter' && active.tagName === 'INPUT') {
         e.preventDefault();
-        const list = focusables('#panel-body');
-        const target = list.find(b => b.classList.contains('primary')) || list[0];
+        // Scope Enter to the input's own row/card so a panel with several
+        // primary buttons (bank, casino) does not trigger an unrelated one.
+        const scope = active.closest('.row') || active.closest('.npc-card') || document.getElementById('panel-body');
+        let list = focusables(scope);
+        let target = list.find(b => b.classList.contains('primary'));
+        if (!target) {
+          const card = active.closest('.npc-card');
+          const outer = focusables(card || document.getElementById('panel-body'));
+          target = outer.find(b => b.classList.contains('primary')) || focusables('#panel-body')[0];
+        }
         if (target) { active.blur(); target.click(); }
         return true;
       }

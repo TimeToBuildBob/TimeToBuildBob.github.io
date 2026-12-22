@@ -253,7 +253,9 @@ function onNewDay(state, inJail) {
 export function sleep(state) {
   if (state.ending) return fail('Your story has ended.');
   if (state.crime.inJail > 0) return serveJailDay(state);
-  const target = (Math.floor(state.absMinutes / DAY) + 1) * DAY + 7 * 60;
+  const dayStart = Math.floor(state.absMinutes / DAY) * DAY;
+  // Before 07:00 you sleep into this morning; after it, into tomorrow morning.
+  const target = state.absMinutes < dayStart + 7 * 60 ? dayStart + 7 * 60 : dayStart + DAY + 7 * 60;
   state.absMinutes = target;
   const dateIdx = Math.floor(state.absMinutes / DAY);
   let notes = [];
@@ -1021,7 +1023,7 @@ export function bjDeal(state, bet) {
   if (state.crime.inJail > 0) return fail('You are in jail.');
   bet = Math.floor(Number(bet));
   if (!(bet >= 10)) return fail('Minimum bet is $10.');
-  const maxBet = bet > 500 && state.cash >= bet ? bet : 500;
+  const maxBet = 500;
   if (bet > maxBet) return fail('Table maximum is $500.');
   if (state.cash < bet) return fail('Not enough cash for that bet.');
   addCash(state, -bet, 'gamble');

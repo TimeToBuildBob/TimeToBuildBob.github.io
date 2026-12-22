@@ -278,11 +278,14 @@ export function stepCars(traffic, dt, player, opts = {}) {
     if (a.route.id !== b.route.id || a.dir !== b.dir) continue;
     const d = forwardDelta(a, b);
     const minD = (a.def.len + b.def.len) / 2 + 8;
-    if (d > 0 && d < minD) {
-      b.pos -= a.dir * (minD - d);
-      if (a.route.axis === 'ring') b.pos = ((b.pos % b.span) + b.span) % b.span;
-      else { if (b.pos < 0) b.pos = 0; if (b.pos > b.span) b.pos = b.span; }
-      placeCar(b);
+    const gap = Math.abs(d);
+    if (gap < minD) {
+      // d > 0 means b is ahead of a, so a is the one that must give way.
+      const behind = d > 0 ? a : b;
+      behind.pos -= behind.dir * (minD - gap);
+      if (behind.route.axis === 'ring') behind.pos = ((behind.pos % behind.span) + behind.span) % behind.span;
+      else { if (behind.pos < 0) behind.pos = 0; if (behind.pos > behind.span) behind.pos = behind.span; }
+      placeCar(behind);
     }
   }
   return hits;
