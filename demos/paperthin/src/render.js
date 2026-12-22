@@ -414,9 +414,6 @@ function drawRoundabouts(ctx, map, th, t, lights, night) {
         ctx.beginPath(); ctx.arc(x + Math.cos(a) * kk * 15, y - 14 + Math.sin(kk * Math.PI) * 12 * 0.6 + kk * 9, 2, 0, Math.PI * 2); ctx.fill();
       }
     }
-    if (night > 0.15) for (const a of [-Math.PI * 0.75, Math.PI * 0.25]) {
-      lights.push({ x: x + Math.cos(a) * (outer + 10), y: y + Math.sin(a) * (outer + 10) - 48, r: 100, rgb: '255,226,160', a: 0.18, base: 0.03 });
-    }
   }
 }
 
@@ -1348,7 +1345,7 @@ function drawBuilding(ctx, b, env) {
       ctx.fillStyle = '#f7f1e1'; ctx.font = '800 8px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(open ? 'OPEN' : 'CLOSED', d.x, d.y - 36);
     }
     // brick kickplate along the bottom
-    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(r.x, d.y - 12, r.w, 12);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(r.x, r.y + r.h - 12, r.w, 12);
     ctx.restore();
     finishDoor(ctx, d, sideDoor, open, hl, lights);
     return;
@@ -2740,7 +2737,7 @@ export function drawDriveCar(ctx, car, t, lights) {
     roundRect(ctx, x - L / 2, base - 12 - H, L, H, kind === 'coupe' ? 12 : 8); ctx.fill(); ctx.stroke();
     // cabin (shifted toward the rear for sedans, mid for vans)
     let cabW, cabH, cabShift;
-    if (kind === 'truck') { cabW = 30; cabH = 22; cabShift = -L * 0.32 * dir; }
+    if (kind === 'truck') { cabW = 30; cabH = 22; cabShift = L * 0.32 * dir; }
     else if (kind === 'van' || kind === 'criminal') { cabW = L * 0.72; cabH = 22; cabShift = -L * 0.06 * dir; }
     else if (kind === 'coupe') { cabW = L * 0.5; cabH = 17; cabShift = -L * 0.06 * dir; }
     else if (kind === 'pickup') { cabW = L * 0.4; cabH = 20; cabShift = L * 0.08 * dir; }

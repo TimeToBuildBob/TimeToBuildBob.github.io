@@ -560,10 +560,10 @@ export const SLOT_SYMBOLS = [
 ];
 
 export const DOGS = [
-  { name: 'Ink Spot', odds: 2.0, p: 0.50, color: '#444' },
-  { name: 'Paper Clip', odds: 3.0, p: 0.33, color: '#b08d3f' },
-  { name: 'Ruff Draft', odds: 4.5, p: 0.22, color: '#8c3b2f' },
-  { name: 'Sir Scribbles', odds: 7.0, p: 0.14, color: '#34558f' },
+  { name: 'Ink Spot', odds: 2.0, p: 0.42, color: '#444' },
+  { name: 'Paper Clip', odds: 3.0, p: 0.28, color: '#b08d3f' },
+  { name: 'Ruff Draft', odds: 4.5, p: 0.19, color: '#8c3b2f' },
+  { name: 'Sir Scribbles', odds: 7.0, p: 0.11, color: '#34558f' },
 ];
 
 export const LOTTERY = { prize1: 10000, p1: 1 / 1500, prize2: 150, p2: 1 / 150, prize3: 12, p3: 1 / 15 };

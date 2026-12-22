@@ -357,7 +357,7 @@ export function jailAction(state, action) {
         releaseFromJail(state); released = true; msg = 'A guard looks the other way... and suddenly you are outside. Free.';
       }
     }
-    return result(msg, [{ k: 'cash', v: -200 }], { released });
+    return result(msg, [{ k: 'cash', v: -200 }], { released, ended: !!state.ending });
   }
   return fail('Unknown jail action.');
 }
@@ -1873,7 +1873,7 @@ export function donateCharity(state, amount) {
   const vex = state.npcs.vex;
   if (['dating', 'partner', 'engaged', 'married'].includes(vex.stage)) {
     vex.affinity = clamp(round2(vex.affinity - (ROMANCE.vex.react.charity || 0)), 0, 100);
-    note = ' Vex rolls her eyes at your charity.';
+    note = ' ' + (checkBreakup(state, 'vex') || 'Vex rolls her eyes at your charity.');
   }
   return result(`You donate $${amount} to the Paperthin Orphanage for Folded Children. Karma +${kd}, REP +${rd}.${note}`,
     [{ k: 'cash', v: -amount }, { k: 'karma', v: kd }, { k: 'rep', v: rd }]);

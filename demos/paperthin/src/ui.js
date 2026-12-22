@@ -1303,7 +1303,7 @@ function focusEndingDefault() {
 }
 
 // ================================================================ init & delegation
-const CLOSED_OK = new Set(['stealVehicle', 'sleep', 'askRetire', 'cancelRetire', 'retire', 'wedding']);
+const CLOSED_OK = new Set(['stealVehicle', 'sleep', 'askRetire', 'cancelRetire', 'retire', 'wedding', 'bjHit', 'bjStand', 'bjClear']);
 
 export function initUI(controller) {
   api = controller;
