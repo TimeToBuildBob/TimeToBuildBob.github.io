@@ -73,7 +73,8 @@ function say() {
       ui.message, 'Enter starts night ' + ui.next].filter(Boolean).join('. ');
   } else if (ui.screen === 'pause') {
     const open = LEVELS.filter(n => game.unlocked(n.id)).length;
-    output.textContent = 'Paused. Press P to return, R to restart, or 1 to ' + (open % 10) +
+    output.textContent = 'Paused. Press P to return, R to restart, or ' +
+      (open === 1 ? '1' : open === 10 ? '1 to 9, or 0 for night 10,' : '1 to ' + open) +
       ' to start one of ' + open + ' open nights. Volume ' + Math.round(ui.volume * 100) +
       (ui.sound ? '' : ', muted') + '. Minus and plus change it, M mutes.' + (ui.message ? ' ' + ui.message : '');
   } else if (ui.screen === 'end') {

@@ -1,4 +1,4 @@
-import { GAUGES, HZ, LEVELS, RIVER_LIMIT } from './levels.js';
+import { GAUGES, HZ, LEVELS, RIVER_LIMIT, WALK } from './levels.js';
 import { changesAt, COMPARE } from './evidence.js';
 import { drawLandscape } from './landscape.js';
 import { drawLog } from './trace.js';
@@ -100,7 +100,7 @@ export function summarize(result) {
   const pair = told.find(t => t.includes('agreed'));
   if (result.meters?.outflow) hint = told[0];
   else if (pair) hint = pair;
-  else if (told.length && (won || instruments[lead].kind === 'honest')) hint = told[0];
+  else if (told.length && instruments[lead].kind === 'honest') hint = told[0];
   return {
     won, flood, lead, inspect, cause, hint,
     title: won ? 'Dawn reached' : flood ? 'Village flooded' : 'Dam overtopped',
@@ -158,6 +158,7 @@ export function drawPause(c, l, v, ui) {
     action(c, l.primary, 'RESUME', true, 'play');
     return;
   }
+  const walk = v.walkTime ?? WALK;
   const rows = [
     ['GATES', 'Open + to stay below 10 m. Split orders across gates for faster travel.',
       '+ opens, − closes. Stay below 10 m.', '1 2 3   ↑ ↓', 'out'],
@@ -165,8 +166,8 @@ export function drawPause(c, l, v, ui) {
       'Match each 10 s change to the dashes.', 'IN − OUT', 'in'],
     ['MAP', 'Tap a trace to map its claim. Hold to mute. Tap again to restore.',
       'Tap a trace to map it. Hold to mute.', 'A B C   D', 'chart'],
-    ['STAFF', 'Get a true reading after 4 s. Orders lock while the motors keep moving.',
-      'Read the staff. Orders lock for 4 s.', 'SPACE', 'staff'],
+    ['STAFF', 'Get a true reading after ' + walk + ' s. Orders lock while the motors keep moving.',
+      'Read the staff. Orders lock for ' + walk + ' s.', 'SPACE', 'staff'],
     ['VILLAGE', 'Aim near 100. Use short bursts over 110 for high water. Close by 7 s left.',
       'Over 110 costs time. Close by 7 s left.', '110 m³/s', 'home'],
     ['SCORE', 'Dawn earns 1,000 points plus 100 per unused check, less village damage.',

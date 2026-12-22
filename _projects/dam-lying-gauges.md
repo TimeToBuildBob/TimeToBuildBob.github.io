@@ -32,7 +32,7 @@ Controls:
 - **T**: pause and compare recent traces
 - **P** / **Esc**: pause, field guide, choose a night
 - **M**: mute music and sound; **−** / **=** change the volume
-- **1–4** then **Enter**: buy an upgrade between nights
+- **1–4**: buy an upgrade between nights; **Enter** starts the next night
 
 On a phone, tap + / − on each gate, tap a gauge row to select it, and use the Staff Check button. The speaker button mutes; pause for the volume controls.
 
