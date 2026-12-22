@@ -140,8 +140,10 @@ export function createTraffic(mapId) {
   return { map: mapId, cars: [] };
 }
 
+const SPAWN_CLEARANCE = 280;
+
 // Make sure `traffic` matches the map and the clock: spawn newly active cars, drop off-shift ones.
-export function syncTraffic(traffic, mapId, tod) {
+export function syncTraffic(traffic, mapId, tod, player) {
   if (traffic.map !== mapId) { traffic.map = mapId; traffic.cars.length = 0; }
   const defs = activeDefs(mapId, tod);
   const want = new Map(defs.map(d => [d.id, d]));
@@ -163,6 +165,9 @@ export function syncTraffic(traffic, mapId, tod) {
       x: 0, y: 0, dx: def.dir, dy: 0, angle: 0, lane: r.axis === 'ring' ? 0 : Math.round(r.w * 0.18),
     };
     placeCar(car);
+    // never pop a fast car into existence on top of the player: it could not brake in time.
+    // Retried every frame, so the car appears once the player has moved off its spawn point.
+    if (player && Math.hypot(car.x - player.x, car.y - player.y) < SPAWN_CLEARANCE) continue;
     traffic.cars.push(car);
   }
 }
@@ -201,7 +206,7 @@ function forwardDelta(car, o) {
 
 // Advance traffic by dt seconds against the player (px,py). Returns an array of hit events.
 export function stepTraffic(traffic, mapId, tod, dt, player, opts = {}) {
-  syncTraffic(traffic, mapId, tod);
+  syncTraffic(traffic, mapId, tod, player);
   return stepCars(traffic, dt, player, opts);
 }
 

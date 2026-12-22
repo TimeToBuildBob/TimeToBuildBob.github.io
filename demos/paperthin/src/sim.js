@@ -923,8 +923,9 @@ export function sellStock(state, stockId, shares) {
 // ---------------------------------------------------------------- contraband
 export function contrabandBuyPrice(state, id) {
   let mult = 1;
-  if (state.flags.shadyWary) mult = 1.1;
   if (state.flags.shadyFriend) mult = 0.9;
+  // having informed on Shady outweighs a later friendly chat (story flag also sets shadyFriend)
+  if (state.flags.shadyWary) mult = 1.1;
   return Math.max(1, Math.round(state.contraband.prices[id] * mult));
 }
 export function buyContraband(state, id, qty = 1) {
@@ -1014,6 +1015,7 @@ function settleBj(state) {
   let result, payout;
   if (pv > 21) { result = 'lose'; payout = 0; }
   else if (playerBJ && !dealerBJ) { result = 'blackjack'; payout = Math.round(b.bet * 2.5); }
+  else if (playerBJ && dealerBJ) { result = 'push'; payout = b.bet; }
   else if (dealerBJ) { result = 'lose'; payout = 0; }
   else if (dv > 21 || pv > dv) { result = 'win'; payout = b.bet * 2; }
   else if (pv === dv) { result = 'push'; payout = b.bet; }
@@ -1976,7 +1978,7 @@ export function hitByCar(state, speed = 80) {
   const sp = clamp(Number(speed) || 0, 0, 200);
   const dmg = Math.round(clamp(8 + sp * 0.09, 8, 26));
   state.energy = round2(Math.max(0, state.energy - dmg));
-  const lost = state.cash > 0 ? Math.min(Math.round(state.cash), Math.max(1, Math.round(state.cash * 0.04))) : 0;
+  const lost = state.cash > 0 ? Math.min(Math.floor(state.cash), Math.max(1, Math.round(state.cash * 0.04))) : 0;
   if (lost > 0) spendCash(state, lost, 'carHit');
   state.life.carHits = (state.life.carHits || 0) + 1;
   advanceTime(state, 5);

@@ -364,13 +364,13 @@ function drawRoundabouts(ctx, map, th, t, lights, night) {
         const [ax, ay] = road.pts[i], [bx, by] = road.pts[i + 1];
         if (ay === by && Math.abs(ay - y) <= lane + 6) {
           const lo = Math.min(ax, bx), hi = Math.max(ax, bx);
-          if (lo < x - outer) drawGiveWay(ctx, x - outer - 13, y, 'v', road.w);
-          if (hi > x + outer) drawGiveWay(ctx, x + outer + 13, y, 'v', road.w);
+          if (lo < x - outer && hi >= x - outer) drawGiveWay(ctx, x - outer - 13, y, 'v', road.w);
+          if (hi > x + outer && lo <= x + outer) drawGiveWay(ctx, x + outer + 13, y, 'v', road.w);
         }
         if (ax === bx && Math.abs(ax - x) <= lane + 6) {
           const lo = Math.min(ay, by), hi = Math.max(ay, by);
-          if (lo < y - outer) drawGiveWay(ctx, x, y - outer - 13, 'h', road.w);
-          if (hi > y + outer) drawGiveWay(ctx, x, y + outer + 13, 'h', road.w);
+          if (lo < y - outer && hi >= y - outer) drawGiveWay(ctx, x, y - outer - 13, 'h', road.w);
+          if (hi > y + outer && lo <= y + outer) drawGiveWay(ctx, x, y + outer + 13, 'h', road.w);
         }
       }
     }
@@ -1528,7 +1528,7 @@ function drawBuilding(ctx, b, env) {
     for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 16, cy + Math.sin(a) * 16); ctx.lineTo(cx + Math.cos(a) * 19, cy + Math.sin(a) * 19); ctx.stroke(); }
     const ha = (tod % 720) / 720 * Math.PI * 2;
     const ma = (tod % 60) / 60 * Math.PI * 2;
-    ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(ha) * 12, cy - Math.cos(ha) * 12); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(ma) * 7, cy - Math.cos(ma) * 7); ctx.stroke();
+    ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(ha) * 7, cy - Math.cos(ha) * 7); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(ma) * 12, cy - Math.cos(ma) * 12); ctx.stroke();
     baseFacade(4);
     ctx.save(); clipTo(4);
     ashlarFill(ctx, r, 54, 24, 0.16);
@@ -2151,7 +2151,7 @@ function drawBuilding(ctx, b, env) {
     ctx.fillStyle = '#f7f1e1'; ctx.beginPath(); ctx.arc(cx, r.y - 18, 19, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#1c1b22'; ctx.lineWidth = 3; ctx.stroke();
     const ha = (tod % 720) / 720 * Math.PI * 2;
     const ma = (tod % 60) / 60 * Math.PI * 2; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.moveTo(cx, r.y - 18); ctx.lineTo(cx + Math.sin(ha) * 13, r.y - 18 - Math.cos(ha) * 13); ctx.moveTo(cx, r.y - 18); ctx.lineTo(cx + Math.sin(ma) * 8, r.y - 18 - Math.cos(ma) * 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, r.y - 18); ctx.lineTo(cx + Math.sin(ha) * 8, r.y - 18 - Math.cos(ha) * 8); ctx.moveTo(cx, r.y - 18); ctx.lineTo(cx + Math.sin(ma) * 13, r.y - 18 - Math.cos(ma) * 13); ctx.stroke();
     baseFacade(3, shade(b.color, 6), shade(b.color, -20));
     ctx.save(); clipTo(3);
     ashlarFill(ctx, r, 56, 26, 0.16);
@@ -2572,10 +2572,6 @@ function drawBuilding(ctx, b, env) {
     // chain-link fence panel on the left
     const fx = r.x + 14, fy = r.y + r.h - 74, fw = 64, fh = 56;
     ctx.strokeStyle = '#1c1b22'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy + fh); ctx.moveTo(fx + fw, fy); ctx.lineTo(fx + fw, fy + fh); ctx.moveTo(fx, fy); ctx.lineTo(fx + fw, fy); ctx.stroke();
-    ctx.strokeStyle = 'rgba(180,180,190,0.6)'; ctx.lineWidth = 1.4;
-    for (let k = -fh; k < fw; k += 10) { ctx.beginPath(); ctx.moveTo(fx + Math.max(0, k), fy + Math.max(0, -k)); ctx.lineTo(fx + Math.min(fw, k + fh), fy + Math.min(fh, fh - (k + fh - fw > 0 ? 0 : 0))); ctx.stroke(); }
-    ctx.strokeStyle = 'rgba(180,180,190,0.5)'; ctx.lineWidth = 1.4;
-    for (let k = -fh; k < fw; k += 10) { ctx.beginPath(); ctx.moveTo(fx + Math.max(0, k), fy + Math.min(fh, fh - Math.max(0, -k) - Math.max(0, k + fh - fw))); ctx.lineTo(fx + Math.min(fw, k + fh), fy + Math.max(0, -k - (fw - k)) + Math.max(0, 0)); ctx.stroke(); }
     ctx.save(); ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip(); ctx.strokeStyle = 'rgba(190,190,200,0.55)'; ctx.lineWidth = 1.4;
     for (let k = -fh; k < fw + fh; k += 11) { ctx.beginPath(); ctx.moveTo(fx + k, fy); ctx.lineTo(fx + k - fh, fy + fh); ctx.stroke(); ctx.beginPath(); ctx.moveTo(fx + k, fy); ctx.lineTo(fx + k + fh, fy + fh); ctx.stroke(); }
     ctx.restore();
@@ -2712,10 +2708,14 @@ export function drawDriveCar(ctx, car, t, lights) {
     ctx.translate(x, y);
     // Keep the side profile upright: mirror it when the tangent points leftward
     // instead of rotating by ~pi, which put the body under the wheels.
-    if (Math.cos(car.angle) < 0) ctx.scale(-1, 1);
+    const mirror = Math.cos(car.angle) < 0;
+    if (mirror) ctx.scale(-1, 1);
+    const local = lights ? [] : null;
     const fake = { def: car.def, route: { axis: 'h', a: car.pos, pos: 0 }, span: 1, pos: 0, dir: 1, v: car.v, braking: car.braking, x: 0, y: 0, dx: 1, dy: 0, angle: 0, lane: 0 };
-    drawDriveCar(ctx, fake, t, null);
+    drawDriveCar(ctx, fake, t, local);
     ctx.restore();
+    // carry the local-space siren glow / headlight pool back into world coordinates
+    if (local) for (const l of local) lights.push({ ...l, x: x + (mirror ? -l.x : l.x), y: y + l.y });
     return;
   }
   ctx.save();

@@ -1303,6 +1303,8 @@ function focusEndingDefault() {
 }
 
 // ================================================================ init & delegation
+const CLOSED_OK = new Set(['stealVehicle', 'sleep', 'askRetire', 'cancelRetire', 'retire', 'wedding']);
+
 export function initUI(controller) {
   api = controller;
 
@@ -1313,7 +1315,8 @@ export function initUI(controller) {
     const fn = ACT[btn.dataset.a];
     if (!fn) return;
     // opening hours: a closed building refuses its services (stealing cars is, of course, exempt)
-    if (panel && panel.kind === 'building' && btn.dataset.a !== 'stealVehicle') {
+    // (homePanel deliberately keeps sleep / retire / wedding enabled when closed, so those stay exempt)
+    if (panel && panel.kind === 'building' && !CLOSED_OK.has(btn.dataset.a)) {
       const b = D.BUILDING_BY_ID[panel.id];
       const st = S();
       if (b && !G.isOpen(st, b)) {
@@ -1479,7 +1482,7 @@ export function handleKey(e) {
         if (!target) {
           const card = active.closest('.npc-card');
           const outer = focusables(card || document.getElementById('panel-body'));
-          target = outer.find(b => b.classList.contains('primary')) || focusables('#panel-body')[0];
+          target = outer.find(b => b.classList.contains('primary'));
         }
         if (target) { active.blur(); target.click(); }
         return true;

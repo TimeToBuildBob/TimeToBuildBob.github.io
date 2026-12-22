@@ -378,6 +378,13 @@ function interact() {
 // ------------------------------------------------------------------ input
 function onKeyDown(e) {
   const k = e.key.toLowerCase();
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+    // typing into a panel field: only the panel handler may react (Enter/Escape/Tab)
+    if (!e.repeat) unlockAudio();
+    if (UI.handleKey) UI.handleKey(e);
+    return;
+  }
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'w', 'a', 's', 'd'].includes(k)) {
     if (mode === 'play') e.preventDefault();
   }
@@ -480,11 +487,13 @@ function stepWorld(dt) {
     const sx = -h.dy, sy = h.dx;
     const side = ((state.px - h.x) * sx + (state.py - h.y) * sy) >= 0 ? 1 : -1;
     const map = D.MAPS[state.map];
+    let placed = false;
     for (const push of [1, -1]) {
+      if (placed) break;
       for (const dist of [62, 54, 44, 30]) {
         const nx = Math.min(map.worldW - 14, Math.max(14, h.x + h.dx * (h.car.def.len / 2 + 12) + sx * side * push * dist));
         const ny = Math.min(map.worldH - 14, Math.max(14, h.y + h.dy * (h.car.def.len / 2 + 12) + sy * side * push * dist));
-        if (!solidCollision(nx, ny, map)) { state.px = nx; state.py = ny; break; }
+        if (!solidCollision(nx, ny, map)) { state.px = nx; state.py = ny; placed = true; break; }
       }
     }
     sfx('hurt');
