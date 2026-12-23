@@ -1293,7 +1293,7 @@ export function chatWith(state, npcId, buildingId) {
   let gain;
   if (n.lastChatDay === today) gain = 0.5;
   else gain = Math.max(1, Math.round(3.5 * (1 - n.affinity / 110) * 10) / 10);
-  n.lastChatDay = today;
+  n.lastChatDay = dayOf(state);
   n.affinity = clamp(round2(n.affinity + gain), 0, 100);
   return result(`You chat with ${ROMANCE[npcId].name.split(' ')[0]}. Affinity +${gain}.`, [{ k: 'affinity', npc: npcId, v: gain }], { gain });
 }
@@ -1907,7 +1907,7 @@ export function forestFish(state) {
   if (state.life.fishDay === today) return fail('The fish have stopped biting for you today. Come back tomorrow.');
   if (state.energy < 12) return fail('Too exhausted to hold a rod steady.');
   spendTimeEnergy(state, 60, 12);
-  state.life.fishDay = today;
+  state.life.fishDay = dayOf(state);
   state.life.fishCount = (state.life.fishCount || 0) + 1;
   if (rnd(state) < 0.22) {
     return result('You reel in… an old boot. A nice boot, but not a paying boot.',

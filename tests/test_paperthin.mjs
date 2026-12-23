@@ -186,3 +186,35 @@ test("daily limits stamp the day the action ends on, so crossing midnight can't 
   s.absMinutes = 2 * 1440 + 600; // the next morning (day 3) is a fresh day
   assert.equal(G.nap(s).ok, true);
 });
+
+test("chatting across midnight doesn't earn a second full-gain chat on the new day", async () => {
+  const D = await load("data.js");
+  const s = G.newGame(1);
+  const b = D.ROMANCE.penny.schedule[0][2];
+  const saved = D.ROMANCE.penny.schedule;
+  D.ROMANCE.penny.schedule = [[0, 1440, b]]; // always present, so only the day stamp is under test
+  try {
+    s.energy = 100;
+    s.absMinutes = 1440 - 15; // 23:45 on day 1; the 30-minute chat ends on day 2
+    const day1 = G.dayOf(s);
+    const first = G.chatWith(s, "penny", b);
+    assert.equal(first.ok, true);
+    assert.equal(G.dayOf(s), day1 + 1);
+    assert.equal(s.npcs.penny.lastChatDay, day1 + 1);
+    const second = G.chatWith(s, "penny", b); // same new day: repeat chat, 0.5 gain
+    assert.equal(second.gain, 0.5);
+  } finally {
+    D.ROMANCE.penny.schedule = saved;
+  }
+});
+
+test("fishing across midnight stamps the day it ends on, so it can't be done twice on the new day", () => {
+  const s = G.newGame(1);
+  s.energy = 100;
+  s.absMinutes = 1440 - 30; // 23:30 on day 1; the 60-minute trip ends on day 2
+  const day1 = G.dayOf(s);
+  assert.equal(G.forestFish(s).ok, true);
+  assert.equal(G.dayOf(s), day1 + 1);
+  assert.equal(s.life.fishDay, day1 + 1);
+  assert.equal(G.forestFish(s).ok, false);
+});
