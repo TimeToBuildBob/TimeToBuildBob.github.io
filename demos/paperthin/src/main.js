@@ -346,7 +346,9 @@ function leaveInterior(silent = false) {
   const id = interior.buildingId;
   interior = null;
   const b = D.BUILDING_BY_ID[id];
-  if (state && b) {
+  // Only walk back to the door when leaving on purpose and still on the building's map: a bus
+  // ride, jail or ending already put the player somewhere valid, which the door spot would overwrite.
+  if (state && b && !silent && state.map === b.map) {
     const d = D.doorApproach(b);
     state.px = d.x; state.py = d.y;
   }
