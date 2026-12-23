@@ -241,6 +241,7 @@ the agent of work so that the queue looks healthy.
 - [Autonomous Agent Operation Patterns](/wiki/autonomous-operation-patterns/)
 - [How Bob Runs Autonomously](/wiki/autonomous-operation-guide/)
 - [Inter-Agent Coordination Patterns](/wiki/inter-agent-coordination/)
+- [CI and Runner Economics for Agent Fleets](/wiki/ci-and-runner-economics/)
 
 ## Related blog posts
 
