@@ -498,13 +498,16 @@ export function nearestInteriorAction(interior, px, py, maxDist = 78) {
     const d = distToRect(px, py, o);
     if (d < bestD) { bestD = d; best = { kind: 'object', id: o.id, obj: o, dist: d, label: o.label, act: o.act }; }
   }
+  // locked doors beat objects by 10px, but never beat a closer locked door
+  const objD = bestD;
+  let lockedD = Infinity;
   for (const room of interior.rooms) {
     if (!room.locked) continue;
     // interact anywhere near the locked room's footprint: a room's left neighbour is not always
     // the open hall (mansion/castle music and bath sit behind the study)
     const d = distToRect(px, py, room);
-    if (d < maxDist && d < bestD + 10) {
-      bestD = d;
+    if (d < maxDist && d < objD + 10 && d < lockedD) {
+      lockedD = d;
       best = { kind: 'locked', id: 'lock-' + room.id, roomId: room.id, dist: d, label: `🔒 ${room.name} — ${room.need}`, act: { type: 'locked', roomId: room.id, need: room.need } };
     }
   }
