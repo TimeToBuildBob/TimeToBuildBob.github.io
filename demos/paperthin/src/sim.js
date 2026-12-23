@@ -868,9 +868,10 @@ export function stealVehicle(state, vehicleId) {
   spendTimeEnergy(state, 30, 15);
   const chance = 0.6 + Math.min(0.15, state.stats.int / 600);
   if (rnd(state) > chance) {
+    const heatBefore = state.heat;
     addHeat(state, 25);
     const a = arrest(state, 'A car alarm, a spotlight, and Officer Margin\'s disappointed face.');
-    return result(`Busted trying to steal the ${v.name}! Fined $${a.fine}, sentenced to ${a.sentence} days.`, [{ k: 'heat', v: 25 }], { caught: true, sentence: a.sentence });
+    return result(`Busted trying to steal the ${v.name}! Fined $${a.fine}, sentenced to ${a.sentence} days.`, [{ k: 'heat', v: state.heat - heatBefore }], { caught: true, sentence: a.sentence });
   }
   state.hotVehicles.push(vehicleId);
   state.crime.committed += 1;
@@ -1146,10 +1147,12 @@ export function commitCrime(state, crimeId) {
   const caught = rnd(state) > chance;
   if (caught) {
     state.crime.committed += 1;
+    const heatBefore = state.heat;
     addHeat(state, Math.ceil(c.heat * 0.5));
     const a = arrest(state, `Caught red-handed: ${c.name.toLowerCase()}.`);
+    // arrest() resets heat to an absolute 10: report the real change, not a fixed +10
     return result(`Busted! ${a.reason} Fined $${a.fine}, sentenced to ${a.sentence} day${a.sentence > 1 ? 's' : ''}.`,
-      [{ k: 'heat', v: 10 }], { caught: true, sentence: a.sentence, fine: a.fine, notes: a.notes });
+      [{ k: 'heat', v: state.heat - heatBefore }], { caught: true, sentence: a.sentence, fine: a.fine, notes: a.notes });
   }
   const amount = randInt(state, c.min, c.max) + (crimeId === 'heist' ? 0 : Math.floor(state.stats.cha / 25));
   addCash(state, amount, 'crime');
