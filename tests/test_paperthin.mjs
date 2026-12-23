@@ -218,3 +218,14 @@ test("fishing across midnight stamps the day it ends on, so it can't be done twi
   assert.equal(s.life.fishDay, day1 + 1);
   assert.equal(G.forestFish(s).ok, false);
 });
+
+test("a fireside sit across midnight stamps the day it ends on", () => {
+  const s = G.newGame(1);
+  s.energy = 50;
+  s.absMinutes = 1440 - 15; // 23:45 on day 1; the 30-minute sit ends on day 2
+  const day1 = G.dayOf(s);
+  assert.equal(G.restAtFire(s).ok, true);
+  assert.equal(G.dayOf(s), day1 + 1);
+  assert.equal(s.life.fireRestDay, day1 + 1);
+  assert.equal(G.restAtFire(s).ok, false);
+});

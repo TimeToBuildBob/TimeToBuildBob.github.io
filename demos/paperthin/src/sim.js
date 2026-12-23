@@ -1928,7 +1928,7 @@ export function restAtFire(state) {
   const before = state.energy;
   state.energy = Math.min(LIMITS.energyCap, Math.round((state.energy + 20) * 100) / 100);
   const gained = round2(state.energy - before);
-  state.life.fireRestDay = today;
+  state.life.fireRestDay = dayOf(state);
   state.life.campfires = (state.life.campfires || 0) + 1;
   return result(`You sit by the campfire, watching sparks climb into the pines. +${gained} energy.`,
     gained > 0 ? [{ k: 'energy', v: gained }, { k: 'time', v: 30 }] : [{ k: 'time', v: 30 }]);
