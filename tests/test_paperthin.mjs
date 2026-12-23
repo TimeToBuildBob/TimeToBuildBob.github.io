@@ -130,3 +130,29 @@ test("a locked room whose left neighbour is another room still shows its prompt 
   assert.equal(hit.roomId, "music");
   assert.equal(I.nearestInteriorAction(it, 960, 100), null); // far away: no prompt
 });
+
+test("a caught crime reports the real heat change, not a fixed +10 (arrest resets heat to 10)", () => {
+  let caught = 0;
+  for (let seed = 100; seed < 200; seed++) {
+    const c = G.newGame(seed);
+    c.energy = 100; c.heat = 60;
+    const r = G.commitCrime(c, "pickpocket");
+    if (!r.ok || !r.caught) continue;
+    caught++;
+    const fx = r.fx.find((f) => f.k === "heat");
+    assert.equal(c.heat, 10);
+    assert.equal(fx.v, -50, `seed ${seed}: heat 60 → 10 is a change of -50`);
+  }
+  assert.ok(caught > 0, "some seed is caught, so the arrest branch is exercised");
+});
+
+test("the ordinary ending reads naturally for an unemployed player and vowel titles", async () => {
+  const { ENDINGS } = await load("endings.js");
+  const ordinary = ENDINGS.find((e) => e.id === "ordinary");
+  const s = G.newGame(1);
+  const say = (career) => ordinary.text({ state: s, nw: 0, career, partner: null });
+  assert.match(say("Unemployed"), /days in Paperthin without a steady job,/);
+  assert.doesNotMatch(say("Unemployed"), /as a unemployed/);
+  assert.match(say("Intern"), /as an intern,/);
+  assert.match(say("Barista"), /as a barista,/);
+});
