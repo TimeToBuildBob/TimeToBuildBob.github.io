@@ -174,3 +174,15 @@ test("two adjacent locked rooms: the closer locked door wins, not the later one"
   const hit = I.nearestInteriorAction(it, 800, 318 + 4);
   assert.equal(hit?.roomId, "cardio");
 });
+
+test("daily limits stamp the day the action ends on, so crossing midnight can't double them", () => {
+  const s = G.newGame(1);
+  s.energy = 100;
+  s.absMinutes = 1440 - 10; // 23:50 on day 1; napping 60 minutes ends on day 2
+  const day1 = G.dayOf(s);
+  assert.equal(G.nap(s).ok, true);
+  assert.equal(G.dayOf(s), day1 + 1);
+  assert.equal(s.life.lastNapDay, day1 + 1);
+  s.absMinutes = 2 * 1440 + 600; // the next morning (day 3) is a fresh day
+  assert.equal(G.nap(s).ok, true);
+});

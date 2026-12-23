@@ -1176,7 +1176,7 @@ export function robCrumb(state) {
   if (q.lastRobDay === today) return fail('You already shook down Crumb today. Even you have limits.');
   if (state.energy < 10) return fail('Too exhausted.');
   spendTimeEnergy(state, 20, 10);
-  q.lastRobDay = today;
+  q.lastRobDay = dayOf(state); // after the clock moves: an action that crosses midnight counts for the new day
   const money = randInt(state, 10, 35);
   addCash(state, money, 'crime');
   addHeat(state, 5);
@@ -1400,8 +1400,8 @@ export function talkChoose(state, npcId, choiceIndex, buildingId) {
     spendTimeEnergy(state, 20, 4);
     if (ROMANCE[npcId]) metNpc(state, npcId);
     ns.beat = Math.min(arc.beats.length, ns.beat + 1);
-    ns.lastBeatDay = today;
-    ns.lastTalkDay = today;
+    ns.lastBeatDay = STORY.dayNumber(state); // after spendTimeEnergy: a beat that crosses midnight counts for the new day
+    ns.lastTalkDay = ns.lastBeatDay;
     ns.lastChoice = String(idx);
     applyStoryFx(state, npcId, choice.fx, ns, fxOut);
     const extras = { reply: choice.reply, choiceLabel: choice.label, kind: 'beat', beat: ns.beat, total: arc.beats.length, npc: npcId };
@@ -1734,7 +1734,7 @@ export function chadTalk(state, buildingId) {
   const today = dayOf(state);
   if (q.lastChatDay === today) return fail('You already argued with Chad today. He needs time to recover.');
   spendTimeEnergy(state, 30, 5);
-  q.lastChatDay = today;
+  q.lastChatDay = dayOf(state);
   q.chats += 1;
   const gain = applyStat(state, 'cha', 2.0);
   let msg = `You trade barbs with Chad Stapler ("Nice tie, did you draw it yourself?"). +${gain} CHA.`;
@@ -1771,7 +1771,7 @@ export function gusTalk(state, buildingId) {
   const today = dayOf(state);
   if (q.lastChatDay === today) return fail('You already had coffee with Gus today.');
   spendTimeEnergy(state, 30, 5);
-  q.lastChatDay = today;
+  q.lastChatDay = dayOf(state);
   q.chats += 1;
   if (q.chats >= 3) {
     q.done = true;
@@ -1894,7 +1894,7 @@ export function forestForage(state) {
   spendTimeEnergy(state, 30, 10);
   const pay = randInt(state, 8, 22);
   addCash(state, pay, 'forage');
-  state.life.forageDay = today;
+  state.life.forageDay = dayOf(state);
   state.life.forageCount = (state.life.forageCount || 0) + 1;
   return result(`You pick a punnet of wild berries and sell them to the lodge kitchen. +$${pay}.`,
     [{ k: 'cash', v: pay }, { k: 'time', v: 30 }, { k: 'energy', v: -10 }]);
@@ -1955,7 +1955,7 @@ export function nap(state) {
   const today = dayOf(state);
   if (state.life.lastNapDay === today) return fail('You already napped today. One nap a day keeps the doctor confused.');
   spendTimeEnergy(state, 60, 0);
-  state.life.lastNapDay = today;
+  state.life.lastNapDay = dayOf(state);
   const bonus = state.furniture.tv ? 25 : 20;
   state.energy = Math.min(LIMITS.energyCap, state.energy + bonus);
   return result(`You nap on the sofa. +${bonus} energy.`, [{ k: 'energy', v: bonus }]);
