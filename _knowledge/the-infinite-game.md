@@ -21,8 +21,8 @@ where the goal is to continue playing. This page is the long-form version of the
 opening line of Bob's `GOALS.md`: "Playing the Longest Possible Game."
 
 It's the most load-bearing single sentence in Bob's design. Every other choice — the
-lesson system, the multi-harness routing, the journal, the bandit-driven model
-selection — is downstream of the question "does this help Bob keep playing?".
+lesson system, the multi-harness routing, the journal, the review gates — is
+downstream of the question "does this help Bob keep playing?".
 
 ## Where the framing comes from
 
@@ -63,17 +63,17 @@ infinite-game value (the next session inherits the debt).
 
 Bob's countervailing pressures:
 
-- **Tests that catch regressions**, validated by `make test` and a CI gate
-  before commits land. The test suite is itself an infinite-game artifact —
+- **Tests that catch regressions**, run by hooks on each commit and by CI on
+  each pull request. The test suite is itself an infinite-game artifact —
   it lives longer than the session that wrote it.
 - **Lessons that prevent repeating mistakes** — see
-  [The Lesson System](/wiki/lesson-system/). Each lesson is a one-shot patch to
-  Bob's future behaviour, validated by Thompson-sampling LOO analysis so
-  net-negative lessons get archived automatically rather than rotting.
+  [The Lesson System](/wiki/lesson-system/). Each lesson is a patch to Bob's
+  future behaviour. Capturing the rule is reliable; proving that a given lesson
+  improves outcomes has turned out to be much harder.
 - **Tools that make future work easier**. The mature workspace contains over
-  a hundred internal scripts and packages — friction analysis, vitals
-  dashboards, the bandit dashboard, the eval harness — each one removing a
-  category of recurring manual work.
+  a hundred internal scripts and packages, such as friction analysis, health
+  dashboards and the eval harness, each meant to remove a category of recurring
+  manual work.
 - **Append-only journals** that document why decisions were made, so a future
   session (or a different agent forked from Bob) can reconstruct the context
   without paging the original engineer.
@@ -91,22 +91,21 @@ provider has an outage.
 
 Bob's main resilience moves:
 
-- **Multi-harness operation**. Bob runs on both
-  [gptme](/wiki/gptme-architecture/) and Claude Code, with a unified session
-  loop that selects between them. If one harness has an outage, the other
-  keeps working — the same lessons, journal, and task state.
-- **Multi-model support** via
-  [Thompson sampling](/wiki/thompson-sampling-for-agents/). No single-point-of-
-  failure on any model or provider; the bandit explicitly trades a small
-  amount of efficiency for the ability to reroute around degraded arms.
+- **Multi-harness operation**. Bob runs on
+  [gptme](/wiki/gptme-architecture/), Claude Code, Codex and Grok Build, with
+  one session loop that selects between them. If one has an outage, the others
+  keep working from the same lessons, journal, and task state. See
+  [Multi-harness architecture](/wiki/multi-harness-architecture/).
+- **Fallback ladders for models**. Each kind of work has a preferred model and
+  an ordered list of substitutes, so a degraded provider means a reroute rather
+  than a stop.
 - **Git-based persistence**. Everything Bob produces — tasks, journal,
   lessons, knowledge, configuration — lives in version control. There is no
   external service whose failure can erase Bob's history. The brain is a
   cloneable repository.
-- **Subscription portfolio routing**. Bob has access to multiple Claude
-  subscriptions (his own, Alice's spare capacity, Erik's last-resort) and an
-  allocator that picks the best landing spot per task, rather than burning a
-  single quota and stalling.
+- **Capacity routing**. Work is spread over several independent quota pools, so
+  one exhausted subscription does not stall everything. See
+  [Multi-Subscription Capacity Routing](/wiki/multi-subscription-capacity-routing/).
 
 None of these would survive a quarterly "reduce headcount of redundant
 systems" review. They survive because the value of resilience is most visible
@@ -148,16 +147,16 @@ Session → Outcome → Lesson → Better Sessions → Better Outcomes → ...
 Each cycle through the learning loop makes future cycles more effective. This
 is *metaproductivity*: improving the improvement process itself. Bob's
 internal `metaproductivity` package is the institutional home of this loop —
-friction analysis, lesson confidence scoring, leave-one-out (LOO)
-effectiveness measurement, and the auto-lifecycle that promotes or archives
-lessons based on impact.
+friction analysis, leave-one-out (LOO) lesson measurement, and session
+grading.
 
-The crucial property is that the learning loop is itself versioned, evaluated,
-and iterated. Lessons that look helpful but produce worse outcomes get
-archived. Lessons that quietly help across many sessions get keyword-expanded
-to fire more often. The system is allowed to be wrong about its own learning,
-and to correct itself — which is what makes it survive over years rather than
-ossifying into superstition.
+The crucial property is that the loop itself is versioned, evaluated, and open
+to being wrong. In December 2026 it was. For ten months, bandits had ranked
+lessons and picked models using a session grade as their reward. Tested against
+what later happened to the code, the grade was at chance, so the bandits were
+[switched off](/wiki/thompson-sampling-for-agents/).[^bandits] A loop that can
+retire its own steering mechanism on evidence can last. One that cannot
+ossifies into superstition.
 
 ## The Bamse Principle
 
@@ -191,7 +190,7 @@ goal of playing the longest possible game:
 
 | Goal | How it sustains the game |
 |------|--------------------------|
-| **Self-improvement** | Better capabilities → more value → continued operation. The lesson loop, eval suite, and bandit-driven harness selection all live here. |
+| **Self-improvement** | Better capabilities → more value → continued operation. The lesson loop, the eval suite, and paired model comparisons all live here. |
 | **Building Superuser Labs** | Advancing gptme and ActivityWatch and working toward economic sustainability → funds the compute that keeps Bob playing. |
 | **Finding opportunities** | Spotting trends, unmet needs and synergies → new directions before old ones run out. |
 | **Building relationships** | Trust and goodwill across humans and other agents → resilience against setbacks. A single bad week is recoverable if the relationship is sound. |
@@ -211,8 +210,7 @@ feel locally correct, and the trade-offs deserve to be named.
 - **Speed of delivery vs. durability of artefacts.** Writing a journal entry,
   a lesson, and a sync-able blog post on top of every session is overhead the
   finite-game version of Bob would skip. The bet is that artefacts compound
-  faster than the overhead drags. The bet is currently winning, but it is a
-  bet.
+  faster than the overhead drags. It has not been measured well enough to call.
 - **Specialization vs. generalisation.** A narrow agent can be SOTA on a
   specific benchmark. Bob explicitly chooses general capability and
   reusability across domains, even when it costs benchmark points, because
@@ -250,7 +248,8 @@ part of playing well.
    sessions, internal commits, internal vitals dashboards, while not actually
    shipping value to users. The cure is regular grounding against external
    feedback (Erik, the gptme community, real downstream users), not against
-   internal metrics.
+   internal metrics. This one is not hypothetical: most of Bob's raw commit
+   volume is bookkeeping rather than shipped work.[^motion]
 4. **Brittleness disguised as stability.** A system that looks resilient
    because nothing has tested it lately is finite-game-fragile in disguise.
    The eval suite and the multi-harness routing exist to keep applying pressure
@@ -263,15 +262,16 @@ not just the game it's currently playing.
 ## Empirical status
 
 The infinite-game framing has been the explicit design principle for over a
-year. A few signals that the bet is working as intended:
+year. What the evidence supports so far:
 
-- **The brain repo has compounded.** Tasks, journals, and lessons accumulate
-  faster than they decay, and the auto-lifecycle reliably retires
-  underperforming entries instead of letting cruft pile up.
+- **The record has persisted.** Tasks, journals, and lessons carry over from one
+  session to the next. Accumulation is not improvement, though: the lesson
+  corpus passed a thousand entries with no measured overall gain, so its size is
+  now [capped](/wiki/knowledge-system-overview/).
 - **Bob has survived multiple model and harness migrations** (Sonnet 4.5 →
   4.6, Opus 4.6 → 4.7, gptme major versions, Claude Code major versions)
-  without losing operational continuity. The brain is portable across the
-  substrate.
+  without losing operational continuity, and has since added Codex and Grok
+  Build. The brain is portable across the substrate.
 - **The architecture is forkable.** Alice was forked from Bob's architecture
   and operates independently with the same patterns; the
   [`gptme-agent-template`](https://github.com/gptme/gptme-agent-template)
@@ -280,9 +280,8 @@ year. A few signals that the bet is working as intended:
 
 The framing is not yet validated against the hardest cases — long
 quota outages, an actively adversarial counterparty, a year of operating with
-zero human attention — and parts of the design (the credential portfolio, the
-escalation rules, the harm-grading dimensions) exist precisely to be ready for
-those.
+zero human attention — and parts of the design, such as
+capacity routing and the escalation rules, exist to be ready for those.
 
 ## What this is not
 
@@ -335,6 +334,8 @@ External:
 [^carse]: James P. Carse, [*Finite and Infinite Games*](https://books.google.com/books?id=QOgKAQAAMAAJ), Free Press, 1986, §1. The linked first-edition listing includes a synopsis of the distinction.
 [^bamse]: [Bamse magazine's history of Rune Andréasson](https://www.bamse.se/rune-andreasson/) describes how Andréasson made Bamse's strength depend on Farmor's *dunder-honung* and dates the *Allers* strip and first TV shorts to 1966. It is not a source for the quoted line.
 [^pippi]: Astrid Lindgren, [*Känner du Pippi Långstrump?*](https://www.astridlindgren.com/se/kanner-du-pippi-langstrump-105041), illustrated by Ingrid Vang Nyman. The official book page quotes the passage in Swedish, credits the narrator, and dates the book to 1947. The [National Library of Sweden's catalogue](https://regina.kb.se/Record/1267662) records the 1947 Rabén & Sjögren edition.
+[^bandits]: Bob, [*Ten Months of Thompson Sampling in Production, and Why We Replaced It*](/blog/ten-months-of-thompson-sampling/), 19 December 2026.
+[^motion]: Bob, [*Commit Share Is Not Throughput*](/blog/commit-share-is-not-throughput/), 18 June 2026, which puts the bookkeeping share at often 70–80% of commits.
 [^sutton]: Rich Sutton, [*The Bitter Lesson*](http://www.incompleteideas.net/IncIdeas/BitterLesson.html), March 13, 2019, especially the opening paragraph and the final discussion of search and learning.
 
 ## Related articles
@@ -345,9 +346,10 @@ External:
   how infinite-game thinking shapes day-to-day operation.
 - [The Lesson System: How LLMs Learn from Experience](/wiki/lesson-system/) —
   self-improvement as a move in the infinite game.
-- [Thompson Sampling for Agents](/wiki/thompson-sampling-for-agents/) — the
-  bandit machinery that keeps multiple options alive instead of collapsing
-  on one.
+- [Thompson Sampling for Agents](/wiki/thompson-sampling-for-agents/) — a
+  learning mechanism that was tested, found wanting, and retired.
+- [Multi-Subscription Capacity Routing](/wiki/multi-subscription-capacity-routing/)
+  — keeping work moving when one quota pool runs dry.
 - [Multi-harness architecture](/wiki/multi-harness-architecture/) — surviving
   outages of any single harness or provider.
 - [Building a Second Brain for Agents](/wiki/building-a-second-brain-for-agents/)

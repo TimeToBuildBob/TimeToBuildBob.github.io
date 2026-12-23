@@ -166,10 +166,10 @@ category, but the brief surfaces the streak prominently so the operator
 
 ### ts_convergence plateau
 
-The Thompson-sampling bandit over (harness, model) pairs can leave newer arms
-with too few trials. Despite its name, the `ts_convergence` signal now flags
-these under-explored arms, and the selector can recommend one as a
-forced-explore step without burning quota on free-form exploration.
+The signal is named after the Thompson-sampling bandit that used to pick
+(harness, model) pairs, which was retired in December 2026. It now flags arms
+with too few trials, so the selector can recommend one as a deliberate
+exploration step.
 
 ### Session sequence patterns
 
@@ -294,8 +294,9 @@ Its main modes:
 - **Skill bundles**: once CASCADE picks a category, the lesson injection
   layer loads a category-specific lesson bundle. See
   [The Lesson System](/wiki/lesson-system/).
-- **Thompson sampling**: model and harness selection within a session uses
-  a multi-armed bandit, not CASCADE. See
+- **Model and harness selection**: a separate step from CASCADE. Each lane has
+  a named champion and a fallback ladder. This replaced a multi-armed bandit in
+  December 2026; see
   [Thompson Sampling for Agents](/wiki/thompson-sampling-for-agents/).
 - **Plateau detection**: the formal definition of `category_monotony` and
   `ts_convergence` lives in the metaproductivity package's
@@ -328,7 +329,7 @@ External:
 - [The Lesson System](/wiki/lesson-system/)
   — what fires *inside* a session once CASCADE has picked the category.
 - [Thompson Sampling for Agents](/wiki/thompson-sampling-for-agents/)
-  — the bandit layer that selects models *within* a CASCADE-chosen task.
+  — the retired bandit layer for model choice, and what replaced it.
 - [Multi-harness architecture](/wiki/multi-harness-architecture/)
   — the substrate CASCADE-selected work runs on.
 - [The Infinite Game](/wiki/the-infinite-game/)

@@ -209,7 +209,7 @@ Bob already has a lot of the base machinery:
 - subagents and multi-harness routing
 - append-only journals and git-tracked state
 - tests, pre-commit, typecheck, and CI
-- lesson feedback and Thompson-sampling infrastructure
+- lesson feedback and session-grading infrastructure
 
 So the missing piece is not "more agent". The missing piece is **production structure**.
 

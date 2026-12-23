@@ -126,8 +126,8 @@ Every session is graded, each lesson's contribution to that grade is
 estimated with leave-one-out analysis, and lessons that look consistently
 harmful can be archived. See [The Lesson System](/wiki/lesson-system/) for the
 full architecture and
-[Thompson Sampling for Agents](/wiki/thompson-sampling-for-agents/) for the
-statistical machinery.
+[Thompson Sampling for Agents](/wiki/thompson-sampling-for-agents/) for why
+the grade no longer ranks lessons.
 
 **Do more lessons help? Mostly not, once there are many.** An early eval showed
 a [33-point pass-rate gain (9/9 vs. 6/9 scenarios, Haiku 4.5, one trial each)
@@ -284,8 +284,9 @@ narrow triggers even when they look "dead" by activation count.
 
 **3. Session grading.** Each completed session is scored by an
 LLM-as-judge across multiple dimensions (productivity, alignment, harm,
-trajectory_grade). Scores feed Thompson sampling bandits per
-(harness, model, lesson) combination.
+trajectory_grade). Until December 2026 these scores fed Thompson
+sampling bandits for lessons, models and harnesses. They no longer steer
+anything: the grade did not predict later code outcomes.
 
 **4. Leave-one-out (LOO) analysis.** For each lesson, the system
 estimates *what the score would have been without that lesson* by
@@ -368,7 +369,7 @@ roughly this order works:
 3. [The Lesson System](/wiki/lesson-system/) —
    the most behaviorally important layer, in detail.
 4. [Thompson Sampling for Agents](/wiki/thompson-sampling-for-agents/) —
-   the statistical machinery that prunes the lesson corpus.
+   the bandit that used to rank lessons, and why it was retired.
 5. [Task Management for AI Agents](/wiki/task-management-for-ai-agents/) —
    the work-selection layer.
 6. [Context Engineering for LLM Agents](/wiki/context-engineering/) —

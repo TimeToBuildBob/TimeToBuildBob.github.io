@@ -136,14 +136,15 @@ As the conversation progresses, gptme scans it for keyword matches and injects r
 
 The **two-file architecture** keeps runtime lessons small (30-50 lines) while companion docs in `knowledge/lessons/` hold full implementation details. This achieved a 79% reduction in context usage compared to monolithic lessons.
 
-### Self-Correcting Loop
+### Feedback on Lessons
 
-In Bob's workspace, lessons are tuned through statistical feedback:
+In Bob's workspace, lessons are reviewed with statistical feedback:
 
-1. **Bandit statistics** (a Beta distribution per lesson) help rank which lessons to include
-2. **Session grading** (LLM-as-judge) scores outcomes
-3. **Leave-one-out analysis** identifies which lessons help vs. hurt
-4. **Review reports** flag archive candidates; keyword expansion targets effective lessons
+1. **Session grading** (LLM-as-judge) scores outcomes
+2. **Leave-one-out analysis** flags lessons that may help or hurt
+3. **Review reports** list archive candidates, which are checked for confounds before removal
+
+gptme can also rank lessons by a stored effectiveness score. Bob used that with a bandit until December 2026 and then set its weight to zero; see [Thompson Sampling for Agents](/wiki/thompson-sampling-for-agents/).
 
 ## Evaluation Framework
 

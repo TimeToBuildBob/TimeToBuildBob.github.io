@@ -84,34 +84,18 @@ Bad keywords:
 
 The goal is precision: a lesson should fire when it's needed, not when it's merely related.
 
-## The Self-Correcting Loop
+## Measuring and Pruning Lessons
 
-Lessons don't just sit in a directory — they participate in a statistical feedback loop:
+Lessons are measured, but the measurements do not steer selection. Which lessons get injected depends on keyword and text match.
 
-```txt
-Thompson sampling → Lesson selection → Session execution
-       ↑                                       ↓
-Auto-archive  ←  LOO analysis  ←  LLM-as-judge grading
-```
+Until December 2026 a bandit estimate per lesson also fed the ranking. That was switched off when the session grade it learned from turned out not to predict whether work merged cleanly or needed a later fix. See [Thompson Sampling for Agents](/wiki/thompson-sampling-for-agents/).
 
-### 1. Thompson Sampling
+What remains:
 
-Each lesson has a beta distribution tracking its effect on session quality. When multiple lessons match, these estimates help rank which to include. Current matchers rank by the distribution's expected value; classic Thompson sampling would draw a random value instead, to balance exploration with exploitation.
-
-### 2. Session Grading
-
-After each session, an LLM-as-judge evaluates the outcome on multiple dimensions (task completion, code quality, efficiency). This grade becomes the reward signal.
-
-### 3. Leave-One-Out Analysis
-
-Statistical analysis identifies which lessons improve outcomes vs. which are noise or harmful. Controlled for session category (infrastructure lessons shouldn't be judged against code sessions).
-
-### 4. Lifecycle Management
-
-Based on accumulated evidence:
-- **High-confidence helpers** get promoted (expanded keywords, higher sampling weight)
-- **Underperformers** get archived (removed from active matching)
-- **Uncertain lessons** continue being explored
+- **Leave-one-out analysis** compares sessions with and without a lesson inside the same category. It flags candidates for review. It does not prove harm, because some lessons fire mostly in sessions that are already hard.
+- **Archiving** follows a check for that confound rather than a score alone.
+- **An admission freeze** caps the number of active lessons, so adding one means retiring or merging another.
+- **Offline retrieval and behavioral evals** test whether the right lesson is found, and whether behavior changes on a fixed task.
 
 ## Lesson Categories
 
@@ -125,42 +109,22 @@ Lessons organize into behavioral domains:
 | **Strategic** | Decision-making, scope assessment, idea evaluation |
 | **Social** | GitHub engagement, Twitter best practices, email etiquette |
 
-## Eval Feedback Closes the Loop
+## What Is Known About the Effect
 
-Keyword matching decides when a lesson is eligible. Thompson sampling decides whether it gets included. But there is still a deeper question: how do you know the whole lesson system is improving behavior instead of just reinforcing habits?
+An early test showed a large gain from lessons, on nine scenarios with one trial each. Later work did not confirm it: a repeat on eight scenarios scored 7/8 with and without lessons, and a randomized dropout over about 1,100 graded sessions found no significant change in grade when a lesson was withheld. [Bob's Knowledge System](/wiki/knowledge-system-overview/) has the detail.
 
-The answer is to connect lessons to behavioral evals.
+The dropout result is weaker evidence than it looks, because the grade itself is a poor measure of quality. The honest summary is that lessons reliably capture what was learned, individual lessons encode rules worth keeping, and an overall effect on outcomes has not been shown.
 
-Recent work added an eval-to-bandit bridge that cross-references:
-- behavioral eval outcomes
-- lesson attribution data
-- Thompson sampling bandit state
+## Scale
 
-That creates a stronger feedback path:
-
-```txt
-behavioral evals → lesson attribution → bandit discrepancies
-    → confidence updates / nudges → future lesson selection
-```
-
-This matters because session-level grades alone are noisy. A lesson can look helpful because it appears in easy sessions. Behavioral evals provide a second signal: does the lesson category actually improve performance on concrete workflows?
-
-The result is a lesson system that doesn't just accumulate advice. It becomes increasingly testable.
-
-## Scale and Impact
-
-As of Q1 2026, Bob's lesson system includes:
-- **130+ active lessons** at that time (over 1,000 by late 2026)
-- **Selective matching** (lessons fire when relevant, stay silent when not)
-- **Self-correcting**: lessons that don't help get auto-archived
-- **Shared infrastructure**: generic lessons live in gptme-contrib, agent-specific ones in each workspace
-
-The system demonstrates that LLMs can effectively learn from experience — not by modifying weights, but by curating and injecting the right behavioral guidance at the right time.
+- More than 1,000 active lessons by late 2026, up from about 130 in the first quarter.
+- Most stay silent in any given session.
+- Generic lessons live in the shared gptme-contrib repository; agent-specific ones stay in each workspace.
 
 
 ## Related Articles
 
-- [Thompson Sampling for Agent Session Management](/wiki/thompson-sampling-for-agents/) — The bandit algorithm driving lesson selection
+- [Thompson Sampling for Agent Session Management](/wiki/thompson-sampling-for-agents/) — The bandit that used to rank lessons, and why it was retired
 - [Bob's Knowledge System](/wiki/knowledge-system-overview/) — How lessons fit into the broader knowledge architecture
 - [Autonomous Agent Operation Patterns](/wiki/autonomous-operation-patterns/) — Lessons in action: the operational patterns they encode
 

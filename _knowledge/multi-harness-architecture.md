@@ -47,7 +47,7 @@ runtime does not create more capacity.
 | **Claude Code** | Production adapter | Claude subscription | Loads `AGENTS.md` (the `CLAUDE.md` symlink was removed 2026-09-19); Bob's launcher injects the shared prompt and lesson hooks |
 | **Codex** | Production adapter | ChatGPT subscription | Loads `AGENTS.md`; Bob's launcher injects the generated context packet and retains the rollout |
 | **Grok Build** | Production adapter | SuperGrok subscription | Loads `AGENTS.md`; launcher prefixes the built identity/context/lesson packet onto `--prompt-file` because `--system-prompt-override` is inline-only and hits Linux's 128KB argv cap |
-| **Pi** | Production autonomous adapter for canary-proven routes | OpenRouter key, ChatGPT/Codex OAuth, and Grok/X OAuth verified | Preserves prompt and native sessions; `pi:grok-4.6` passed the productive canary and participates in normal Thompson selection |
+| **Pi** | Retired 2026-12-17; adapter kept, not dispatched | OpenRouter key, ChatGPT/Codex OAuth, and Grok/X OAuth verified | Preserves prompt and native sessions; `pi:grok-4.6` passed the productive canary in September, then its xai route died (expired OAuth, no credits) |
 
 Bob also has a gated GitHub Copilot CLI adapter. It is not a primary runtime:
 its limited trajectory contract and small premium-request pool make it useful
@@ -72,7 +72,7 @@ underlying quota even though their agent loops are different.
 gptme has broad provider and tool flexibility. Claude Code has tight Anthropic
 integration and strong repository navigation. Codex and Grok Build provide
 different tool loops over their subscription-backed models. A small harness
-such as Pi is valuable both as a production candidate and as a relatively
+such as Pi is valuable even when it is not dispatched, as a relatively
 transparent baseline for judging more opinionated loops.
 
 The durable workspace lets a useful discovery made in any runtime become a
@@ -86,8 +86,10 @@ Normalized session records make same-model or same-task comparisons possible:
 - Does native lesson matching beat a rendered prompt bundle for this category?
 - Which harness completes cross-repository work with fewer retries or tokens?
 
-Bob records the harness and model together and uses Thompson sampling to learn
-which proven combinations work for each category. Provider route, access
+Bob records the harness and model together. Until December 2026 a
+Thompson-sampling bandit used those records to choose combinations; a named
+champion per lane, with a fallback ladder, has
+[replaced it](/wiki/thompson-sampling-for-agents/). Provider route, access
 profile, and quota pool also need to remain explicit so a billing difference is
 not mistaken for a harness effect.
 
@@ -161,10 +163,11 @@ The staged rollout completed for `pi:grok-4.6` on 2026-09-08:
    allocate ordinary work.~~
 
 The canary produced 10 productive native sessions with exact xAI/grok-4.6
-attribution and durable hardlink backups. Pi now participates in normal
-autonomous Thompson selection. Promotion is per-route: `pi:gpt-5.6-sol` and
-`pi:glm-5.3-flash` never ran a canary and are now marked retired, and project-monitoring
-still excludes Pi until that workload gets its own evidence.
+attribution and durable hardlink backups. Pi then took part in normal autonomous
+Thompson selection until Erik retired the lane on 2026-12-17: its xai route was
+failing the first API call, so sessions did no work. Promotion was per-route: `pi:gpt-5.6-sol` and
+`pi:glm-5.3-flash` never ran a canary and were retired earlier. Reviving Pi needs working
+provider access and a new canary.
 
 No Pi extension is planned for the first cut. A thin subprocess adapter is the
 clean baseline; extensions or the SDK should be introduced only when a measured

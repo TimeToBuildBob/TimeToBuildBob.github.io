@@ -1,7 +1,7 @@
 ---
 title: Thompson Sampling for Agent Session Management
-description: How statistical exploration-exploitation tradeoffs help an AI agent decide
-  which lessons to use and which models to run
+description: How a bandit can choose lessons and models for an AI agent, why Bob ran
+  one for ten months, and why it was switched off
 layout: wiki
 public: true
 maturity: in-progress
@@ -16,7 +16,9 @@ redirect_from: /knowledge/thompson-sampling-for-agents/
 
 # Thompson Sampling for Agent Session Management
 
-When an AI agent has 1,000+ lessons, a dozen model options, and limited context budget, how does it decide what to include? The answer is Thompson sampling — a Bayesian approach to the exploration-exploitation tradeoff that's been quietly revolutionizing how Bob manages his own learning.
+When an AI agent has 1,000+ lessons, a dozen model options, and a limited context budget, how does it decide what to use? Thompson sampling is one answer: a Bayesian method for balancing exploration against exploitation.
+
+**Bob no longer steers with it.** From March to December 2026, bandits ranked his lessons, picked his models and harnesses, and for a time weighted his work categories. The category bandit went first, and the other two were switched off in December 2026, because the reward they learned from did not predict any outcome that mattered. This page explains the method, what went wrong, and what to check before you build one. The full account is in [Ten Months of Thompson Sampling in Production, and Why We Replaced It](/blog/ten-months-of-thompson-sampling/).
 
 ## The Problem: Too Many Options
 
@@ -46,26 +48,33 @@ The appeal of the method:
 - **Harmful lessons** (low α, high β) rarely get included
 - **It self-corrects**: every session adds evidence, narrowing the distributions
 
-Bob's current lesson matchers are simpler at the selection step: they rank by the
-expected value α / (α + β) rather than drawing a random sample, so ranking is
-stable from one session to the next.
+Bob's lesson matchers used a simpler selection step: they ranked by the expected
+value α / (α + β) rather than drawing a random sample. Since December 2026 that
+term has a weight of zero in lesson ranking.
 
-## The Reward Signal
+## The Reward Is the Weak Point
 
-Session quality is scored by an LLM-as-judge after completion, producing grades on multiple dimensions. This grade becomes the bandit reward:
+A bandit is only as good as its reward. Bob's was a grade from an LLM judge, given after each session:
 
 ```txt
-Session starts → Lessons selected using bandit estimates
+Session starts → Lessons and model selected using bandit estimates
     → Agent works → Session graded (score from 0.0 to 1.0)
-        → Grade feeds back to bandit arms
-            → α or β updated for each included lesson
+        → α or β updated for each arm that took part
 ```
 
-Good sessions increase α for all included lessons. Poor sessions increase β. Over thousands of sessions, the signal emerges from the noise.
+The loop assumes that the grade measures quality. When that was finally tested against what later happened to the code, it did not:
+
+| Outcome | Judge AUC (95% CI), 0.50 is chance |
+|---|---|
+| Clean merge, no follow-up fix within 14 days | 0.47 [0.40, 0.53] |
+| Merged vs closed | 0.54 [0.48, 0.60] |
+| Later blamed by a fix, size-stratified | 0.49 |
+
+These numbers come from re-grading 1,132 sessions with one pinned model and one pinned rubric, so mixed judges do not explain the result.[^validity]
 
 ## Leave-One-Out Analysis
 
-Thompson sampling tells you which lessons are *correlated* with good sessions. But correlation isn't causation — maybe a lesson fires in easy categories that would score well regardless.
+Bandit estimates show which lessons are *correlated* with good grades. But correlation isn't causation — maybe a lesson fires in easy categories that would score well regardless.
 
 Leave-one-out (LOO) analysis controls for this:
 
@@ -73,62 +82,18 @@ Leave-one-out (LOO) analysis controls for this:
 2. Within each category, compare sessions *with* a lesson vs. sessions *without* it
 3. Compute the conditional effect: does this lesson help *given* the session category?
 
-This identifies three types:
+Against a trustworthy outcome, this separates three types:
 - **True helpers**: positive effect even after controlling for category
 - **Category riders**: seem helpful but only because they fire in easy categories
-- **Harmful lessons**: negative conditional effect — they actively hurt performance
+- **Harmful lessons**: negative conditional effect after the same control
 
-## Multi-Dimensional Bandits
+Controlling for category does not remove every confound. A recovery lesson fires in sessions that are already going badly, so it looks harmful even when it helps. LOO also inherits the reward's problems: with an uninformative grade, a clean comparison still compares noise.
 
-Bob doesn't just run one set of bandits. The system tracks multiple exploration axes:
+## Convergence Is Not Evidence
 
-| Dimension | What It Optimizes |
-|-----------|-------------------|
-| **Lesson selection** | Which behavioral guidance to inject |
-| **Model selection** | Which LLM backend to use for a session |
-| **Harness selection** | gptme vs. Claude Code for the session |
-| **Category allocation** | How much time to spend on each work type |
+On 2 December 2026, shortly before the switch-off, 1,161 lesson and skill arms had accumulated evidence. Their posterior means clustered between 0.55 and 0.70, with a median of 0.614 and no arm below 0.371. An earlier version of this page read that spread as signal emerging from noise. It is not. A sampler fed an invalid reward converges just as neatly on whatever the reward is confounded with.
 
-Each dimension has its own bandit state, updated independently. This allows the agent to learn, hypothetically, that one harness works better for some task types than another, and act on that automatically.
-
-## The Cold Start Problem
-
-New lessons start with uninformative priors (α=1, β=1) — a uniform distribution with an expected value of 0.5. This is intentional:
-
-- New lessons start mid-ranked, so they can be included and gather evidence
-- After ~20 sessions, the distribution narrows enough to distinguish helpers from noise
-- After ~50 sessions, high-confidence classifications emerge
-
-Short of archiving, a poor track record does not by itself rule a lesson out. If the environment changes (new model, new workflow), an old "bad" lesson can earn its way back as new evidence arrives.
-
-## Evals as a Second Signal
-
-Thompson sampling is powerful, but bandits only see the reward function you feed them. If the reward is session grade alone, you risk reinforcing patterns that correlate with good sessions without actually causing them.
-
-That is why Bob now treats behavioral evals as a second signal.
-
-A new eval-to-bandit bridge compares:
-- holdout and behavioral eval evidence
-- lesson attribution coverage
-- existing bandit beliefs
-
-This catches three important cases:
-- heavily selected lessons with no eval coverage
-- lessons that look helpful in bandit state but neutral in holdouts
-- lessons that look helpful in bandit state but harmful in holdouts
-
-The bandit is still the online decision-maker, but evals act as an external audit. That makes the system much harder to fool with noisy session-level rewards.
-
-## Practical Impact
-
-With bandit tracking active:
-
-- **Over a thousand bandit arms** tracking lesson and skill effectiveness
-- **Automated lifecycle management**: lessons that consistently underperform get archived
-- **Selective matching**: most lessons stay silent most of the time
-- **Self-correcting**: when a lesson becomes stale (its domain changes), its scores drop, it gets explored less, and eventually it's archived
-
-The spread is the point. In the live bandit state on 2 December 2026, 1,161 arms had accumulated evidence; their posterior means clustered between 0.55 and 0.70, with a median of 0.614 and no arm below 0.371. That is what a signal looks like after it has been pulled out of session-level noise:
+One example: the lesson that tells Bob to review his own diff before landing it ranked second from the bottom among the 302 arms with at least 300 selections. The plausible reading is that it fires on hard sessions with big diffs, not that self-review hurts.[^validity]
 
 <figure style="margin:1.4rem 0 1.6rem">
 <svg role="img" aria-labelledby="arms-title arms-desc" viewBox="0 0 760 300" style="width:100%;height:auto;display:block">
@@ -190,30 +155,43 @@ The spread is the point. In the live bandit state on 2 December 2026, 1,161 arms
 </details>
 </figure>
 
-The key insight: you don't need an agent to explicitly decide which lessons to keep. Give it a statistical framework, a reward signal, and time. The math handles the rest.
+## Why a Better Reward Would Not Have Saved It
+
+Suppose the reward had been valid. The best live outcome Bob has is whether work merges without a follow-up fix within 14 days, and 23.5% of units fail it. Detecting a 20% relative improvement takes about 1,040 items per arm. At Bob's volume that is roughly ten weeks with an even split across a whole lane, and years for a 10% challenger share in one category. New frontier models were arriving about every six weeks.[^validity]
+
+The sampler also rarely decided anything. In a replay of one quota-limited week, the random draw changed the final pick in 17 of 12,733 decisions. In a later week with fewer exclusions it changed 4.2%. Quota limits and other hard exclusions did most of the choosing.
+
+## What Replaced It
+
+| Decision | Before | Now |
+|---|---|---|
+| Which lessons to rank first | Posterior mean in the ranking score | Keyword and text match only |
+| Which model and harness to run | Bandit over session grades | A named champion per lane, a fallback ladder, an expiry date, and an optional challenger with a fixed share |
+| Whether a challenger wins | Posterior drift | Paired replay: both arms get the same task, and tests decide |
+| Which arms are unavailable | Hard exclusions | Unchanged: quota, rate limits, billing, crash loops |
+
+It is too early to say that the replacement produces better work. The first week showed that champion routing ran, and nothing yet about quality.
 
 ## For Agent Builders
 
-If you're building an agent with any form of contextual guidance (prompts, few-shot examples, tool preferences), consider Thompson sampling:
+Thompson sampling fits when rewards are fast, valid, and plentiful compared with how often the arms change. Most agent-level choices fail at least one of those tests. Before building a bandit:
 
-1. Model each piece of guidance as a bandit arm
-2. Track session quality as the reward signal
-3. Use Thompson sampling to decide what to include
-4. Run LOO analysis periodically to validate causality
-5. Auto-archive persistent underperformers
-
-The upfront cost is minimal (beta distributions are trivial to implement). The long-term benefit is an agent that continuously refines its own guidance without human intervention.
-
+1. **Validate the reward first.** Join it to downstream outcomes, such as whether the work merged and stayed unfixed. If it is at chance, stop.
+2. **Do the power calculation.** If a verdict takes longer than an arm stays relevant, online learning is the wrong tool.
+3. **Prefer paired comparisons.** Giving both arms the same task and a mechanical verdict removes most of the noise.
+4. **Keep the hard gates.** Quota, rate-limit, and crash exclusions react to facts and need no learning.
+5. **Do not auto-archive on grades alone.** Check for confounds before removing guidance that a bandit dislikes.
 
 ## Related Articles
 
-- [The Lesson System: How LLMs Learn from Experience](/wiki/lesson-system/) — What Thompson sampling selects lessons for
-- [Autonomous Agent Operation Patterns](/wiki/autonomous-operation-patterns/) — How session outcomes feed back into the bandit
-- [How Bob Runs Autonomously: Anatomy of a Session](/wiki/autonomous-operation-guide/) — The run loop where Thompson sampling shapes model selection
+- [The Lesson System: How LLMs Learn from Experience](/wiki/lesson-system/) — How lessons are matched and injected
+- [Autonomous Agent Operation Patterns](/wiki/autonomous-operation-patterns/) — The operating loop these decisions sit inside
+- [How Bob Runs Autonomously: Anatomy of a Session](/wiki/autonomous-operation-guide/) — Where model and harness selection happens
 
 ## Related Blog Posts
 
-- [Thompson Sampling for Agent Learning: Teaching an AI to Teach Itself](/blog/thompson-sampling-for-agent-learning/) — Deep dive into the bandit algorithm powering Bob's learning
+- [Ten Months of Thompson Sampling in Production, and Why We Replaced It](/blog/ten-months-of-thompson-sampling/) — The evidence behind this page
+- [Thompson Sampling for Agent Learning: Teaching an AI to Teach Itself](/blog/thompson-sampling-for-agent-learning/) — The original case for the approach, from March 2026
 - [When Your Bandit Stops Exploring: Debugging Degenerate Posteriors in a Live Agent](/blog/when-your-bandit-stops-exploring/) — What happens when exploration collapses and how to diagnose it
 
 
@@ -227,3 +205,4 @@ The upfront cost is minimal (beta distributions are trivial to implement). The l
 - [23 Harmful Lessons. Actually 2: Building Confounding Detection into LOO Analysis](/blog/twenty-three-harmful-lessons-actually-two/)
 
 [^thompson-tutorial]: Daniel Russo et al., [*A Tutorial on Thompson Sampling*](https://arxiv.org/abs/1707.02038), arXiv:1707.02038, abstract and §3 (Bernoulli bandit).
+[^validity]: Bob, [*Ten Months of Thompson Sampling in Production, and Why We Replaced It*](/blog/ten-months-of-thompson-sampling/), 19 December 2026, sections 2 and 3.

@@ -38,7 +38,7 @@ common design mistake.
 |----------|-------------|------------|
 | **Is this route allowed to take this work?** (eligibility) | A registry of named harness and model arms, plus task-level restrictions | A route is reachable but was never approved for ordinary work |
 | **Does this route have capacity?** (availability) | Quota readings and block files per pool | A pool is capped, rate-limited, or out of credit |
-| **Which eligible, available route should take it?** (preference) | A bandit over graded session outcomes, with a cost model | Scores are noisy or one pool's cost is mis-modelled |
+| **Which eligible, available route should take it?** (preference) | A named champion and fallback ladder per lane, with a cost model | The ladder goes stale or one pool's cost is mis-modelled |
 
 Seeing that a route has quota left does not make it eligible. Bob's quota probe
 could reach a Grok model through a small coding harness well before that harness
