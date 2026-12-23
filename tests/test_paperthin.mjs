@@ -164,3 +164,13 @@ test("a car hit reports its time cost as a duration, like other actions", () => 
   const t = r.fx.find(f => f.k === "time");
   assert.equal(t.v, s.absMinutes - before);
 });
+
+test("two adjacent locked rooms: the closer locked door wins, not the later one", async () => {
+  const I = await load("interiors.js");
+  const cardio = { id: "cardio", name: "Cardio Loft", x: 700, y: 36, w: 200, h: 282, locked: true, need: "STR 20" };
+  const sauna = { id: "sauna", name: "Sauna", x: 700, y: 330, w: 200, h: 274, locked: true, need: "STR 50" };
+  const it = { objects: [], rooms: [cardio, sauna] };
+  // 4px below Cardio's footprint vs 8px above Sauna's: Cardio is closer, Sauna is evaluated second
+  const hit = I.nearestInteriorAction(it, 800, 318 + 4);
+  assert.equal(hit?.roomId, "cardio");
+});
