@@ -1261,26 +1261,29 @@ function drawBuilding(ctx, b, env) {
     }
     ctx.restore();
 
-    // gabled porch over the door
-    const px = d.x, py = d.y;
-    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(px - 46, py - 62, 92, 62);
-    ctx.fillStyle = '#f3ecd8'; ctx.strokeStyle = '#1c1b22'; ctx.lineWidth = 2.5;
-    for (const s of [-1, 1]) { roundRect(ctx, px + s * 40 - 4, py - 64, 8, 64, 2); ctx.fill(); ctx.stroke(); }
-    ctx.fillStyle = '#b0783f';
-    roundRect(ctx, px - 52, py - 6, 104, 7, 2); ctx.fill(); ctx.stroke();
-    // door
-    ctx.fillStyle = open ? '#7a4b2a' : '#5a3a22';
-    roundRect(ctx, px - 22, py - 54, 44, 54, 4); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 2;
-    ctx.strokeRect(px - 16, py - 46, 13, 18); ctx.strokeRect(px + 3, py - 46, 13, 18); ctx.strokeRect(px - 16, py - 24, 13, 18); ctx.strokeRect(px + 3, py - 24, 13, 18);
-    ctx.fillStyle = open ? '#f2c14e' : '#999'; ctx.beginPath(); ctx.arc(px + 13, py - 27, 3, 0, Math.PI * 2); ctx.fill();
-    // porch roof
-    ctx.fillStyle = b.roof; ctx.strokeStyle = '#1c1b22'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(px - 60, py - 60); ctx.lineTo(px + 60, py - 60); ctx.lineTo(px, py - 98); ctx.closePath(); ctx.fill(); ctx.stroke();
-    paintSign(ctx, b.short, px, py - 62, { bg: '#f3ecd8', fg: '#3b2c1e', font: '900 12px Georgia, serif', h: 20, padX: 10, radius: 3 });
-    // little picket fence at the corners
-    ctx.fillStyle = '#f3ecd8'; ctx.strokeStyle = '#1c1b22'; ctx.lineWidth = 1.6;
-    for (const bx0 of [r.x + 4, r.x + r.w - 74]) for (let k = 0; k < 6; k++) { const fx = bx0 + k * 13; ctx.beginPath(); ctx.moveTo(fx, py - 2); ctx.lineTo(fx, py - 20); ctx.lineTo(fx + 4, py - 25); ctx.lineTo(fx + 8, py - 20); ctx.lineTo(fx + 8, py - 2); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    // porch, door, sign and fence assume a bottom-edge door; a side door gets only the finishDoor marker
+    if (!sideDoor) {
+      // gabled porch over the door
+      const px = d.x, py = d.y;
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(px - 46, py - 62, 92, 62);
+      ctx.fillStyle = '#f3ecd8'; ctx.strokeStyle = '#1c1b22'; ctx.lineWidth = 2.5;
+      for (const s of [-1, 1]) { roundRect(ctx, px + s * 40 - 4, py - 64, 8, 64, 2); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = '#b0783f';
+      roundRect(ctx, px - 52, py - 6, 104, 7, 2); ctx.fill(); ctx.stroke();
+      // door
+      ctx.fillStyle = open ? '#7a4b2a' : '#5a3a22';
+      roundRect(ctx, px - 22, py - 54, 44, 54, 4); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 2;
+      ctx.strokeRect(px - 16, py - 46, 13, 18); ctx.strokeRect(px + 3, py - 46, 13, 18); ctx.strokeRect(px - 16, py - 24, 13, 18); ctx.strokeRect(px + 3, py - 24, 13, 18);
+      ctx.fillStyle = open ? '#f2c14e' : '#999'; ctx.beginPath(); ctx.arc(px + 13, py - 27, 3, 0, Math.PI * 2); ctx.fill();
+      // porch roof
+      ctx.fillStyle = b.roof; ctx.strokeStyle = '#1c1b22'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(px - 60, py - 60); ctx.lineTo(px + 60, py - 60); ctx.lineTo(px, py - 98); ctx.closePath(); ctx.fill(); ctx.stroke();
+      paintSign(ctx, b.short, px, py - 62, { bg: '#f3ecd8', fg: '#3b2c1e', font: '900 12px Georgia, serif', h: 20, padX: 10, radius: 3 });
+      // little picket fence at the corners
+      ctx.fillStyle = '#f3ecd8'; ctx.strokeStyle = '#1c1b22'; ctx.lineWidth = 1.6;
+      for (const bx0 of [r.x + 4, r.x + r.w - 74]) for (let k = 0; k < 6; k++) { const fx = bx0 + k * 13; ctx.beginPath(); ctx.moveTo(fx, py - 2); ctx.lineTo(fx, py - 20); ctx.lineTo(fx + 4, py - 25); ctx.lineTo(fx + 8, py - 20); ctx.lineTo(fx + 8, py - 2); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    }
     finishDoor(ctx, d, sideDoor, open, hl, lights);
     return;
   }
@@ -2954,7 +2957,7 @@ function drawLockedRoom(ctx, room, th, t) {
   ctx.fillStyle = '#ffd98f';
   const words = String(room.need || '').split(' ');
   const lines = []; let line = '';
-  for (const w of words) { if ((line + ' ' + w).trim().length > 26) { lines.push(line.trim()); line = w; } else line += ' ' + w; }
+  for (const w of words) { if (line && (line + ' ' + w).trim().length > 26) { lines.push(line.trim()); line = w; } else line += ' ' + w; }
   if (line.trim()) lines.push(line.trim());
   lines.slice(0, 3).forEach((ln, i) => ctx.fillText(ln, cx, cy + 8 + i * 16));
 }
@@ -3695,7 +3698,8 @@ export class Renderer {
       ctx.globalCompositeOperation = 'lighter';
       for (const l of lights) {
         const lx = l.x - camX, ly = l.y - camY;
-        if (lx < -160 || lx > W + 160 || ly < -160 || ly > H + 160) continue;
+        const m = Math.max(160, l.r || 0);
+        if (lx < -m || lx > W + m || ly < -m || ly > H + m) continue;
         drawLight(ctx, lx, ly, l.r, (l.a ?? 0.24) * night + (l.base ?? 0.1), l.rgb || '255,224,140');
       }
       for (const l of lamps) {
