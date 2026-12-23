@@ -156,3 +156,11 @@ test("the ordinary ending reads naturally for an unemployed player and vowel tit
   assert.match(say("Intern"), /as an intern,/);
   assert.match(say("Barista"), /as a barista,/);
 });
+
+test("a car hit reports its time cost as a duration, like other actions", () => {
+  const s = G.newGame(1);
+  const before = s.absMinutes;
+  const r = G.hitByCar(s, 100);
+  const t = r.fx.find(f => f.k === "time");
+  assert.equal(t.v, s.absMinutes - before);
+});

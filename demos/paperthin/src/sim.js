@@ -1995,7 +1995,7 @@ export function hitByCar(state, speed = 80) {
   if (lost > 0) spendCash(state, lost, 'carHit');
   state.life.carHits = (state.life.carHits || 0) + 1;
   advanceTime(state, 5);
-  const fxs = [{ k: 'time', v: state.absMinutes }];
+  const fxs = [{ k: 'time', v: 5 }]; // a duration, like the other actions (sleep/jail report the new clock)
   if (lost > 0) fxs.push({ k: 'cash', v: -lost });
   const msg = `🚗 Hit by a car! −${dmg} energy${lost ? `, −$${lost} in loose change` : ''}. Drivers brake for people ahead, but not when you leap into the lane.`;
   return result(msg, fxs, { hit: true, dmg, lost, speed: Math.round(sp) });
