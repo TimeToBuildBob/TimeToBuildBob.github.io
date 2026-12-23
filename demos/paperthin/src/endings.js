@@ -112,7 +112,9 @@ export const ENDINGS = [
     id: 'ordinary', title: 'An Ordinary Life', icon: '✏️', priority: 11,
     when: () => true,
     text: ({ state, nw, career, partner }) => {
-      let t = `You lived ${Math.floor(state.absMinutes / DAY) + 1} days in Paperthin as a ${career.toLowerCase()}`;
+      const as = career === 'Unemployed' ? 'without a steady job'
+        : `as ${/^[aeiou]/i.test(career) ? 'an' : 'a'} ${career.toLowerCase()}`;
+      let t = `You lived ${Math.floor(state.absMinutes / DAY) + 1} days in Paperthin ${as}`;
       t += `, ended with $${Math.round(nw).toLocaleString()} to your name and stats of ${Math.floor(state.stats.str)} / ${Math.floor(state.stats.int)} / ${Math.floor(state.stats.cha)}. `;
       if (partner) t += `${partner} stuck with you through it all, which is honestly worth more than the money. `;
       if (state.karma >= 25) t += 'You were one of the good ones, mostly. ';
