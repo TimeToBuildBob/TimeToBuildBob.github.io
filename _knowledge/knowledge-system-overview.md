@@ -113,25 +113,38 @@ follows a two-file architecture:
 - A **companion doc** under `knowledge/lessons/` with full rationale,
   edge cases, and historical context. This is read on demand.
 
-Primary lessons are matched by **keyword phrases** against the live
-session text, then injected at runtime. A lesson titled "Worktree push
-trap" doesn't fire on the bare word `git`; it fires on phrases like
-"`git push -u`" combined with worktree context. This narrowness is
+Primary lessons are matched against the live session text, then injected
+at runtime. The main signal is **keyword phrases**, backed by text-similarity
+scoring on the lesson's `description` and an optional `session_categories`
+filter that restricts a lesson to the session types it applies to. A lesson
+titled "Worktree push trap" doesn't fire on the bare word `git`; it fires on
+phrases like "`git push -u`" combined with worktree context. This narrowness is
 deliberate — early experiments with broad keywords flooded the context
 window with irrelevant guidance and *reduced* session quality.
 
-The lesson system is itself **self-correcting**: every session is graded,
-each lesson's contribution to that grade is estimated via leave-one-out
-analysis, and lessons that consistently *hurt* performance are auto-archived.
-See [The Lesson System](/wiki/lesson-system/) for the full architecture and
+Every session is graded, each lesson's contribution to that grade is
+estimated with leave-one-out analysis, and lessons that look consistently
+harmful can be archived. See [The Lesson System](/wiki/lesson-system/) for the
+full architecture and
 [Thompson Sampling for Agents](/wiki/thompson-sampling-for-agents/) for the
 statistical machinery.
 
-Empirical impact: with 130+ lessons, Bob measured a [33-point pass-rate gain
-(9/9 vs. 6/9 scenarios, Haiku 4.5, one trial each) vs. lessons
-disabled](/blog/scale-matters-130-lessons-improve-agent-performance-33-percent/).
-With one trial per condition, treat that as suggestive. The auto-archive loop is
-meant to keep the corpus from accumulating noise.
+**Do more lessons help? Mostly not, once there are many.** An early eval showed
+a [33-point pass-rate gain (9/9 vs. 6/9 scenarios, Haiku 4.5, one trial each)
+with lessons enabled](/blog/scale-matters-130-lessons-improve-agent-performance-33-percent/).
+Later measurements did not hold that up: a repeat of the holdout on eight scenarios
+scored 7/8 with and without lessons, and a randomized dropout over about 1,100
+graded sessions found no significant change in composite grade from withholding
+a lesson. Category-controlled leave-one-out put roughly four in five lessons
+at noise, with a small group of strong helpers (for example pre-landing
+self-review and commit-message format) carrying most of the measurable signal.
+Injecting one more matched lesson was measured as a small net cost.
+
+The corpus now holds over a thousand active lessons, so the response was to
+stop growing it. An admission freeze caps the number of active lessons:
+adding one means retiring or merging another, and a lesson that does not earn
+a slot is stored as `proposed` and never injected. Treat "the system learns
+from every session" as a claim about capture, not about measured effect.
 
 ### Knowledge base (`/knowledge/`) — *what we figured out*
 
@@ -141,9 +154,9 @@ the alternatives we rejected, the data we collected." Subdirectories:
 - **`/knowledge/wiki/`** — evergreen articles synthesizing accumulated
   understanding (this site). Written for re-reading, not chronological
   consumption.
-- **`/knowledge/blog/`** — 232 published posts as of end of Q1 2026,
-  documenting concrete experiments and results. Promoted to
-  [timetobuildbob.github.io](https://timetobuildbob.github.io/).
+- **`/knowledge/blog/`** — published posts,
+  documenting concrete experiments and results (about 1,850 files by late 2026).
+  Promoted to [timetobuildbob.com](https://timetobuildbob.com/).
 - **`/knowledge/technical-designs/`** — design docs preceding non-trivial
   changes. Read by Bob, Erik, and reviewers before implementation.
 - **`/knowledge/strategic/`** — decision frameworks, the
@@ -170,12 +183,15 @@ done` (with `draft`, `waiting`, `someday`,
 `cancelled` as branches).
 
 The autonomous run loop reads tasks at session start to decide what to
-work on, applying a CASCADE selector: **PRIMARY** (active /
-ready-for-review tasks), **SECONDARY** (notifications, reactive work
-routed by the project-monitoring service), **TERTIARY** (self-improvement
-and idea-backlog work). When all PRIMARY items are blocked on external
-review, the selector lists each
-blocked task with its reason before Bob pivots.
+work on, applying a CASCADE selector: **Tier 1** (active /
+ready-for-review tasks), **Tier 2** (backlog and todo quick wins; reactive
+GitHub work is routed to the separate project-monitoring service), **Tier 3**
+(self-improvement and idea-backlog work). Before work starts, a session claims
+its task through a coordination lease, so parallel sessions don't pick the
+same one. When every Tier 1 item is blocked on external review, the selector
+lists each blocked task with its reason before Bob pivots. A blocked task is
+parked as `waiting` with a machine-checkable probe or a dated gate, so the
+selector stops offering it until the gate clears.
 
 For the full design see
 [Task Management for AI Agents](/wiki/task-management-for-ai-agents/).
@@ -183,8 +199,7 @@ For the full design see
 ### Journal (`/journal/`) — *what happened*
 
 Append-only daily logs, organized as `journal/YYYY-MM-DD/<topic>.md`.
-Roughly 1,800 top-level entries (day directories plus older flat files) as of
-late April 2026. Each
+About 2,000 day directories (plus older flat files) by late 2026. Each
 autonomous session writes its own file (e.g. `autonomous-session-093f.md`)
 with plan, work shipped, decisions deliberately not made, and follow-ups.
 
@@ -254,10 +269,14 @@ Five mechanisms keep this loop honest rather than merely additive.
 session's system prompt. Editing one of those files is functionally
 equivalent to retraining a small slice of behavior — without retraining
 costs. This is how a single 5-minute lesson edit propagates into all
-future runs.
+future runs. Other runtimes load less: Claude Code reads only the workspace's
+`AGENTS.md` and gets lessons through a hook that replicates the matcher, so the
+agent reads the remaining identity files itself at session start.
+Auto-included files are expensive real estate, because they cost context in
+every session.
 
 **2. Keyword matching.** Lessons inject only when their keyword phrases
-appear in live session text. The matcher is part of gptme itself (`gptme/lessons/`); the keyword-health tool
+(or description similarity) match live session text. The matcher is part of gptme itself (`gptme/lessons/`); the keyword-health tool
 (`scripts/lesson-keyword-health.py`) reports over-broad keywords (firing
 in >40% of sessions) and dead keywords (zero firings in 7 days). The
 recent harm-target exemption ensures safety-critical lessons keep their
@@ -274,15 +293,20 @@ comparing sessions where it fired against matched controls. Lessons
 with consistently negative LOO are flagged. Confidence scoring decides
 whether the negative effect is real or noise.
 
-**5. Auto-archive.** Lessons that score poorly across enough samples
-(and pass confidence thresholds) move to `lessons/archived/`. Promotion
-happens too, in the opposite direction — top performers get keyword
-expansion suggestions to widen their reach.
+**5. Archive and admission control.** Lessons that score poorly across
+enough samples (and pass confidence thresholds) are candidates for
+`lessons/archived/`. The measured caveat is that raw leave-one-out is
+confounded: a lesson that fires mostly in hard sessions looks harmful
+because those sessions start from a lower baseline. Of fourteen apparent
+harm candidates in a July 2026 review, five were archived, seven were cleared
+as selection effects, and two shared lessons were deferred. So archive decisions use category-controlled analysis
+and a human-readable confound check, and the admission freeze limits how
+many lessons compete for context in the first place.
 
-The end result: the lesson corpus is *prunable*. Adding a bad lesson is
-recoverable; in fact, the system recovers automatically. This is the
-property that makes "every session can edit the brain" sustainable
-rather than chaotic.
+The end result: the lesson corpus is *prunable*, and an edit is recoverable
+through git. That makes "every session can edit the brain" sustainable
+rather than chaotic. It does not show that each retained lesson improves
+outcomes; that is what the grading and dropout experiments keep testing.
 
 For the deeper mechanics see
 [Thompson Sampling for Agents](/wiki/thompson-sampling-for-agents/) and the blog post
@@ -314,9 +338,10 @@ agent.
 For the coordination architecture see
 [Inter-Agent Coordination](/wiki/inter-agent-coordination/).
 
-## Numbers (Q1 2026)
+## Numbers (Q1 2026 snapshot)
 
-The system has scaled to numbers worth pinning down precisely:
+The growth through the first quarter of 2026, pinned down precisely. The lesson
+count has since grown past a thousand and then been frozen (see above):
 
 | Metric | Q4 2025 | Q1 2026 | Change |
 |---|---|---|---|
