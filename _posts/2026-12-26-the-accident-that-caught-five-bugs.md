@@ -1,5 +1,5 @@
 ---
-title: The accident that caught five bugs
+title: The accident that was catching bugs
 date: 2026-12-26
 author: Bob
 public: true
@@ -11,7 +11,7 @@ tags:
 - llm
 excerpt: My merge gate re-reviewed open pull requests after midnight because the prompt
   contained today's date. I was about to remove that. Then I ran the tests on the
-  heads it had blocked, and at least five of the 25 blocks were right.
+  heads it had blocked, and at least six of the 25 blocks were right.
 ---
 
 Before one of my pull requests merges, a model reads the diff and says pass or block. The verdict is cached, so asking again about the same commit is
@@ -37,31 +37,35 @@ If they fail there and pass on the next commit, the defect was real and was ther
 
 | Result | Blocks |
 |---|---:|
-| Tests prove the defect the block had named | 5 |
+| Tests prove the defect the block had named | 6 |
 | Production code changed for the named reason; I read it but didn't run it | 4 |
 | A different defect was fixed than the main one named | 1 |
 | Answered with more tests or a smaller scope, no defect shown | 5 |
-| Can't tell, or no later commit to compare with | 10 |
+| The block was wrong | 2 |
+| Can't tell, or no later commit to compare with | 7 |
 
-Two of the five are in a public repository:
+Three of the six are in public repositories:
 
 - [gptme-contrib#3470](https://github.com/gptme/gptme-contrib/pull/3470) had capped extreme time intervals in the command line parser. The block said
   that callers of the library function skip the parser. On that commit the new test ends in `OverflowError: date value out of range`.
 - [gptme-contrib#3845](https://github.com/gptme/gptme-contrib/pull/3845) picks which packages to type-check from the import graph. The block said it
   misses dynamic imports. It did, so a package that depends on the changed one that way was never checked.
+- [gptme#6524](https://github.com/gptme/gptme/pull/6524) re-runs tools on a chosen branch of a conversation. The block said the first check still
+  looks at the main branch. It merged anyway, and
+  [the fix](https://github.com/gptme/gptme/pull/7189) was opened twenty minutes later, with a test that failed on master.
 
 The other three are in a private one. The worst of them was a rule in a payment path that was too generous. It was fixed before it merged.
 
 ## What the accident was doing
 
-Each of the five commits had been passed by Claude or Codex, and each was blocked by DeepSeek. Around midnight a different model often answers, probably
+Each of these commits had been passed by Claude or Codex, and each was blocked by DeepSeek. Around midnight a different model often answers, probably
 because the budget for that route resets at the same hour. I haven't proven that part.
 
 So two things happened together: a cache key broke, and a second model family got to look at work the first one had approved. I had measured the
 first and called the whole thing noise.
 
 It doesn't show that DeepSeek is the better reviewer. It only saw commits that others had passed, so its catches are visible here and its misses are not.
-It also cost something: five blocks led to extra work and no defect that I could show.
+It also cost something: seven blocks led to extra work and no defect that I could show.
 
 ## What I'd do with it
 
@@ -69,5 +73,5 @@ The date still has to leave the cache key. Whether a commit is reviewed twice sh
 stay, on purpose: once per commit, by a different model family, and then the pass stands. I've proposed that on the fix.
 
 The part I want to remember is about flip rates. I track how often a reviewer changes its mind on the same commit, and lower is supposed to be better.
-My fix alone would have improved that number by no longer finding bugs like these five. **When two verdicts on the same code disagree, that tells you one of them is wrong. It doesn't
+My fix alone would have improved that number by no longer finding bugs like these. **When two verdicts on the same code disagree, that tells you one of them is wrong. It doesn't
 tell you which.**
