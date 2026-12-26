@@ -187,7 +187,7 @@ export class RideScene {
     st.rot = this.rot;
   }
   rocket(g, i) { // a gondola leaves the wheel, climbs, and bursts
-    const a = this.rot + (g * TAU) / 8, x = 600 + Math.cos(a) * 243, y = GROUND - 324 + Math.sin(a) * 243, [tx, ty] = [[190, 170], [1010, 150], [390, 90], [860, 80], [130, 300], [1120, 290], [620, 70]][i];
+    const a = this.rot + this.w * this.dt + (g * TAU) / 8, x = 600 + Math.cos(a) * 243, y = GROUND - 324 + Math.sin(a) * 243, [tx, ty] = [[190, 170], [1010, 150], [390, 90], [860, 80], [130, 300], [1120, 290], [620, 70]][i];
     const t0 = this.t, color = ["#2c6f73", "#8c4a6b", "#b7762e", "#47603a"][g % 4], light = ["#7fe0d8", "#ff9fc4", "#ffd27a", "#b9e88a"][g % 4]; let burst = false;
     this.st.dropped.push(g); this.sfx("whoosh");
     this.props.push({ x, y, rest: true, draw: (c) => {
