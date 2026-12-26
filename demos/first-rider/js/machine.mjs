@@ -3,7 +3,7 @@
 import { INK, TAU, ink, line, box, disc, gear, chain, glow, shade, bulb, wob, poly, text, clamp } from "./draw.mjs";
 import { PARTS } from "./rules.mjs";
 
-export const BOX = { x: 250, y: 398, w: 720, h: 206 }; // on the inspection stage
+export const BOX = { x: 254, y: 398, w: 690, h: 206 }; // on the inspection stage
 export const CELL = BOX.w / 6;
 export const cell = (part) => { const i = PARTS.indexOf(part); return { x: BOX.x + i * CELL, y: BOX.y, w: CELL, h: BOX.h, cx: BOX.x + (i + 0.5) * CELL, cy: BOX.y + 98 }; };
 const TRIM = { carousel: "#a8322a", ferris: "#2c6f73", ghost: "#5a4372", waltzer: "#a8622a", comet: "#7b2b26" };

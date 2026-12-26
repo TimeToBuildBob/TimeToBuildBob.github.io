@@ -14,7 +14,7 @@ export class RideScene {
     this.t = 0; this.fx = new Fx(); this.shake = 0; this.done = new Set(); this.cam = { x: 640, y: 360, z: 1 };
     this.want = { x: 640, y: 360, z: 1 }; this.bob = { mood: "calm", arms: "bar", hat: true }; this.night = 1; this.lit = 1;
     this.rot = 0.4; this.w = 0; this.st = {}; this.fly = null; this.hatFly = null; this.props = []; this.hatSaved = false; this.stopped = null;
-    this.popHit = 0; this.length = fault ? 10.5 : 9.2; this.scroll = 0; this.v = 0; this.x = -1; this.dead = 0; this.ownerShift = 0;
+    this.popHit = 0; this.length = fault ? 10.5 : kind === "comet" ? 10.8 : 9.2; this.cutAt = kind === "comet" ? 3.9 : 2.5; this.scroll = 0; this.v = 0; this.x = -1; this.dead = 0; this.ownerShift = 0;
     this.update(0.001); // so that it can be drawn straight away
   }
   get u() { return this.t - ON; }
@@ -23,8 +23,8 @@ export class RideScene {
   stop() {
     if (this.stopped !== null) return null;
     this.stopped = this.t;
-    if (!this.fault) { this.length = Math.min(this.length, this.t + 1.2); return "fine"; }
-    this.hatSaved = this.u >= 0 && this.u <= STOP_WINDOW;
+    if (!this.fault) { this.length = Math.min(this.length, this.t + 4); return "fine"; }
+    this.hatSaved = this.bob.hat && this.u >= 0 && this.u <= STOP_WINDOW;
     return this.hatSaved ? "saved" : "broken";
   }
   get over() { return this.t >= this.length; }
@@ -67,7 +67,7 @@ export class RideScene {
     if (this.kind === "ghost") this.drawGhost(c); else if (this.kind === "comet") this.drawComet(c); else this.drawFair(c);
     c.restore();
     if (!this.fault) { // cut to the view from the seat
-      const a = ease(ramp(this.t, 2.5, 3.2)); if (a > 0) { c.save(); c.globalAlpha = a; this.flight(c); c.restore(); }
+      const a = ease(ramp(this.t, this.cutAt, this.cutAt + 0.7)); if (a > 0) { c.save(); c.globalAlpha = a; this.flight(c); c.restore(); }
     }
     const end = ramp(this.t, this.length - 0.5, this.length); if (end > 0) { c.fillStyle = `rgba(14,8,14,${end * 0.75})`; c.fillRect(0, 0, W, H); }
   }
@@ -90,7 +90,7 @@ export class RideScene {
   }
   // The view on a good night
   flight(c) {
-    const t = this.t - 2.5, im = this.art.night, k = this.kind;
+    const t = this.t - this.cutAt, im = this.art.night, k = this.kind;
     const sweep = { carousel: Math.sin(t * 0.55) * 190, ferris: Math.sin(t * 0.3) * 60, waltzer: Math.sin(t * 0.8) * 230, comet: t * 95 - 300, ghost: Math.sin(t * 0.4) * 90 }[k];
     const lift = { carousel: Math.sin(t * 1.1) * 14, ferris: 90 - ease(t / 6) * 150, waltzer: Math.sin(t * 1.6) * 22, comet: Math.sin(t * 0.9) * 60, ghost: 0 }[k];
     if (k === "ghost") { this.ghostParty(c, t); return; }
@@ -199,7 +199,9 @@ export class RideScene {
         s.once("c1", 1.9, () => s.sfx("cricket")); s.once("c2", 3.2, () => s.sfx("cricket")); s.once("o", 4.1, () => s.sfx("owl")); s.lit = u > 2.6 ? 0 : 1; if (u > 1.1) s.follow(2, 25); s.bob.mood = u > 1.6 ? "flat" : "scared"; s.owlAt = u > 3.8 ? ease((u - 3.8) / 0.5) : 0; s.rain = u > 5; s.once("r", 5, () => s.sfx("splash")); s.once("r2", 5.8, () => s.sfx("splash")); s.once("h", 5.4, () => s.loseHat(640, 150, 200)); s.sign = u > 1.6 ? (u < 3.2 ? "10 MINUTES LATER" : u < 4.9 ? "TWO HOURS LATER" : "THURSDAY") : null; s.empty = u > 2.6; s.length = 11;
       },
       cog() { // tick, tock, and over the top
-        s.once("c", 0, () => s.cogFlies(600, 330, 380)); const p = 0.8, n = Math.floor(u / p), q = (u % p) / p; s.w = q < 0.3 ? (n % 3 === 2 ? 5.5 : -6) : 0; if (u > 5.2) s.w = 0; for (let i = 0; i < 7; i++) s.once(`k${i}`, i * p, () => { s.sfx("clank"); s.jolt(11); s.sv = s.sv.map((v) => v + (i % 2 ? -1 : 1) * (3 + Math.random() * 4)); s.puff("bolt", 600, 320, 3, { speed: 300 }); });
+        s.once("c", 0, () => s.cogFlies(600, 330, 380)); const p = 0.8, n = Math.floor(u / p), q = (u % p) / p; s.w = q < 0.3 ? (n % 3 === 2 ? 5.5 : -6) : 0; if (u > 5.2) s.w = 0; st.dropped ??= []; s.sign = u > 5.3 ? "PLENTY OF ROOM" : null; for (let i = 0; i < 7; i++) s.once(`k${i}`, i * p, () => {
+          if (i > 0) for (const g of i === 6 ? [1, 7] : [[4, 2, 6, 3, 5][i - 1]]) { const a = s.rot + (g * TAU) / 8, color = ["#2c6f73", "#8c4a6b", "#b7762e", "#47603a"][g % 4]; st.dropped.push(g); s.props.push({ x: 600 + Math.cos(a) * 243, y: GROUND - 324 + Math.sin(a) * 243 + 80, vx: Math.cos(a) * 260 + 40, vy: -260, rot: 0, vr: (Math.random() - 0.5) * 7, bounce: 0.35, floor: GROUND + 22, land: (v) => v > 150 && s.sfx("bonk"), draw: (c, p) => { c.save(); c.translate(p.x, p.y - 42); c.rotate(p.rot); M.gondola(c, 0, -42, 0.78, null, { color }); c.restore(); } }); }
+           s.sfx("clank"); s.jolt(11); s.sv = s.sv.map((v) => v + (i % 2 ? -1 : 1) * (3 + Math.random() * 4)); s.puff("bolt", 600, 320, 3, { speed: 300 }); });
         s.once("h", 2.1, () => s.loseHat(780, 260, 300)); if (u > 2) s.bob.mood = "dizzy"; if (u > 1) s.follow(1.35);
       },
       bearing() { // the wheel goes home on its own
@@ -340,7 +342,9 @@ export class RideScene {
     const f = this.fault, s = this; if (this.x === -1) { this.x = 60; this.v = 0; this.wheels = [1, 1]; this.shell = true; this.rr = 0; this.dy = 0; this.cam.z = 0.95; }
     const lift = this.x < 1180;
     if (!this.free) {
-      if (!f || u < 0) { this.v = lerp(this.v, 330, 1 - Math.exp(-dt * 2)); if (lift) this.every("cl", 0.22, () => this.t > 0.4 && this.t < 2.6 && this.sfx("click")); }
+      if (!f) { // up, over, and all the way down
+        if (this.x < 1255) this.v = lerp(this.v, 600, 1 - Math.exp(-dt * 2.2)); else { this.once("over", -9, () => { this.sfx("whoosh"); this.sfx("cheer", 0.3); this.bob.arms = "up"; }); this.v = this.x < 1900 ? this.v + 850 * dt : clamp(this.v - (this.height(this.x + 5) - this.height(this.x - 5)) * 160 * dt, 480, 950); }
+      } else if (u < 0) { this.v = lerp(this.v, 330, 1 - Math.exp(-dt * 2)); if (lift) this.every("cl", 0.22, () => this.t > 0.4 && this.t < 2.6 && this.sfx("click")); }
       if (f && u >= 0) ({
         motor() { s.once("e", 0, () => s.sfx("engine")); if (s.x < 1240) { s.v = lerp(s.v, 1050, dt * 1.6); s.jolt(9); s.every("sp", 0.05, () => s.puff("spark", s.x - 40, 0, 0)); } else if (!s.air) { s.air = s.t; s.free = { x: s.x, y: s.height(s.x), vx: 520, vy: 900 }; s.sfx("snap"); s.sfx("rise"); s.jolt(22); s.loseHat(s.x, -s.height(s.x) - 90, 200); s.bob.arms = s.hatSaved ? "hat" : "up"; } },
         belt() { // no drive: over the top in the end, thanks to a small bird

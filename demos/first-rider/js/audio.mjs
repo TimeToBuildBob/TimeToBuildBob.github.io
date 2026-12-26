@@ -34,18 +34,19 @@ export function preload(ids) { for (const id of ids) if (!clips.has(id)) load(id
 function load(id) {
   const p = fetch(`assets/voice/${id}.mp3`).then((r) => { if (!r.ok) throw new Error(`voice ${id}: ${r.status}`); return r.arrayBuffer(); })
     .then((b) => (ctx ? ctx.decodeAudioData(b.slice(0)) : b));
-  clips.set(id, p);
+  clips.set(id, p); p.catch(() => { if (clips.get(id) === p) clips.delete(id); }); // a lost request may be asked again
   return p;
 }
-let playing = null;
-export function hush() { if (playing) { const p = playing; playing = null; p.end(); } }
+let playing = null, turn = 0;
+export function hush() { turn++; if (playing) { const p = playing; playing = null; p.end(); } }
 // Plays one recording. onLevel gets the loudness while it plays, so that mouths can move with it.
 export async function say(id) {
   if (!ctx) return false;
+  hush(); const mine = turn; // a clip that finishes loading after the next hush() stays silent
   if (!clips.has(id)) load(id);
   let buf = await clips.get(id);
   if (buf instanceof ArrayBuffer) { buf = await ctx.decodeAudioData(buf.slice(0)); clips.set(id, Promise.resolve(buf)); }
-  hush();
+  if (mine !== turn) return false;
   return new Promise((done) => {
     const src = ctx.createBufferSource(); src.buffer = buf;
     const meter = ctx.createAnalyser(); meter.fftSize = 512;

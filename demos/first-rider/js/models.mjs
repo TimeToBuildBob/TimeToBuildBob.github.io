@@ -71,6 +71,7 @@ export function gondola(c, x, y, s, b, { rot = 0, color = TEAL } = {}) {
 export function ferris(c, st) {
   const { rot = 0, sway = () => 0, lit = 1, t = 0, wheel = null, bobSeat = null, gone = false, hub = [0, -300], legsOnly = false } = st;
   const n = 8, R = WHEEL_R, leg = (s) => { rope(c, [[s * 150, 0], [0, -300]], "#8f3a2c", 11); rope(c, [[s * 98, -105], [-s * 98, -105]], "#8f3a2c", 6); };
+  box(c, -190, -26, 380, 30, 4, WOOD); for (let i = 0; i < 9; i++) line(c, [[-150 + i * 38, -24], [-150 + i * 38, 2]], INK, 2);
   leg(-1);
   const w = wheel ?? { x: hub[0], y: hub[1], rot };
   const drawWheel = () => {
@@ -81,7 +82,7 @@ export function ferris(c, st) {
     disc(c, 0, 0, 34, RED); for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8; disc(c, Math.cos(a) * 24, Math.sin(a) * 24, 4, GOLD, 1.6); } disc(c, 0, 0, 12, STEEL);
     c.restore();
     for (let i = 0; i < n; i++) {
-      if (i === 0 && gone) continue;
+      if ((i === 0 && gone) || st.dropped?.includes(i)) continue;
       const a = w.rot + (i * TAU) / n, x = Math.cos(a) * R, y = Math.sin(a) * R;
       gondola(c, x, y - 4, 0.72, i === 0 ? bobSeat : null, { rot: sway(i, a), color: [TEAL, "#8c4a6b", "#b7762e", "#47603a"][i % 4] });
       if (i === 0) st.at = toStage(c, x, y + 45);
@@ -91,7 +92,6 @@ export function ferris(c, st) {
   if (!legsOnly) drawWheel();
   c.save(); leg(1); c.restore();
   if (!wheel) { disc(c, hub[0], hub[1], 15, "#4a4542"); disc(c, hub[0], hub[1], 5, GOLD, 2); }
-  box(c, -190, -26, 380, 30, 4, WOOD); for (let i = 0; i < 9; i++) line(c, [[-150 + i * 38, -24], [-150 + i * 38, 2]], INK, 2);
 }
 
 // ---------- waltzer ----------

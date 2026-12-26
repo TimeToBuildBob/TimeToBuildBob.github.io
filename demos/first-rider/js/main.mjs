@@ -4,6 +4,7 @@ import { LINES, GROUPS, Script } from "./speech.mjs";
 import { audio, start, applyVolume, preload, say, hush, level, sfx, machine, music } from "./audio.mjs";
 import { MODELS, RIDE_NAMES } from "./models.mjs";
 import { RideScene } from "./rides.mjs";
+import { behind, weather } from "./town.mjs";
 import { cell, drawMachine, wave, partIcon } from "./machine.mjs";
 import { INK, clamp, ease, glow, text, line, box, Fx } from "./draw.mjs";
 
@@ -109,7 +110,7 @@ const badges = () => `<div class="badge" id="clock" style="left:20px">${ICON.clo
 function badge() {
   const m = week.minutes, f = week.fund - week.spent, c = $("#clock b"), k = $("#fund b"); if (!c) return;
   for (const [el, v] of [[c, min(m)], [k, coins(f)]]) if (el.textContent !== v) { const b = el.closest(".badge"); if (el.textContent) { b.classList.remove("hit"); void b.offsetWidth; b.classList.add("hit"); } el.textContent = v; }
-  const h = $("#hand"); if (h) h.setAttribute("transform", `rotate(${-m * 30} 24 24)`);
+  const h = $("#hand"); k.style.color = f < 0 ? "#a3231a" : ""; if (h) h.setAttribute("transform", `rotate(${-m * 30} 24 24)`);
 }
 const layers = () => clamp(1 + (week?.tune ?? 0), 0, 6);
 
@@ -139,24 +140,25 @@ function arrival() {
   for (const r of week.rides) { r.lines = script.greeting(r); preload(r.lines); }
   const n = NIGHTS[week.night], first = week.night === 0, w = lotScene();
   screen("arrival", `<img class="queue" src="${url("queue-1")}" alt=""><div class="arrive paper"><p>Night ${week.night + 1} of 7</p><h2>${n.town}</h2>
-    <p>${n.rides} rides. ${min(n.minutes)} until the gates open.</p>${first ? "<p>Check each ride, then stamp it OPEN or CLOSED.<br>You ride first on every ride you open.</p>" : ""}<button class="btn go" id="go">${first ? "Start the inspection" : "Inspect"}</button></div>`, w, { Enter: () => $("#go").click(), " ": () => $("#go").click() });
+    <p>${n.rides} rides. ${min(n.minutes)} until the gates open.</p><p>${week.fund} coins in the tin. A night on the road costs ${MONEY.upkeep}.${first ? "<br>Below zero in the morning, and the fair is sold." : ""}</p>${first ? "<p>Check each ride, then stamp it OPEN or CLOSED.<br>You ride first on every ride you open.</p>" : ""}<button class="btn go" id="go">${first ? "Start the inspection" : "Inspect"}</button></div>`, w, { Enter: () => $("#go").click(), " ": () => $("#go").click() });
   on("#go", () => { sfx("gate"); quiet(); lot(); });
   speak([GROUPS.bobNight[week.night]]);
 }
 
 // ================= the row of rides =================
-const TALL = { carousel: 600, ferris: 535, ghost: 425, waltzer: 460, comet: 430 }, WIDE = { carousel: 530, ferris: 520, ghost: 580, waltzer: 690, comet: 640 };
+const TALL = { carousel: 600, ferris: 535, ghost: 480, waltzer: 460, comet: 430 }, WIDE = { carousel: 530, ferris: 520, ghost: 580, waltzer: 690, comet: 570 };
 const slotOf = (i, n) => { const w = 1220 / n; return { x: 30 + i * w, w, cx: 30 + (i + 0.5) * w }; };
 function rideAt(c, r, x, y, s, t, lit = 1) { c.save(); c.translate(x, y); c.scale(s, s); MODELS[r.kind](c, { t, lit, rot: r.kind === "comet" ? 0 : 0.4 + t * 0.05, bobSeat: null }); c.restore(); }
 function lotScene() {
   return { draw(c, dt) {
-    this.t += dt; cover(c, "lot", 0, -14, 1.03); const n = week.rides.length;
+    this.t += dt; cover(c, "lot", 0, -8, 1.03); const n = week.rides.length, night = bill ? bill.night : week.night; behind(c, night, this.t);
     week.rides.forEach((r, i) => {
       const q = slotOf(i, n), s = Math.min((q.w * (n > 3 ? 1.1 : 0.86)) / WIDE[r.kind], 400 / TALL[r.kind]), back = n > 3 && i % 2 ? 16 : 0;
       if (this.hot === i) glow(c, q.cx, 420, q.w * 0.8, "255,205,120", 0.55);
       rideAt(c, r, q.cx - (n > 3 ? q.w * 0.06 : 0), 556 - back, s, this.t + i * 3, r.stamp === "closed" ? 0 : 1);
       const h = n > 4 ? 118 : 138; drawOwner(c, r.owner, q.cx + q.w * 0.27, 606, r.owner === "twins" ? h * 0.92 : h, this.t + i, { ride: r });
     });
+    weather(c, night, this.t);
   } };
 }
 function lot() {
@@ -174,14 +176,14 @@ function lot() {
 // ================= inspection =================
 function inspect(i) {
   const ride = week.rides[i], lesson = store.weeks <= 1 && week.night === 0;
-  let tool = "look", hot = null, running = 0, stopNoise = null, stamped = false;
+  let heardNow = false, tool = "look", hot = null, running = 0, stopNoise = null, stamped = false;
   const S = { a: 0, bob: 1, wave: 0, fx: new Fx(), draw(c, dt) {
     this.t += dt; const run = running > 0 ? 1 : 0; running = Math.max(0, running - dt); this.run = (this.run ?? 0) + (run - (this.run ?? 0)) * Math.min(1, dt * 5); this.a += dt * (0.25 + this.run * 7);
-    cover(c, "inspect", 0, -22, 1.05);
+    cover(c, "inspect", 0, -16, 1.05); behind(c, week.night, this.t); weather(c, week.night, this.t);
     const s = Math.min(368 / TALL[ride.kind], 1.05); c.save(); c.translate(610, 392); c.scale(s, s); if (ride.kind === "comet") c.scale(1.12, 1.12);
     MODELS[ride.kind](c, { t: this.t, lit: 1, rot: 0.4 + this.a * 0.16, swing: 0.06 + this.run * 0.3, spin: Array.from({ length: 6 }, (_, k) => Math.sin(this.a * 0.3 + k) * (0.4 + this.run)), pos: -150 + ((this.a * 14) % 300) * (ride.kind === "comet" ? this.run : 0), bobSeat: null }); c.restore();
     drawMachine(c, { kind: ride.kind, t: this.t, a: this.a, run: this.run, hot });
-    sprite(c, `bob-${this.bob}`, 124, 612, 172, { squash: Math.sin(this.t * 1.8) * 0.007 });
+    sprite(c, `bob-${this.bob}`, 122, 612, 152, { squash: Math.sin(this.t * 1.8) * 0.007 });
     drawOwner(c, ride.owner, ride.owner === "twins" ? 1118 : 1130, 640, ride.owner === "twins" ? 296 : 322, this.t, { ride });
     this.fx.step(dt); this.fx.draw(c); drawClip(ride, running > 0 ? 1 - running / 4.2 : 1);
   } };
@@ -189,22 +191,22 @@ function inspect(i) {
   screen("inspect", badges() + `<div class="name"><h2>${RIDE_NAMES[ride.kind]}</h2><span>${NAMES[ride.owner]}</span></div>
     <div class="clip paper"><canvas width="400" height="568"></canvas></div>${parts}
     <button class="owner" id="owner" style="left:1020px;top:330px;width:230px;height:240px" aria-label="Ask ${NAMES[ride.owner]} again" title="Ask again"></button><div class="bubble" style="bottom:${ride.owner === "twins" ? 392 : 418}px" hidden></div>
-    <div class="tools">${[["look", "LOOK", "1 min"], ["listen", "LISTEN", "3 min"], ["repair", "REPLACE", "1 min, 40"]].map(([k, n, s], j) => `<button class="tool" data-t="${k}"><kbd>${j + 1}</kbd>${ICON[k]}<b>${n}</b><small>${s}</small></button>`).join("")}</div>
+    <div class="tools">${[["look", "LOOK", "1 min"], ["listen", "LISTEN", "3 min"], ["repair", "REPLACE", "1 min, 40 coins"]].map(([k, n, s], j) => `<button class="tool" data-t="${k}"><kbd>${j + 1}</kbd>${ICON[k]}<b>${n}</b><small>${s}</small></button>`).join("")}</div>
     <div class="hint"></div><div class="stamps"><button class="stampbtn o">OPEN</button><button class="stampbtn c">CLOSED</button></div>
-    <button class="btn alt small" id="back" style="position:absolute;left:20px;top:400px" title="Back to the rides (Esc)">← Rides</button>`, S,
+    <div class="nav"><button class="btn alt small" id="back" title="Back to the rides (Esc)">← Rides</button><button class="btn alt small" id="book" title="Black book (B)">Book</button></div>`, S,
   { 1: () => use("look"), 2: () => use("listen"), 3: () => use("repair"), o: () => stamp(true), c: () => stamp(false), b: book, Escape: () => ($(".dim") ? close() : back()) });
   const me = epoch;
   function refresh() {
     badge();
     for (const b of $$(".part")) { const st = ride.looked[b.dataset.p], t = $(".tag", b); t.hidden = !st; if (st) { t.className = `tag ${st}`; t.textContent = { ok: "fine", bad: "broken", new: "new" }[st]; } b.classList.toggle("new-cursor", tool === "repair"); }
     for (const b of $$(".tool")) { b.disabled = !week.can(b.dataset.t); b.classList.toggle("on", b.dataset.t === tool && !b.disabled); }
-    $(".hint").textContent = !week.can("look") ? "No time left. Stamp it." : tool === "repair" ? "Click the part you want to replace." : lesson && !Object.keys(ride.looked).length ? "Click a part to look at it. Listening tells you which two parts to look at." : "";
+    $(".hint").textContent = !week.can("look") ? "No time left. Stamp it." : tool === "repair" ? (week.fund - week.spent < 40 ? "Click the part to replace. You are buying it on credit." : "Click the part you want to replace.") : lesson && heardNow && ride.heard !== "fine" && !Object.values(ride.looked).some((x) => x !== "ok") ? "Find the same shape on your clipboard. It belongs to two parts." : lesson && !Object.keys(ride.looked).length ? "Click a part to look at it. Listening tells you which two parts to look at." : "";
   }
   function back() { if (stamped) return; stopNoise?.(); quiet(); lot(); }
   function use(k) {
     if (stamped || running > 0 || !week.can(k)) { sfx("bad"); return; }
     if (k !== "listen") { tool = k; sfx("click"); refresh(); return; }
-    close(); week.listen(ride); sfx("winddown", 3.6); running = 4.2; S.bob = 3; stopNoise = machine(ride.heard, 4.2); refresh();
+    close(); week.listen(ride); sfx("winddown", 3.6); running = 4.2; heardNow = true; S.bob = 3; stopNoise = machine(ride.heard, 4.2); refresh();
     setTimeout(() => { if (me === epoch) S.bob = 1; }, 4300);
   }
   function part(p) {
@@ -234,7 +236,7 @@ function inspect(i) {
     if (!open) speak(script.react(ride.owner, "Closed")); else quiet();
     await wait(open ? 1050 : 1500); if (me === epoch) lot();
   }
-  on(".part", (b) => part(b.dataset.p)); on(".tool", (b) => use(b.dataset.t)); on(".stampbtn", (b) => stamp(b.classList.contains("o"))); on("#back", back); on("#owner", () => speak(ride.lines));
+  on(".part", (b) => part(b.dataset.p)); on(".tool", (b) => use(b.dataset.t)); on(".stampbtn", (b) => stamp(b.classList.contains("o"))); on("#back", back); on("#book", book); on("#owner", () => speak(ride.lines));
   $$(".part").forEach((b) => { b.onmouseenter = b.onfocus = () => { hot = b.dataset.p; }; b.onmouseleave = b.onblur = () => { hot = null; }; });
   refresh(); speak(ride.lines);
 }
@@ -254,6 +256,12 @@ function drawClip(ride, upto) {
 let rideLog = [], fineRides = 0;
 async function gates() {
   quiet(); bill = week.settle(); rideLog = week.rides; const tuneBefore = week.tune;
+  for (const r of rideLog) (store.book[r.owner] ??= []).push({ said: r.lines, part: r.truth, kind: r.kind, pose: still(r.owner, r) });
+  for (const k of Object.keys(store.book)) store.book[k] = store.book[k].slice(-14);
+  store.last = { night: bill.night };
+  if (week.over) store.save = null; else store.save = { week: week.save(), used: structuredClone(script.used) };
+  if (week.over === "won") store.won++;
+  keep(); // before the rides, so that a reload does not undo a crash
   ++epoch; let tune = tuneBefore, first = true;
   for (const r of rideLog) {
     if (r.stamp !== "open") continue;
@@ -261,11 +269,7 @@ async function gates() {
     if (r.crashed) { tune = Math.max(-1, tune - 1); const k = await crashCard(r); if (k !== epoch) return; } else tune = Math.min(5, tune + 1);
     week.tune = tune; music.set(layers()); music.rise();
   }
-  for (const r of rideLog) (store.book[r.owner] ??= []).push({ said: r.lines, part: r.truth, kind: r.kind, pose: still(r.owner, r) });
-  for (const k of Object.keys(store.book)) store.book[k] = store.book[k].slice(-14);
-  store.last = { night: bill.night };
-  if (week.over) store.save = null; else store.save = { week: week.save(), used: structuredClone(script.used) };
-  if (week.over === "won") store.won++;
+  if (store.save) store.save.week = week.save();
   keep(); if (bill.night === 6) await oldStamp(); till();
 }
 function rideOn(r, first) {
@@ -274,11 +278,11 @@ function rideOn(r, first) {
     const sc = new RideScene({ kind: r.kind, fault, sfx, art: { lot: IMG.lot, night: IMG.night, ghost: IMG.ghost ?? IMG.night }, owner: (c, x, y, s, rot) => { c.save(); c.translate(x, y); c.rotate(rot); drawOwner(c, r.owner, 0, 0, 300 * s, sc.t, { shock: true }); c.restore(); } });
     let bannered = false, shout = "", finished = false;
     const wrap = { scene: sc, draw(c, dt) {
-      const k = c.getTransform(); sc.base = k; for (let q = dt * FR.speed; q > 0; q -= 0.05) sc.update(Math.min(q, 0.05)); sc.draw(c);
+      const k = c.getTransform(); sc.base = k; for (let q = dt * FR.speed; q > 0; q -= 0.05) sc.update(Math.min(q, 0.05)); sc.draw(c); if (r.kind !== "ghost" && !sc.air) { c.save(); weather(c, bill.night, sc.t); c.restore(); }
       if (sc.t > 2.1 && !this.named) { this.named = 1; $(".ridename").style.opacity = 0; }
       if (fault && sc.u > 0.35 && !bannered) { bannered = true; sfx("stamp"); music.sink(); $(".ridename")?.remove(); ui.insertAdjacentHTML("beforeend", `<div class="banner">YOU SIGNED THIS</div>`); }
       if ((sc.sign ?? "") !== shout) { shout = sc.sign ?? ""; $(".shout")?.remove(); if (shout) ui.insertAdjacentHTML("beforeend", `<div class="shout">${esc(shout)}</div>`); }
-      if (!fault && sc.t > 3.4 && !this.said) { this.said = 1; sfx("cheer"); speak(fineRides++ % 2 ? script.react(r.owner, "Ok") : [script.take("bobFine")]); }
+      if (!fault && sc.t > 3.4 && !this.said) { this.said = 1; sfx("cheer"); speak(fineRides++ % 2 ? script.react(r.owner, "Ok") : [script.take(r.kind === "ghost" ? "bobGhost" : "bobFine")]); }
       if (sc.over && !finished) end();
     } };
     const end = () => { if (finished) return; finished = true; done(me); };
@@ -286,7 +290,7 @@ function rideOn(r, first) {
     cap.style.bottom = "24px";
     function stop() {
       const b = $(".stopbtn"); if (!b || b.classList.contains("gone")) return; const res = sc.stop(); if (res === null) return; sfx("clank"); b.classList.add("down");
-      if (res === "saved") sfx("good"); if (fault) { setTimeout(() => b.classList.add("gone"), 120); speak([script.take("bobStop")]); }
+      if (res === "fine") { wrap.said = 1; speak([script.take("bobNeedless")]); } if (res === "saved") sfx("good"); if (fault) { setTimeout(() => b.classList.add("gone"), 120); speak([script.take("bobStop")]); }
     }
     on(".stopbtn", stop); on(".skip", end); quiet();
     if (first) speak([script.take("bobBefore")]);
@@ -301,7 +305,7 @@ function youDid(r) {
   if (r.looked[p] === "bad") return `You looked at the ${p}. You saw it. You signed anyway.`;
   if (looked.length) out.push(`You looked at the ${list(looked)}.`);
   if (fresh.length) out.push(`You replaced the ${list(fresh)}.`);
-  if (r.heard && r.heard !== "fine") out.push("You heard it. You signed anyway.");
+  if (r.heard && r.heard !== "fine") return `You heard it. ${out.join(" ")} You never looked at the ${p}. You signed anyway.`;
   out.push(out.length ? `Not the ${p}.` : "You did not look at anything."); return out.join(" ");
 }
 function crashCard(r) {
@@ -329,7 +333,7 @@ function oldStamp() {
 // ================= the till =================
 function till() {
   const b = bill, rows = [["In the tin", b.before], [`Tickets, ${b.open} ride${b.open === 1 ? "" : "s"}`, b.tickets], ["Spare parts", -b.repairs], ["Damage", -b.damages], ["Wages, diesel, field", -b.upkeep]];
-  const trust = b.trust >= 1.1 ? "The town trusts the fair. The queue is long." : b.trust > 0.95 ? "The town turned up." : b.trust > 0.7 ? "Word gets round. The queue was shorter." : "Hardly anybody came. They have heard.";
+  const trust = b.trust >= 1.1 ? "The town trusts the fair. The queue is long." : b.trust > 0.95 ? "The town turned up." : b.trust > 0.7 ? (b.crashed ? "Word gets round. The queue was shorter." : "They have not forgotten the last crash. The queue was shorter.") : "Hardly anybody came. They have heard.";
   const res = rideLog.map((r) => {
     const img = r.truth ? `style="background-image:url(${partUrl(r.truth, true)})"` : "", won = r.truth && r.repaired.includes(r.truth);
     const t = r.crashed ? `Opened. The ${r.truth} let go.` : r.stamp === "closed" ? (r.truth && !won ? `Closed. The ${r.truth} was broken.` : won ? `Closed, after you had mended the ${r.truth}.` : "Closed. There was nothing wrong with it.") : won ? `Opened. You had mended the ${r.truth}.` : "Opened. Nothing was wrong.";
@@ -355,9 +359,9 @@ function lose() {
 }
 function win() {
   music.set(6); music.rise();
-  screen("win", `<div class="end paper" style="left:50%;margin-left:-330px;top:12px;width:660px;padding:14px 30px 20px"><h1>Still standing</h1>${stats()}<p>Money in the tin: ${coins(week.fund)}. Two stamps.</p><div class="row"><button class="btn go" id="new">Another week</button><button class="btn alt" id="home">Title</button></div></div>`,
-    { draw(c, dt) { this.t += dt; cover(c, "win", 0, 52 - 10 * ease(this.t / 8), 1.15); glow(c, 640, 330, 420, "255,214,130", 0.3 + 0.05 * Math.sin(this.t)); } }, { Enter: () => $("#new").click() });
-  on("#new", newWeek); on("#home", title); speak(GROUPS.bobWin ?? []);
+  screen("win", `<div class="end paper" style="left:50%;margin-left:-330px;top:12px;width:660px;padding:14px 30px 20px"><h1>Still standing</h1>${stats()}<p>Money in the tin: ${coins(week.fund)}. Two stamps.</p><div class="row"><button class="btn go" id="new">Another week</button><button class="btn alt" id="home">Title</button><button class="btn alt small" id="book">Black book</button></div></div>`,
+    { draw(c, dt) { this.t += dt; cover(c, "win", 0, 34 - 10 * ease(this.t / 8), 1.12); glow(c, 640, 330, 420, "255,214,130", 0.3 + 0.05 * Math.sin(this.t)); } }, { Enter: () => $("#new").click(), b: book });
+  on("#new", newWeek); on("#home", title); on("#book", book); speak(GROUPS.bobWin ?? []);
 }
 
 // ================= the black book =================
@@ -365,7 +369,7 @@ function win() {
 function book() {
   if ($(".dim", over)) { over.innerHTML = ""; return; }
   sfx("paper");
-  const col = (o) => { const es = (store.book[o] ?? []).slice(-5).reverse(); return `<div class="col"><header>${NAMES[o]}</header>${es.length ? es.map((e) => `<div class="e"><span class="stood">${stood(o, e.pose ?? 1)}</span>${e.said.map((id) => `“${esc(LINES[id]?.text ?? "")}”`).join("<br>")}<div><i ${e.part ? `style="background-image:url(${partUrl(e.part, true)})"` : ""}></i>${e.part ? `the ${e.part}` : "nothing wrong"}</div></div>`).join("") : `<div class="e">Nothing yet.</div>`}</div>`; };
+  const col = (o) => { const es = (store.book[o] ?? []).slice(-8).reverse(); return `<div class="col"><header>${NAMES[o]}</header>${es.length ? es.map((e) => `<div class="e"><span class="stood">${stood(o, e.pose ?? 1)}</span>${e.said.map((id) => `“${esc(LINES[id]?.text ?? "")}”`).join("<br>")}<div><i ${e.part ? `style="background-image:url(${partUrl(e.part, true)})"` : ""}></i>${e.part ? `the ${e.part}` : "nothing wrong"}</div></div>`).join("") : `<div class="e">Nothing yet.</div>`}</div>`; };
   over.innerHTML = `<div class="dim"><div class="book paper"><div class="top"><h2>What they said, and what it was</h2><button class="btn small" id="close">Close</button></div><div class="cols">${Object.keys(NAMES).map(col).join("")}</div></div></div>`;
   on("#close", () => { over.innerHTML = ""; sfx("paper"); }, over); $(".dim", over).addEventListener("click", (e) => { if (e.target.classList.contains("dim")) over.innerHTML = ""; });
 }
