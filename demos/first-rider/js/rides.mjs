@@ -42,7 +42,7 @@ export class RideScene {
     if (this.fault) { if (u > 0.15 && u < 2.2 && this.bob.mood === "calm") this.bob.mood = "scared"; } else if (this.t > 2.4) this.bob.mood = "happy";
     this[this.kind](dt, u);
     if (this.fly) this.step(this.fly, dt);
-    if (this.hatFly) { const h = this.hatFly; h.vy += 700 * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += 7 * dt; if (h.y > GROUND + 30) { h.y = GROUND + 30; h.vy *= -0.4; h.vx *= 0.5; } }
+    if (this.hatFly) { const h = this.hatFly; h.vy += 700 * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += 7 * dt; const g = this.kind === "comet" ? -8 : GROUND + 30; if (h.y > g) { h.y = g; h.vy *= -0.4; h.vx *= 0.5; h.rot *= 0.8; } }
     for (const p of this.props) this.step(p, dt);
     this.fx.step(dt); this.shake *= Math.exp(-dt * 5); this.popHit *= Math.exp(-dt * 1.5);
     const k = 1 - Math.exp(-dt * 2.6); for (const q of ["x", "y", "z"]) this.cam[q] = lerp(this.cam[q], this.want[q], k);
@@ -367,7 +367,6 @@ export class RideScene {
       })[f]();
       this.x += this.v * dt;
     } else { const q = this.free; q.vy -= 560 * dt; q.x += q.vx * dt; q.y += q.vy * dt; this.x = q.x; this.rr = -Math.atan2(q.vy, q.vx) * 0.8; if (q.y < 40 && q.vy < 0) { if (!this.hit) { this.hit = this.t; this.crash(q.x, 0); this.length = this.t + 2.2; } q.y = 40; q.vx = q.vy = 0; this.rr = 0.3; this.bob.mood = "dizzy"; } }
-    if (this.hatFly) this.hatFly.vy -= 0;
     const y = this.free ? this.free.y : this.height(this.x); const z = this.free ? 0.8 : 1.05;
     this.camx = this.x + (this.v >= 0 ? 130 : -130); this.camy = -y - 60; this.want = { x: this.camx, y: this.camy + (this.free ? 60 : 0), z }; const k = 1 - Math.exp(-dt * 9); for (const q of ["x", "y"]) this.cam[q] = this.cut === this.t ? this.want[q] : lerp(this.cam[q], this.want[q], k);
     if (this.cam.y > -230) this.cam.y = -230;
@@ -390,7 +389,7 @@ export class RideScene {
     M.car(c, 0, -2, 1.25, b, { wheels: this.wheels, spin: this.x / 16, shell: this.shell });
     if (this.birdAt) { const k = this.birdAt; c.translate(118, -34 - (1 - k) * 260); disc(c, 0, -9, 13, "#c96a3a", 2.6, 11); disc(c, 9, -20, 8, "#c96a3a", 2.4); poly(c, [[16, -21], [27, -18], [16, -15]], "#d9a441", 2); disc(c, 11, -21, 1.8, INK, 0); poly(c, [[-10, -9], [-28, -16 + wob(t, k < 1 ? 7 : 0.5) * 8], [-9, -2]], "#a34d2a", 2.4); }
     c.restore();
-    if (this.hatFly) { if (this.hatFly.y > 0) this.hatFly.y = 0; hardhat(c, this.hatFly.x, this.hatFly.y, 1.15, this.hatFly.rot); } this.fx.draw(c);
+    if (this.hatFly) { hardhat(c, this.hatFly.x, this.hatFly.y, 1.15, this.hatFly.rot); } this.fx.draw(c);
   }
 }
 function tent(c, x, y, s, alt) {
