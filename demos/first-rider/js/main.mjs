@@ -52,7 +52,8 @@ let line_ = null, talk = 0, talkId = 0;
 function showLine() {
   const l = line_ && LINES[line_], b = $(".bubble", ui);
   const inBubble = l && b && l.who !== "bob";
-  if (inBubble) { b.hidden = false; b.textContent = l.text; }
+  if (inBubble) { b.hidden = false; b.textContent = l.text; } // an owner's words stay up during the inspection: they are the clue
+  else if (l && b && FR.screen === "crash") b.hidden = true;
   cap.hidden = !l || inBubble || (l.who === "old");
   if (l && !cap.hidden) cap.innerHTML = `<i>${VOICES[l.who]}:</i>${esc(l.text)}`;
 }
@@ -104,7 +105,7 @@ const ICON = {
 };
 const muteBtn = $("#mute");
 function showMute() { muteBtn.innerHTML = audio.settings.muted ? ICON.mute : ICON.sound; }
-function toggleMute() { audio.settings.muted = store.muted = !audio.settings.muted; keep(); start(); applyVolume(); showMute(); const v = $("#vol"); if (v) v.value = store.muted ? 0 : store.volume * 100; }
+function toggleMute() { audio.settings.muted = store.muted = !audio.settings.muted; if (!store.muted && !store.volume) store.volume = audio.settings.volume = 0.8; keep(); start(); applyVolume(); showMute(); const v = $("#vol"); if (v) v.value = store.muted ? 0 : store.volume * 100; }
 muteBtn.addEventListener("click", toggleMute); showMute();
 const badges = () => `<div class="badge" id="clock" style="left:20px">${ICON.clock}<div><small>GATES OPEN IN</small><b></b></div></div><div class="badge" id="fund" style="right:20px">${ICON.coin}<div><small>FAIR FUND</small><b></b></div></div>`;
 function badge() {
@@ -133,6 +134,9 @@ function newWeek() {
 }
 function resume() { week = Week.load(structuredClone(store.save.week)); script = new Script(structuredClone(store.save.used)); arrival(); }
 
+// Which telling of the week this is: every other week has its own, and after a win the old inspector writes.
+const again = () => store.weeks % 2 === 0, telling = () => (store.won ? "C" : again() ? "B" : "");
+
 // ================= arrival =================
 function arrival() {
   store.save = { week: week.save(), used: structuredClone(script.used) }; store.best = Math.max(store.best, week.night); keep(); // before the night is dealt, so that a reload deals the same night
@@ -142,7 +146,7 @@ function arrival() {
   screen("arrival", `<img class="queue" src="${url("queue-1")}" alt=""><div class="arrive paper"><p>Night ${week.night + 1} of 7</p><h2>${n.town}</h2>
     <p>${n.rides} rides. ${min(n.minutes)} until the gates open.</p><p>${week.fund} coins in the tin. A night on the road costs ${MONEY.upkeep}.${first ? "<br>Below zero in the morning, and the fair is sold." : ""}</p>${first ? "<p>Check each ride, then stamp it OPEN or CLOSED.<br>You ride first on every ride you open.</p>" : ""}<button class="btn go" id="go">${first ? "Start the inspection" : "Inspect"}</button></div>`, w, { Enter: () => $("#go").click(), " ": () => $("#go").click() });
   on("#go", () => { sfx("gate"); quiet(); lot(); });
-  speak([GROUPS.bobNight[week.night]]);
+  speak([GROUPS[again() ? "bobNightB" : "bobNight"][week.night]]);
 }
 
 // ================= the row of rides =================
@@ -167,7 +171,7 @@ function lot() {
     const q = slotOf(i, n);
     return `<button class="slot" data-i="${i}" style="left:${q.x}px;width:${q.w}px;top:130px;height:534px" aria-label="${RIDE_NAMES[r.kind]}, ${NAMES[r.owner]}">${r.stamp ? `<span class="mark ${r.stamp}" style="left:${q.w / 2 - 90}px;top:210px">${r.stamp.toUpperCase()}</span>` : ""}<span class="sign paper"><b>${RIDE_NAMES[r.kind]}</b>${NAMES[r.owner]}</span></button>`;
   }).join("") + `<button class="btn alt small" id="book" style="position:absolute;left:270px;top:26px">Black book</button>
-  <div class="foot">${done ? `<button class="btn go" id="gates">Open the gates</button>` : `<span style="color:#fff1cf;text-shadow:0 2px 4px #000">${left === n ? "Walk up to a ride." : `${left} still to stamp.`}</span>`}</div>`,
+  <div class="foot${done ? " top" : ""}">${done ? `<button class="btn go" id="gates">Open the gates</button>` : `<span style="color:#fff1cf;text-shadow:0 2px 4px #000">${left === n ? "Walk up to a ride." : `${left} still to stamp.`}</span>`}</div>`,
   sc, { b: book, ...Object.fromEntries(week.rides.map((_, i) => [String(i + 1), () => inspect(i)])), Enter: () => $("#gates")?.click() });
   badge(); on(".slot", (b) => { sfx("click"); inspect(+b.dataset.i); }); on("#book", book); on("#gates", () => { sfx("gate"); gates(); });
   $$(".slot").forEach((b) => { b.onmouseenter = b.onfocus = () => { sc.hot = +b.dataset.i; }; b.onmouseleave = b.onblur = () => { sc.hot = null; }; });
@@ -218,7 +222,7 @@ function inspect(i) {
   }
   function lens(p, fresh) {
     const st = ride.looked[p], bad = st === "bad"; sfx(bad ? "bad" : "click"); refresh();
-    over.innerHTML = `<div class="dim"><div class="lens"><div class="glass" style="background-image:url(${partUrl(p, bad)})"></div><div class="side paper"><h2>The ${p}</h2><p>${bad ? "That should not look like that." : st === "new" ? "New. Still has the price on it." : "Nothing wrong with it."}</p>${st === "new" ? "" : `<button class="btn ${bad ? "go" : "alt"} small" id="fix" ${week.can("repair") ? "" : "disabled"}>Replace it: 1 min, 40 coins</button>`}<button class="btn small ${bad ? "alt" : ""}" id="close">Back</button></div></div></div>`;
+    over.innerHTML = `<div class="dim"><div class="lens"><div class="glass" style="background-image:url(${partUrl(p, bad)})"></div><div class="side paper"><h2>The ${p}</h2><p>${bad ? "That should not look like that." : st === "new" ? "New. Still has the price on it." : "Nothing wrong with it."}</p>${st === "new" ? "" : `<button class="btn ${bad ? "go" : "alt"} small" id="fix" ${week.can("repair") ? "" : "disabled"}>Replace: 1 min, 40 coins</button>`}<button class="btn small ${bad ? "alt" : ""}" id="close">Back</button></div></div></div>`;
     on("#fix", () => repair(p), over); on("#close", close, over); $(".dim").addEventListener("click", (e) => { if (e.target.classList.contains("dim")) close(); }); $("#close").focus({ preventScroll: true });
     if (bad && fresh) speak(script.react(ride.owner, "Found"));
   }
@@ -269,8 +273,8 @@ async function gates() {
     if (r.crashed) { tune = Math.max(-1, tune - 1); const k = await crashCard(r); if (k !== epoch) return; } else tune = Math.min(5, tune + 1);
     week.tune = tune; music.set(layers()); music.rise();
   }
-  if (store.save) store.save.week = week.save();
-  keep(); if (bill.night === 6) await oldStamp(); till();
+  if (store.save) store.save = { week: week.save(), used: structuredClone(script.used) };
+  keep(); if (bill.night === 6 && week.over !== "lost") await oldStamp(); till();
 }
 function rideOn(r, first) {
   return new Promise((done) => {
@@ -290,6 +294,7 @@ function rideOn(r, first) {
     cap.style.bottom = "24px";
     function stop() {
       const b = $(".stopbtn"); if (!b || b.classList.contains("gone")) return; const res = sc.stop(); if (res === null) return; sfx("clank"); b.classList.add("down");
+      if (res === "early") { setTimeout(() => b.classList.remove("down"), 220); wrap.said = 1; speak([script.take("bobNeedless")]); return; }
       if (res === "fine") { wrap.said = 1; speak([script.take("bobNeedless")]); } if (res === "saved") sfx("good"); if (fault) { setTimeout(() => b.classList.add("gone"), 120); speak([script.take("bobStop")]); }
     }
     on(".stopbtn", stop); on(".skip", end); quiet();
@@ -323,8 +328,8 @@ function crashCard(r) {
 // ================= night seven: what was in the front seat =================
 function oldStamp() {
   return new Promise((done) => {
-    music.volume(0.4); const note = GROUPS.note[0];
-    screen("stamp", `<div class="letter paper"><p>In the front seat of the last ride, under the bar, somebody has left a stamp. There is a note.</p><p style="margin-top:14px">${esc(LINES[note].text).replace("P S.", "<br>P.S.")}</p><button class="btn" id="next">Keep the stamp</button></div>`,
+    music.volume(0.4); const later = store.won > 1, note = GROUPS[later ? "noteB" : "note"][0]; // store.won already counts tonight
+    screen("stamp", `<div class="letter paper"><p>In the front seat of the last ride, under the bar, somebody has left ${later ? "another" : "a"} stamp. There is a note.</p><p style="margin-top:14px">${esc(LINES[note].text).replace("P S.", "<br>P.S.")}</p><button class="btn" id="next">Keep the stamp</button></div>`,
       { draw(c, dt) { this.t += dt; cover(c, "stamp", -130 + this.t * 1.2, 0, 1.24); glow(c, 210, 90, 330, "255,190,90", 0.25 + 0.05 * Math.sin(this.t * 9)); } }, { Enter: () => fin() });
     const fin = () => { quiet(); music.volume(0.9); done(); }; on("#next", fin); speak([note]);
   });
@@ -339,7 +344,7 @@ function till() {
     const t = r.crashed ? `Opened. The ${r.truth} let go.` : r.stamp === "closed" ? (r.truth && !won ? `Closed. The ${r.truth} was broken.` : won ? `Closed, after you had mended the ${r.truth}.` : "Closed. There was nothing wrong with it.") : won ? `Opened. You had mended the ${r.truth}.` : "Opened. Nothing was wrong.";
     return `<div class="r"><i ${img}>${r.truth ? "" : "✓"}</i><div><b>${RIDE_NAMES[r.kind]}</b><br>${NAMES[r.owner]}</div><span>${t}</span></div>`;
   }).join("");
-  const lastNight = !!week.over, g = lastNight ? [] : ["", "a", "b"].flatMap((x) => GROUPS[`gossip${b.night + 1}${x}`] ?? []);
+  const lastNight = !!week.over, g = lastNight ? [] : ["", "a", "b"].flatMap((x) => GROUPS[`gossip${telling()}${b.night + 1}${x}`] ?? []);
   const who = g[0] && LINES[g[0]].who, own = who?.startsWith("twin") ? "twins" : who;
   const S = { draw(c, dt) { this.t += dt; cover(c, "till"); glow(c, 60, 40, 460, "255,190,90", 0.2 + 0.03 * Math.sin(this.t * 8)); if (own) drawOwner(c, own, 640, 700, own === "twins" ? 165 : 185, this.t); } };
   const me = screen("till", `<div class="receipt paper"><h2>${NIGHTS[b.night].town}</h2>${rows.map(([n, v], i) => `<div class="l" data-r="${i}" style="visibility:hidden"><span>${n}</span><b class="${v < 0 ? "neg" : i ? "pos" : ""}">${i && v > 0 ? "+" : ""}${coins(v || 0)}</b></div>`).join("")}<div class="l sum" data-r="5" style="visibility:hidden"><span>Left</span><b class="${b.after < 0 ? "neg" : ""}">${coins(b.after)}</b></div><p style="margin-top:12px;font-size:22px;visibility:hidden" data-r="6">${b.after < 0 ? "That is less than nothing." : trust}</p></div>
@@ -355,13 +360,13 @@ function lose() {
   music.sink(); screen("lose", `<div class="end paper" style="left:36px;top:56px;width:450px"><h1>Sold</h1><p>The fair could not pay its bills.</p>${stats()}<p>The owners have found another fair. They need an inspector.</p><div class="row"><button class="btn go" id="new">New week</button><button class="btn alt" id="home">Title</button></div><button class="btn alt small" id="book" style="margin-top:14px">Black book</button></div>`,
     { draw(c, dt) { this.t += dt; cover(c, "lose"); c.save(); c.translate(1280 * 0.518, 720 * 0.245); c.rotate(-0.19); text(c, "SOLD", 0, 0, { size: 62, font: "Rye", color: "#f1e3bf", stroke: INK, lw: 9 }); c.restore(); for (let i = 0; i < 80; i++) { const x = (i * 577.3 + this.t * 130) % 1400 - 60, y = (i * i * 41.7 + this.t * 800) % 800 - 40; line(c, [[x, y], [x - 4, y + 20]], "rgba(220,232,240,.4)", 1.6); } } },
     { Enter: () => $("#new").click(), b: book });
-  on("#new", newWeek); on("#home", title); on("#book", book); speak(GROUPS.bobLose ?? []);
+  on("#new", newWeek); on("#home", title); on("#book", book); speak(GROUPS[again() ? "bobLoseB" : "bobLose"]);
 }
 function win() {
   music.set(6); music.rise();
-  screen("win", `<div class="end paper" style="left:50%;margin-left:-330px;top:12px;width:660px;padding:14px 30px 20px"><h1>Still standing</h1>${stats()}<p>Money in the tin: ${coins(week.fund)}. Two stamps.</p><div class="row"><button class="btn go" id="new">Another week</button><button class="btn alt" id="home">Title</button><button class="btn alt small" id="book">Black book</button></div></div>`,
+  screen("win", `<div class="end paper" style="left:50%;margin-left:-330px;top:12px;width:660px;padding:14px 30px 20px"><h1>Still standing</h1>${stats()}<p>Money in the tin: ${coins(week.fund)}. ${["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven"][store.won + 1] ?? store.won + 1} stamps.</p><div class="row"><button class="btn go" id="new">Another week</button><button class="btn alt" id="home">Title</button><button class="btn alt small" id="book">Black book</button></div></div>`,
     { draw(c, dt) { this.t += dt; cover(c, "win", 0, 34 - 10 * ease(this.t / 8), 1.12); glow(c, 640, 330, 420, "255,214,130", 0.3 + 0.05 * Math.sin(this.t)); } }, { Enter: () => $("#new").click(), b: book });
-  on("#new", newWeek); on("#home", title); on("#book", book); speak(GROUPS.bobWin ?? []);
+  on("#new", newWeek); on("#home", title); on("#book", book); speak(GROUPS[store.won > 1 ? "bobWinB" : "bobWin"]);
 }
 
 // ================= the black book =================

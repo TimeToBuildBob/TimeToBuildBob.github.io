@@ -22,9 +22,11 @@ export class RideScene {
   every(name, gap, fn) { const k = Math.floor(this.t / gap); if (this[`_${name}`] !== k) { this[`_${name}`] = k; fn(); } }
   stop() {
     if (this.stopped !== null) return null;
+    if (this.fault && this.u < 0) return "early"; // nothing has broken yet, and the button springs back
     this.stopped = this.t;
     if (!this.fault) { this.length = Math.min(this.length, this.t + 4); return "fine"; }
-    this.hatSaved = this.bob.hat && this.u >= 0 && this.u <= STOP_WINDOW;
+    this.hatSaved = this.u <= STOP_WINDOW;
+    if (this.hatSaved && !this.bob.hat) { this.bob.hat = true; this.hatFly = null; this.bob.arms = "hat"; } // caught it on the way out
     return this.hatSaved ? "saved" : "broken";
   }
   get over() { return this.t >= this.length; }
@@ -346,7 +348,7 @@ export class RideScene {
         if (this.x < 1255) this.v = lerp(this.v, 600, 1 - Math.exp(-dt * 2.2)); else { this.once("over", -9, () => { this.sfx("whoosh"); this.sfx("cheer", 0.3); this.bob.arms = "up"; }); this.v = this.x < 1900 ? this.v + 850 * dt : clamp(this.v - (this.height(this.x + 5) - this.height(this.x - 5)) * 160 * dt, 480, 950); }
       } else if (u < 0) { this.v = lerp(this.v, 330, 1 - Math.exp(-dt * 2)); if (lift) this.every("cl", 0.22, () => this.t > 0.4 && this.t < 2.6 && this.sfx("click")); }
       if (f && u >= 0) ({
-        motor() { s.once("e", 0, () => s.sfx("engine")); if (s.x < 1240) { s.v = lerp(s.v, 1050, dt * 1.6); s.jolt(9); s.every("sp", 0.05, () => s.puff("spark", s.x - 40, 0, 0)); } else if (!s.air) { s.air = s.t; s.free = { x: s.x, y: s.height(s.x), vx: 520, vy: 900 }; s.sfx("snap"); s.sfx("rise"); s.jolt(22); s.loseHat(s.x, -s.height(s.x) - 90, 200); s.bob.arms = s.hatSaved ? "hat" : "up"; } },
+        motor() { s.once("e", 0, () => s.sfx("engine")); if (s.x < 1240) { s.v = lerp(s.v, 1050, dt * 1.6); s.jolt(9); s.every("sp", 0.05, () => s.puff("spark", s.x - 40, -s.height(s.x), 4)); } else if (!s.air) { s.air = s.t; s.free = { x: s.x, y: s.height(s.x), vx: 520, vy: 900 }; s.sfx("snap"); s.sfx("rise"); s.jolt(22); s.loseHat(s.x, -s.height(s.x) - 90, 200); s.bob.arms = s.hatSaved ? "hat" : "up"; } },
         belt() { // no drive: over the top in the end, thanks to a small bird
           if (u < 3.6) { s.once("b", 0, () => { s.sfx("snap"); }); const d = 1262 - s.x; s.v = clamp(d * 1.8, 0, 520); s.rr = u > 1.4 ? wob(u, 0.55) * 0.1 : 0; s.once("w", 1.2, () => s.sfx("winddown")); s.once("c", 1.9, () => s.sfx("cricket")); s.bob.mood = u > 1.8 ? "flat" : "scared"; s.birdAt = ease((u - 2.3) / 0.9); s.once("bi", 2.9, () => s.sfx("bird")); } else { s.once("go", 3.6, () => { s.sfx("fall"); s.bob.mood = "scared"; s.bob.arms = "up"; s.v = 160; s.loseHat(s.x, -s.height(s.x) - 90, -160); }); s.rr = 0; s.birdAt = 1; if (s.x < 1900) s.v += 900 * dt; else { s.v += (-(s.height(s.x + 5) - s.height(s.x - 5)) * 160 - s.v * 0.75) * dt; if (u > 7) s.bob.mood = "dizzy"; } } s.length = 11.4;
         },

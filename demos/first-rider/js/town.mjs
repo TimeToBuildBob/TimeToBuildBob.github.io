@@ -6,7 +6,7 @@ export function behind(c, night, t) { // in the sky, before the rides are drawn
     glow(c, 930, 190, 360, "240,236,200", 0.55); disc(c, 930, 190, 128, "#f3ecc8", 0); for (const [x, y, r] of [[890, 150, 22], [965, 225, 30], [960, 130, 12], [900, 235, 13]]) disc(c, x, y, r, "rgba(190,180,140,.35)", 0);
     const s = (t * 0.17) % 1; if (s < 0.12) { const k = s / 0.12, x = 180 + k * 420, y = 60 + k * 130; line(c, [[x, y], [x - 90, y - 28]], `rgba(255,250,220,${1 - k})`, 3); }
   }
-  if (night === 4) { glow(c, 330, 330, 210, "240,170,120", 0.4); disc(c, 330, 330, 62, "#e0a878", 0); }
+  if (night === 4) { glow(c, 850, 150, 230, "240,170,120", 0.45); disc(c, 850, 150, 60, "#e6b083", 0); for (const [x, y, r] of [[832, 132, 11], [872, 160, 15], [866, 124, 6], [838, 172, 7]]) disc(c, x, y, r, "rgba(150,90,60,.3)", 0); }
   if (night === 5) glow(c, 640, 120, 60 + wob(t, 0.4) * 6, "255,250,230", 1); // one star
 }
 export function weather(c, night, t) { // over everything
