@@ -186,6 +186,20 @@ export class RideScene {
     this.rot += this.w * dt; if (st.swing === undefined || !(f === "bearing" && u > 3.4)) st.swing = lerp(st.swing ?? 0.05, Math.min(1.5, 0.05 + 0.34 * Math.abs(this.w) ** 0.92), 1 - Math.exp(-dt * 2.4));
     st.rot = this.rot;
   }
+  rocket(g, i) { // a gondola leaves the wheel, climbs, and bursts
+    const a = this.rot + (g * TAU) / 8, x = 600 + Math.cos(a) * 243, y = GROUND - 324 + Math.sin(a) * 243, [tx, ty] = [[190, 170], [1010, 150], [390, 90], [860, 80], [130, 300], [1120, 290], [620, 70]][i];
+    const t0 = this.t, color = ["#2c6f73", "#8c4a6b", "#b7762e", "#47603a"][g % 4], light = ["#7fe0d8", "#ff9fc4", "#ffd27a", "#b9e88a"][g % 4]; let burst = false;
+    this.st.dropped.push(g); this.sfx("whoosh");
+    this.props.push({ x, y, rest: true, draw: (c) => {
+      const k = (this.t - t0) / 0.75;
+      if (k < 1) { const e = 1 - (1 - k) ** 2, px = lerp(x, tx, e), py = lerp(y, ty, e); for (let j = 1; j < 7; j++) { const f = 1 - (1 - Math.max(0, k - j * 0.045)) ** 2; disc(c, lerp(x, tx, f), lerp(y, ty, f), 9 - j, j < 3 ? "#ffd27a" : "rgba(210,200,190,.5)", 0); } c.save(); c.translate(px, py); c.rotate(Math.atan2(ty - y, tx - x) + Math.PI / 2); M.gondola(c, 0, -42, 0.78, null, { color }); c.restore(); return; }
+      if (!burst) { burst = true; this.sfx("boom"); this.sfx("cheer", 0.1); this.jolt(9); }
+      const q = (this.t - t0 - 0.75) / 1.5; if (q >= 1) return; const r = 150 * (1 - (1 - q) ** 3), fade = 1 - q * q;
+      glow(c, tx, ty, 190, "255,235,190", 0.6 * (1 - q) ** 2); c.save(); c.globalAlpha = fade;
+      for (const [n, m, col] of [[18, 1, light], [12, 0.62, "#fff4d2"]]) for (let j = 0; j < n; j++) { const b = (j * TAU) / n + g, bx = tx + Math.cos(b) * r * m, by = ty + Math.sin(b) * r * m + q * q * 50; line(c, [[tx + Math.cos(b) * r * m * 0.72, ty + Math.sin(b) * r * m * 0.72 + q * q * 40], [bx, by]], col, 2.5); disc(c, bx, by, 4.5, col, 0); }
+      c.restore();
+    } });
+  }
   // ================= big wheel =================
   ferris(dt, u) {
     const st = this.st, f = this.fault, cruise = 0.95, s = this;
@@ -194,7 +208,9 @@ export class RideScene {
     if (f && u >= 0) ({
       motor() { // everybody outwards
         s.once("e", 0, () => s.sfx("engine")); s.once("e2", 1.5, () => s.sfx("engine")); s.w = -lerp(cruise, 17, ease(u / 2.8)) * (1 - ease((u - 4.2) / 1.6)); s.smoking(600, 590, 1.5); s.out = ease((u - 0.8) / 1.6) * (1 - ease((u - 4.6) / 1.2)); s.once("h", 1.7, () => s.loseHat(780, 180, 460));
-        s.once("b", 4.1, () => { s.crash(600, 590); s.puff("smoke", 600, 560, 24, { speed: 260 }); s.lit = 0; }); if (u > 2) s.bob.mood = "dizzy"; if (u > 5.2) s.follow(1.7); s.jolt(s.out * 5);
+        s.once("b", 4.1, () => { s.crash(600, 590); s.puff("smoke", 600, 560, 24, { speed: 260 }); s.lit = 0; }); if (u > 2) s.bob.mood = "dizzy"; if (u > 5.8) s.follow(1.7); s.jolt(s.out * 5);
+        st.dropped ??= []; [3, 6, 1, 4, 7, 2, 5].forEach((g, i) => s.once(`f${g}`, 1.7 + i * 0.42, () => s.rocket(g, i))); // and the empty ones go up like fireworks
+        s.sign = u < 2.4 ? null : u < 3.6 ? "OOOOH" : u < 5 ? "AAAAH" : u > 5.8 ? "ONE LEFT" : null;
       },
       belt() { // stops. With Bob at the very top
         s.once("b", 0, () => s.beltFlies(560, 600)); s.once("w", 0, () => s.sfx("winddown")); const top = -Math.PI / 2, d = Math.atan2(Math.sin(top - s.rot), Math.cos(top - s.rot)); s.w = clamp(d * 3.2, -2.2, 2.2); if (Math.abs(d) < 0.02) s.w = 0;
