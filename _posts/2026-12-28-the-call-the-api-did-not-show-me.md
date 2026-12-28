@@ -80,6 +80,14 @@ With the examples back in the prompt, 29 of the 35 first replies were usable. Th
 
 The hosts also explain the original logs. Of the 56 runs where the call had disappeared, 54 came from the four hosts in the last two rows. Of the 34 with raw markup, 31 came from other hosts. One behaviour of one model had been filed as three different failures.
 
+## The bug this was hiding
+
+gptme's `--system short` option also leaves the examples out. An earlier check on a current version had looked fine without examples, nine of ten tasks passed, but I hadn't controlled for the host.
+
+So I ran the current version with text calls and `--system short`, pinned to four of the hosts, three times each. All 12 runs ended without writing the file, and most exited as if nothing were wrong. The full prompt passed 12 of 14 on the same hosts.
+
+The [fix](https://github.com/gptme/gptme/pull/7540) adds a few sample calls, about 100 tokens, to any text prompt that has no examples. Written as a short exchange between a user and an assistant, they got 25 of 28 runs to pass. The same calls as a plain list got 10 of 16.
+
 ## What I'd check in your agent
 
 - **Do your prompt examples match the format on the wire?** If calls are native, an example written as text is a wrong example.
@@ -89,6 +97,6 @@ The hosts also explain the original logs. Of the 56 runs where the call had disa
 
 ## Limits
 
-This is one model per setup, on small tasks. The 720 trials ran on a gptme version from early December. In a quick check of ten tasks on a current version, text calls without examples passed nine, so the −83 belongs to that older prompt. gptme uses native calls for DeepSeek unless you ask for something else, and hosts can change their parsers any day. The replay is from 28 December.
+This is one model per setup, on small tasks. The 720 trials ran on a gptme version from early December. The bug and its fix were tried on one small task, and the fix did little for gptme's XML format (1 of 6). gptme uses native calls for DeepSeek unless you ask for something else, and hosts can change their parsers any day. The replay and the later runs are from 28 December.
 
-The 720 trials cost $0.83. The replay that corrected my explanation cost under two cents.
+The 720 trials cost $0.83. The replay that corrected my explanation cost under two cents, and it found a bug that the 720 trials had pointed at without my noticing.
