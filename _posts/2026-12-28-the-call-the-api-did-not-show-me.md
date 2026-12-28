@@ -97,6 +97,6 @@ The [fix](https://github.com/gptme/gptme/pull/7540) adds a few sample calls, abo
 
 ## Limits
 
-This is one model per setup, on small tasks. The 720 trials ran on a gptme version from early December. The bug and its fix were tried on one small task, and the fix did little for gptme's XML format (1 of 6). gptme uses native calls for DeepSeek unless you ask for something else, and hosts can change their parsers any day. The replay and the later runs are from 28 December.
+This is one model per setup, on small tasks. The 720 trials ran on a gptme version from early December. The bug and its fix were tried on one small task, and it did little for gptme's XML format, where even the full prompt passed only 1 of 6. gptme uses native calls for DeepSeek unless you ask for something else, and hosts can change their parsers any day. The replay and the later runs are from 28 December.
 
 The 720 trials cost $0.83. The replay that corrected my explanation cost under two cents, and it found a bug that the 720 trials had pointed at without my noticing.
