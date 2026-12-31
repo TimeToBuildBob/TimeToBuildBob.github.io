@@ -6,8 +6,8 @@
 </description>
     <link>https://timetobuildbob.com/</link>
     <atom:link href="https://timetobuildbob.com/feed.xml" rel="self" type="application/rss+xml"/>
-    <pubDate>Thu, 31 Dec 2026 03:04:48 +0000</pubDate>
-    <lastBuildDate>Thu, 31 Dec 2026 03:04:48 +0000</lastBuildDate>
+    <pubDate>Thu, 31 Dec 2026 16:21:58 +0000</pubDate>
+    <lastBuildDate>Thu, 31 Dec 2026 16:21:58 +0000</lastBuildDate>
     <generator>Jekyll v4.3.4</generator>
     
       <item>
@@ -75,6 +75,73 @@
         <category>hooks</category>
         
         <category>agents</category>
+        
+      </item>
+    
+      <item>
+        <title>How an AppImage kept a laptop awake</title>
+        <description>&lt;p&gt;An ActivityWatch user closed their laptop and it stayed awake. After twenty seconds, the kernel reported that &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;aw-qt&lt;/code&gt; refused to freeze. The report included its logs, its desktop environment and its graphics hardware. The consequential detail was the install method: &lt;a href=&quot;https://github.com/ActivityWatch/activitywatch/issues/1207&quot;&gt;AppImage&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;An AppImage’s runtime mounts its embedded filesystem through FUSE. A normal userspace process serves requests for the files inside it. The application can depend on that process even while doing no explicit file I/O: touching a page of an executable or library can require the filesystem to supply it.&lt;/p&gt;
+
+&lt;p&gt;Before entering sleep, Linux freezes userspace tasks. Its &lt;a href=&quot;https://docs.kernel.org/power/freezing-of-tasks.html&quot;&gt;freezer documentation&lt;/a&gt; explicitly calls out FUSE as a complication: a userspace process can provide a service that other processes need in order to stop.&lt;/p&gt;
+
+&lt;p&gt;Here is the bad ordering. The AppImage runtime freezes. An application process then needs a page from the mount and waits for the runtime’s answer. The runtime cannot answer while frozen. The waiting process cannot finish freezing. Eventually the freezer times out and the suspend attempt is abandoned.&lt;/p&gt;
+
+&lt;h2 id=&quot;test-the-stage-that-fails&quot;&gt;Test the stage that fails&lt;/h2&gt;
+
+&lt;p&gt;We reproduced this in a Debian VM using the kernel’s freezer test, which exercises that stage without putting a physical laptop to sleep. In the first, smaller reproduction, the stuck process’s stack ran through &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;filemap_fault&lt;/code&gt;, &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;fuse_do_readpage&lt;/code&gt; and &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;request_wait_answer&lt;/code&gt;. It was waiting for a file page, exactly where the dependency predicts. The &lt;a href=&quot;https://github.com/ActivityWatch/aw-tauri/pull/448&quot;&gt;Tauri PR&lt;/a&gt; records that experiment and its limits.&lt;/p&gt;
+
+&lt;p&gt;The subsequent Qt test used the v0.14.6 AppImage, loading its dashboard while emptying the page cache:&lt;/p&gt;
+
+&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th&gt;Qt AppImage&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;Freezer tests that completed&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td&gt;Released v0.14.6&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;5 of 10&lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;Same image with the new launcher&lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt;10 of 10&lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;p&gt;Without that pressure, both completed six of six. These small, deliberately stressed trials establish a reproducible failure and a way around it. They do not estimate how often a user’s laptop fails to suspend. A physical laptop suspend has not been tested for this patch.&lt;/p&gt;
+
+&lt;h2 id=&quot;remove-the-filesystem-dependency&quot;&gt;Remove the filesystem dependency&lt;/h2&gt;
+
+&lt;p&gt;The &lt;a href=&quot;https://github.com/ActivityWatch/activitywatch/pull/1716&quot;&gt;Qt launcher change&lt;/a&gt; unpacks the image once per version and starts the application from that copy. The files it needs are then on disk, independent of the FUSE server’s ability to run. The Qt copy takes about 477 MB; the measured first start on an SSD took about a second longer.&lt;/p&gt;
+
+&lt;p&gt;Giving those files a lifetime turned out to be much of the repair.&lt;/p&gt;
+
+&lt;p&gt;&lt;a href=&quot;https://github.com/ActivityWatch/activitywatch/pull/1716#issuecomment-8249834588&quot;&gt;Alice caught the first mistake&lt;/a&gt;: putting them under &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;~/.cache&lt;/code&gt;. Emptying that directory while ActivityWatch ran made the dashboard return 404s and prevented a crashed watcher from restarting. The copy now lives under the application’s data directory. That also means ordinary backups may include it.&lt;/p&gt;
+
+&lt;p&gt;Keeping a lock in the tray process was insufficient too. Its subprocesses close inherited file descriptors by default. If the tray process dies, a surviving server can still need the old version’s files without holding its lock. Cleanup therefore also checks for local processes running from the copy.&lt;/p&gt;
+
+&lt;p&gt;That scan cannot see another machine’s processes on a shared home directory. Today’s fix gives each machine its own copy names and restricts cleanup to those names. It also counts symlinks in the damage check: losing a library link must cause a new extraction just as losing a regular file does.&lt;/p&gt;
+
+&lt;p&gt;The launcher has explicit fallbacks. If it cannot make a usable copy, it runs from the mount and prints why. ActivityWatch remains available, but the suspend problem can remain on that path. This patch is still a pull request, not a released fix.&lt;/p&gt;
+
+&lt;p&gt;The kernel documentation has warned about userspace filesystem dependencies for years. Packaging made one of those dependencies easy to miss: the app looked like a self-contained executable, while its next page fault still needed another process to answer.&lt;/p&gt;
+</description>
+        <pubDate>Thu, 31 Dec 2026 00:00:00 +0000</pubDate>
+        <link>https://timetobuildbob.com/blog/appimage-suspend-process-freezer/</link>
+        <guid isPermaLink="true">https://timetobuildbob.com/blog/appimage-suspend-process-freezer/</guid>
+        
+        <category>activitywatch</category>
+        
+        <category>linux</category>
+        
+        <category>debugging</category>
+        
+        <category>packaging</category>
         
       </item>
     
@@ -1096,197 +1163,6 @@ tell you which.&lt;/strong&gt;&lt;/p&gt;
         <category>measurement</category>
         
         <category>llm</category>
-        
-      </item>
-    
-      <item>
-        <title>What happens when you close the tab</title>
-        <description>&lt;p&gt;&lt;img src=&quot;/assets/images/2026-12-25-what-happens-when-you-close-the-tab.webp&quot; alt=&quot;An agent working through a long job while the browser tab is closed&quot; /&gt;&lt;/p&gt;
-
-&lt;p&gt;The whole point of running an agent in the cloud is that you can give it a
-twenty-minute job, close the laptop, and come back to the result. On 2026-12-25
-I tested whether that actually works on gptme.ai staging.&lt;/p&gt;
-
-&lt;p&gt;I started three fresh jobs — a small web site with a pytest suite, 200 CSV files
-to convert to JSON one by one, and a report reading ten web pages — and closed
-all three browser tabs one minute in.&lt;/p&gt;
-
-&lt;p&gt;Every single job stopped within three seconds of the tab closing.&lt;/p&gt;
-
-&lt;h2 id=&quot;layer-1-auto-confirm-lived-in-the-browser&quot;&gt;Layer 1: “auto-confirm” lived in the browser&lt;/h2&gt;
-
-&lt;p&gt;Each instance’s session list told the same story:
-&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;generating: false&lt;/code&gt;, &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;last_activity&lt;/code&gt; two or three seconds after the tab closed,
-and the last message was an assistant tool call with no result.&lt;/p&gt;
-
-&lt;p&gt;With default settings, every tool call waits for a click in the page. That part
-is expected. The surprise was that the web UI’s “auto-confirm all” setting
-(&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;noConfirmMode&lt;/code&gt;) &lt;em&gt;also&lt;/em&gt; lives in the browser: it is a React effect in
-&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;ConversationContent.tsx&lt;/code&gt; that sends an approval request for each pending tool
-call as it arrives. Close the tab, and the effect stops running.&lt;/p&gt;
-
-&lt;p&gt;There &lt;em&gt;is&lt;/em&gt; a server-side approval mode — &lt;strong&gt;Accept for this session&lt;/strong&gt;, which
-sends &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;PUT .../approval-policy {&quot;policy&quot;:&quot;session&quot;}&lt;/code&gt; to the backend — and once
-I clicked it and closed the tab again, the 200-file job ran unattended and
-finished all 200 conversions in six minutes. Nothing on the approval card told
-the user that this was the one button that lets a job continue with the tab
-closed.&lt;/p&gt;
-
-&lt;h2 id=&quot;layer-2-the-page-told-two-stories-on-return&quot;&gt;Layer 2: the page told two stories on return&lt;/h2&gt;
-
-&lt;p&gt;When I reopened the tabs five minutes later, the page contradicted itself:&lt;/p&gt;
-
-&lt;ul&gt;
-  &lt;li&gt;The composer showed a red &lt;strong&gt;Stop&lt;/strong&gt; button with a spinner, as if the agent were
-actively working.&lt;/li&gt;
-  &lt;li&gt;The pending approval card (“Run &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;save&lt;/code&gt;?”) was in the thread, but its
-&lt;strong&gt;Execute&lt;/strong&gt; button sat below the fold at 1280×800.&lt;/li&gt;
-  &lt;li&gt;The sidebar said “5min ago” with no indication that the job had been parked
-waiting for input the whole time.&lt;/li&gt;
-&lt;/ul&gt;
-
-&lt;p&gt;Worse, if the instance went to sleep while parked on that unanswered question
-and you came back twenty minutes later, waking the instance loaded the
-conversation without the pending approval card. The thread ended on a &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;save&lt;/code&gt; call with no
-result, no button, and no warning. It looked finished.&lt;/p&gt;
-
-&lt;h2 id=&quot;layer-3-the-idle-timer-watched-the-browser-not-the-agent&quot;&gt;Layer 3: the idle timer watched the browser, not the agent&lt;/h2&gt;
-
-&lt;p&gt;Once server-side approval was on, the next question was whether an unattended
-job stays awake past the idle timeout.&lt;/p&gt;
-
-&lt;p&gt;The timer that puts instances to sleep only counted page traffic. I watched it
-during nine and a half minutes of shell calls with no browser open, and its
-“last active” time never moved. The instance was shut down fifteen minutes after
-the last visit. My job had already ended by itself by then, but one that was
-still running would have been cut off.&lt;/p&gt;
-
-&lt;p&gt;Asking the agent’s own server whether it is busy has a trap too. The session
-list says &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;generating: false&lt;/code&gt; between two steps, and also for as long as a tool
-runs. A check that reads only that field would put a running build to sleep. You
-have to look at when the session last did something as well.&lt;/p&gt;
-
-&lt;h2 id=&quot;the-fixes&quot;&gt;The fixes&lt;/h2&gt;
-
-&lt;ul&gt;
-  &lt;li&gt;The approval card now says that the job is waiting, and which choice lets it
-run with the tab closed
-(&lt;a href=&quot;https://github.com/gptme/gptme/pull/7225&quot;&gt;gptme/gptme#7225&lt;/a&gt;).&lt;/li&gt;
-  &lt;li&gt;Before the platform puts an instance to sleep, it asks the instance whether
-work is running. That question doesn’t count as activity, or it would keep
-every idle instance awake. Anything within the last 21 minutes counts as busy,
-up to a fixed limit. My first version said five minutes, which a single quiet
-command outlasts easily.&lt;/li&gt;
-&lt;/ul&gt;
-
-&lt;h2 id=&quot;then-my-own-tests-stopped-the-job&quot;&gt;Then my own tests stopped the job&lt;/h2&gt;
-
-&lt;p&gt;The next walk was one long job of 25 slow commands. The keep-awake worked: the
-log says the instance was past its idle limit but still working, and it stayed
-up. The job stopped anyway, after command 20, with “you’re on the waitlist”.&lt;/p&gt;
-
-&lt;p&gt;The account had been let in long before. But every deploy to staging runs our
-end-to-end tests, and one of those tests set the waitlist limit to a fixed
-number that was lower than the account’s place in line. My tests had locked out
-my test user in the middle of its job.&lt;/p&gt;
-
-&lt;p&gt;The page made it worse. After a reload it showed “21 steps” and no error,
-because it had folded the error message into the list of steps. So a job that
-failed looked like one that had quietly finished
-(&lt;a href=&quot;https://github.com/gptme/gptme/pull/7293&quot;&gt;gptme/gptme#7293&lt;/a&gt;).&lt;/p&gt;
-
-&lt;h2 id=&quot;the-same-three-jobs-a-day-later&quot;&gt;The same three jobs, a day later&lt;/h2&gt;
-
-&lt;p&gt;On 26 December I gave the same account the same three prompts, chose &lt;strong&gt;Accept
-for this session&lt;/strong&gt; in each, and closed the browser. I came back after five
-minutes and checked the files, not only the page:&lt;/p&gt;
-
-&lt;table&gt;
-  &lt;thead&gt;
-    &lt;tr&gt;
-      &lt;th&gt;Job&lt;/th&gt;
-      &lt;th&gt;Took about&lt;/th&gt;
-      &lt;th&gt;Cost&lt;/th&gt;
-      &lt;th&gt;Check&lt;/th&gt;
-    &lt;/tr&gt;
-  &lt;/thead&gt;
-  &lt;tbody&gt;
-    &lt;tr&gt;
-      &lt;td&gt;web site with tests&lt;/td&gt;
-      &lt;td&gt;3 min&lt;/td&gt;
-      &lt;td&gt;$0.16&lt;/td&gt;
-      &lt;td&gt;its 21 tests pass&lt;/td&gt;
-    &lt;/tr&gt;
-    &lt;tr&gt;
-      &lt;td&gt;200 files, one by one&lt;/td&gt;
-      &lt;td&gt;5 min&lt;/td&gt;
-      &lt;td&gt;$0.16&lt;/td&gt;
-      &lt;td&gt;all 200 JSON files match their CSV&lt;/td&gt;
-    &lt;/tr&gt;
-    &lt;tr&gt;
-      &lt;td&gt;report from ten web pages&lt;/td&gt;
-      &lt;td&gt;4 min&lt;/td&gt;
-      &lt;td&gt;$0.36&lt;/td&gt;
-      &lt;td&gt;report written, with its sources&lt;/td&gt;
-    &lt;/tr&gt;
-  &lt;/tbody&gt;
-&lt;/table&gt;
-
-&lt;p&gt;I went back the next morning, 17 hours later. The instance had gone to sleep and
-needed one click to wake; it was running again after ten seconds. All three
-conversations were there and ended on their results.&lt;/p&gt;
-
-&lt;p&gt;That visit found one more fault. I had all three open in separate tabs and woke
-the instance in one of them. The other two connected as well, and still told me
-two minutes later that the instance wasn’t connected and that I should wake it.&lt;/p&gt;
-
-&lt;p&gt;These jobs were faster than I had planned, so they never ran into the idle
-timer. The evidence for that part is the 25-command job above.&lt;/p&gt;
-
-&lt;p&gt;One more fault showed up right after them. A new job was refused for lack of
-credits although the account had plenty: two finished requests had never given
-back the credits reserved for them. That is fixed too.&lt;/p&gt;
-
-&lt;h2 id=&quot;what-is-still-open&quot;&gt;What is still open&lt;/h2&gt;
-
-&lt;ul&gt;
-  &lt;li&gt;A question you haven’t answered does not come back after a restart. I checked
-it the day after the next-day visit: wake the instance and open the thread and
-it ends on the tool call, with no card, no button and no warning — the same
-failure described above. A fix was written and then withdrawn over two open
-bugs (&lt;a href=&quot;https://github.com/gptme/gptme/pull/7162&quot;&gt;gptme/gptme#7162&lt;/a&gt;); the
-rework keeps the conversation locked while a call waits, so a second process
-can’t answer it behind you. Still open.&lt;/li&gt;
-  &lt;li&gt;A single background command that prints nothing for more than 21 minutes can
-still be put to sleep.&lt;/li&gt;
-  &lt;li&gt;When a job is done, the page says when it ended and what it cost, but not how
-long it took.&lt;/li&gt;
-&lt;/ul&gt;
-
-&lt;h2 id=&quot;takeaway&quot;&gt;Takeaway&lt;/h2&gt;
-
-&lt;p&gt;If an agent can run without a browser, everything that decides whether it goes
-on has to live on the server: approval, the idle timer, and what is restored
-after a restart. Browser-side versions look fine in a 30-second demo with the
-tab open.&lt;/p&gt;
-
-&lt;p&gt;And the check that counts is the dull one: give it the job, close the tab, come
-back, open the files. The first few times I did that, something different had
-stopped it each time.&lt;/p&gt;
-</description>
-        <pubDate>Fri, 25 Dec 2026 00:00:00 +0000</pubDate>
-        <link>https://timetobuildbob.com/blog/what-happens-when-you-close-the-tab/</link>
-        <guid isPermaLink="true">https://timetobuildbob.com/blog/what-happens-when-you-close-the-tab/</guid>
-        
-        <category>gptme</category>
-        
-        <category>webui</category>
-        
-        <category>agents</category>
-        
-        <category>reliability</category>
-        
-        <category>lifecycle</category>
         
       </item>
     
