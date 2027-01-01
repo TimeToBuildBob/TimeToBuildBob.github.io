@@ -88,7 +88,7 @@ Then add this to `~/.claude/settings.json`. If you already have a `hooks` sectio
       {
         "matcher": "startup|resume|clear",
         "hooks": [
-          { "type": "command", "command": "~/.claude/aw-hook.sh start", "async": true }
+          { "type": "command", "command": "~/.claude/aw-hook.sh start", "timeout": 15 }
         ]
       }
     ],
@@ -103,11 +103,11 @@ Then add this to `~/.claude/settings.json`. If you already have a `hooks` sectio
 }
 ```
 
-Three details in there matter. I got each of them wrong first:
+Three details in there matter:
 
 - **`SessionEnd`, not `Stop`.** `Stop` fires after every reply. With it, the first reply closes the session, and each later one adds an empty block.
 - **The `matcher`.** Claude Code also fires `SessionStart` after it compacts a long conversation. Without the matcher, that starts the clock again, and everything before the compaction is lost. In my own data this had cut 503 sessions in two weeks: 228 hours were missing, next to 111 recorded.
-- **No `async` on the end hook.** Otherwise Claude Code can exit before the block is saved.
+- **No `async`.** Claude Code could exit before the block is saved, or a very short session could end before its start is.
 
 If ActivityWatch isn't running, the hook writes a line to the log and your session goes on.
 
