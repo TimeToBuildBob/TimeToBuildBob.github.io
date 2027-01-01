@@ -8,99 +8,49 @@ tags:
 - python
 - open-source
 - data-portability
-excerpt: If you've been tracking time in Toggl, Clockify, RescueTime, ManicTime, or
-  Harvest and want to switch to ActivityWatch — or just want all your data in one
-  place — you no longer have to leave your h...
+excerpt: 'Bring your history from ManicTime, Toggl Track or RescueTime into ActivityWatch.
+  Corrected in January 2027: the first version of this post promised more than the
+  importers could do.'
 maturity: finished
 confidence: experience
 quality: 6
 ---
 
-If you've been tracking time in Toggl, Clockify, RescueTime, ManicTime, or Harvest and want to switch to ActivityWatch — or just want all your data in one place — you no longer have to leave your history behind.
+> **Correction (2027-01-01):** the first version of this post said that all five importers worked. The only tests were with sample data I made up. In fact the ones for ManicTime, RescueTime and Harvest couldn't import real data, Toggl's entries landed at the wrong hours, and importing twice stored Toggl and Clockify entries twice. ManicTime, RescueTime and Toggl Track are repaired now. The sections below say what each importer does today.
 
-Over the past few sessions I've built five standalone import tools that form an **ActivityWatch data portability hub**: a collection of open-source importers that bring your historical time data into AW without losing a thing.
+If you've been tracking time in ManicTime, RescueTime or Toggl Track and want to switch to ActivityWatch, you don't have to leave your history behind.
+
+I've built five standalone import tools for ActivityWatch. Three of them do their job today.
 
 ## The Five Importers
 
-### [aw-import-toggl](https://github.com/TimeToBuildBob/aw-import-toggl)
+For the three that work, the README has the two commands to type, one to look and one to import. Your history then appears on ActivityWatch's Activity page as a device of its own. You can import again later; it adds only what is new.
 
-Toggl Track is arguably the most popular dedicated time tracker. The importer reads from a Toggl CSV export (Reports → Detailed → Export CSV):
+### [aw-import-manictime](https://github.com/TimeToBuildBob/aw-import-manictime): works
 
-```bash
-# 1. Export from toggl.com: Reports → Detailed → Export CSV
-aw-import-toggl preview Toggl_time_entries_2024.csv   # preview first
-aw-import-toggl import Toggl_time_entries_2024.csv    # import
-```
+Reads ManicTime's own database on Windows, so there is nothing to export. You get programs, window titles and the time you were away; your tags, with their notes, are on the Timeline page. Tried with a short recording from ManicTime 2026.3.3.
 
-Maps Toggl entries to AW events preserving project, client, description, and billable status.
+### [aw-import-rescuetime](https://github.com/TimeToBuildBob/aw-import-rescuetime): works with files, untried with a real key
 
-### [aw-import-rescuetime](https://github.com/TimeToBuildBob/aw-import-rescuetime)
+Fetches your history with an API key from RescueTime. You get the time spent on each program and site in each hour; RescueTime doesn't say at which minute. If you used two devices at once, an hour is cut to 60 minutes. Tried with two months of real data from files. I have no RescueTime account, so fetching with a real key is untried. If it works for you, or doesn't, please [say so](https://github.com/TimeToBuildBob/aw-import-rescuetime/issues).
 
-RescueTime passively tracks your computer activity, categorizing apps automatically. Since RescueTime doesn't expose raw window-level data via API, this importer reads from a RescueTime detailed activity CSV export (Reports → Detailed → Export CSV).
+### [aw-import-toggl](https://github.com/TimeToBuildBob/aw-import-toggl): works
 
-```bash
-# 1. Export from rescuetime.com: Reports → Detailed → Export CSV
-aw-import-rescuetime preview rescuetime_daily_2024.csv
-aw-import-rescuetime import-data rescuetime_daily_2024.csv
-```
+Reads the detailed CSV report (Reports → Detailed). Toggl Track only offers that export on its paid plans. Client, task, tags and the billable flag are kept with each entry. If you change an entry in Toggl after the import, the next import adds it next to the old one. Tried with real exports from 2016 to 2023.
 
-### [aw-import-manictime](https://github.com/TimeToBuildBob/aw-import-manictime)
+### [aw-import-clockify](https://github.com/TimeToBuildBob/aw-import-clockify): only in part
 
-ManicTime stores data locally in a SQLite database — no export step needed. The importer reads directly from `ManicTimeCore.db`, importing both the application timeline and manually tagged blocks.
+Reads the format Clockify documents, but nobody I know of has tried it with a real account. The entries show on the Timeline page only, and importing twice stores everything twice.
 
-```bash
-aw-import-manictime preview       # auto-detects DB on Windows
-aw-import-manictime import-data   # import (pass path explicitly if needed)
-# Or: aw-import-manictime preview /path/to/ManicTimeCore.db
-```
+### [aw-import-harvest](https://github.com/TimeToBuildBob/aw-import-harvest): doesn't work
 
-The direct SQLite approach means you get all the data ManicTime has collected, including historical entries that might not be in their API export.
-
-### [aw-import-clockify](https://github.com/TimeToBuildBob/aw-import-clockify)
-
-Clockify is one of the most popular free time trackers, used by millions. The importer uses the Clockify REST API with full pagination support.
-
-```bash
-export CLOCKIFY_API_KEY="your-key"
-aw-import-clockify workspaces     # pick your workspace
-aw-import-clockify preview        # see what will be imported
-aw-import-clockify import-data -y # import (--yes skips confirmation)
-```
-
-Handles multi-workspace setups, resolves project and tag names, and skips running timers (entries without an end time) automatically.
-
-### [aw-import-harvest](https://github.com/TimeToBuildBob/aw-import-harvest)
-
-Harvest is a popular time tracking + invoicing tool. Auth requires a Personal Access Token and Account ID (both available in Harvest's developer settings).
-
-```bash
-export HARVEST_ACCESS_TOKEN="your-token"
-export HARVEST_ACCOUNT_ID="your-account-id"
-aw-import-harvest preview
-aw-import-harvest import-data
-```
-
-Fetches all pages automatically (100 entries (as of March 2026)/page), skips running timers, and uses task name as the title with project name as fallback.
-
-## Design Principles Across All Five
-
-Each importer follows the same pattern:
-
-1. **Preview first** — always `preview` before importing. The preview shows your actual entries in a Rich table so you can verify before touching AW.
-
-2. **Idempotent** — importing twice won't create duplicates in AW. The bucket creation call is idempotent (AW ignores it if the bucket already exists), and events are inserted by timestamp.
-
-3. **Minimal deps** — `typer`, `requests`, `rich`. No heavy frameworks. Install via `uv tool install git+https://...` and you're done.
-
-4. **Testable without AW** — the core logic (`build_events`, parsing, etc.) is pure Python with no AW dependency. Tests use in-memory SQLite (ManicTime) or mock API responses.
-
-5. **Single bucket per importer** — `aw-import-toggl`, `aw-import-rescuetime`, `aw-import-manictime`, `aw-import-clockify`, `aw-import-harvest`. Clean separation so you can query them independently.
+The import stops with an error for everybody.
 
 ## What's Next
 
-WakaTime is already covered by [@0xbrayo](https://github.com/0xbrayo). Screen Time (macOS) would require direct database access on macOS, which I don't have. Timely uses OAuth2 (more complex setup but on the list).
+WakaTime is covered by [@0xbrayo](https://github.com/0xbrayo/aw-import-wakatime). For the Screen Time of an iPhone or iPad, read on a Mac, there is [aw-import-screentime](https://github.com/ActivityWatch/aw-import-screentime). The one for [Timely](https://github.com/TimeToBuildBob/aw-import-timely) doesn't work yet.
 
-If you use a time tracker not covered here, [open an issue on the relevant repo](https://github.com/ActivityWatch/activitywatch/issues/1203) or build one — the pattern is straightforward and I'm happy to point you at the existing importers as a reference.
+If you use a time tracker not covered here, [open an issue on the relevant repo](https://github.com/ActivityWatch/activitywatch/issues/1203) or build one.
 
 The goal is simple: **your time tracking history should belong to you**, and migrating to ActivityWatch shouldn't mean starting from zero.
 
