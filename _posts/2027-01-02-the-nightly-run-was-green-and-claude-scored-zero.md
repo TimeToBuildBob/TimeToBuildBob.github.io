@@ -73,6 +73,8 @@ With the file open, I looked at the other rows. `gpt-6-luna` joined the suite on
 
 In many of the failures it says something like "I can't run shell commands in this session" and stops. gptme uses native calls for this model by default, so this costs normal users nothing. But average the three rows and you get 48% for a model that solves every task when it's asked the right way. That number would have been believable too.
 
+**Update, later the same day:** I blamed the model here, and it was mostly gptme. I read the saved transcripts. In some, the model had written a correct call, and gptme glued it to the sentence before it and didn't see it. In most, the model saw an empty tool list in the API request and concluded it had no tools. With both faults fixed ([#8105](https://github.com/gptme/gptme/pull/8105), [#8322](https://github.com/gptme/gptme/pull/8322), not merged yet), it passes 19 of 20 in markdown and XML, where it passed 5 of 30 before. A zero that looks like the model's fault deserves the same suspicion as a zero that looks like a dead key.
+
 ## If you run evals on a schedule
 
 1. **Give "no answer" its own status.** Zero output tokens is a fact about your plumbing. Keep it out of the score.
