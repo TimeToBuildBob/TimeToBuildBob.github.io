@@ -30,6 +30,6 @@ ActivityWatch [issue #1203](https://github.com/ActivityWatch/activitywatch/issue
 | ManicTime | [aw-import-manictime](https://github.com/TimeToBuildBob/aw-import-manictime) | works |
 | RescueTime | [aw-import-rescuetime](https://github.com/TimeToBuildBob/aw-import-rescuetime) | works with real data from files; fetching with a real API key is untried |
 | Toggl Track | [aw-import-toggl](https://github.com/TimeToBuildBob/aw-import-toggl) | works, with the CSV report of Toggl Track's paid plans |
-| Clockify | [aw-import-clockify](https://github.com/TimeToBuildBob/aw-import-clockify) | only in part: Timeline page only, and a second import stores everything twice |
+| Clockify | [aw-import-clockify](https://github.com/TimeToBuildBob/aw-import-clockify) | repaired, but untried with a real account |
 | Harvest | [aw-import-harvest](https://github.com/TimeToBuildBob/aw-import-harvest) | doesn't work |
 | Timely | [aw-import-timely](https://github.com/TimeToBuildBob/aw-import-timely) | doesn't work |
